@@ -6,6 +6,11 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.45.6 – 2026-12-19
+
+### Fixed
+- Graph on phones and tablets looks like the other modes: no frame around it, and the footer on one line.
+
 ## 0.45.5 – 2026-11-21
 
 ### Fixed

@@ -188,13 +188,13 @@ function fitLayout(){refreshSide();fitBrand();
  const land=matchMedia(LANDSCAPE).matches||hinge!==null||landTab;root.classList.toggle('landscape',land);root.classList.toggle('land-tablet',land&&landTab);if(!land)root.classList.remove('land-fill');
  if(tool)fitShortLabels();
  const touch=isMobileDevice(),wide=innerWidth/Z,tablet=!land&&touch&&wide>500&&wide<TABLET_MAX_W;root.classList.toggle('tablet',tablet);
- const big=!land&&touch&&mode!=='graph'&&(wide<=500||tablet);root.classList.toggle('big-keys',big);root.classList.add('keys-round');
- // no card frame (styles.css, html.frameless): on a computer, and on a touch screen upright and sideways, phone and tablet
+ const upright=!land&&touch&&(wide<=500||tablet),big=upright&&mode!=='graph';root.classList.toggle('big-keys',big);root.classList.add('keys-round');
+ // no card frame (styles.css, html.frameless): on a computer, and on a touch screen upright and sideways, phone and tablet, Graph too
  root.classList.toggle('sci-side',land||(tablet&&innerWidth>innerHeight));// Scientific's keys beside the basic ones (styles.css)
  const deskCol=!touch&&!land,desk=deskCol&&mode!=='graph';root.classList.toggle('desk',deskCol);
  if(deskCol){deskAvail=avail;const K=deskKey();root.style.setProperty('--desk-w',Math.max(DESK.minW,Math.min(DESK.maxW,4*Math.round(K*DESK.ratio)+3*DESK.gap+DESK.pad))+'px')}
- root.classList.toggle('frameless',touch?mode!=='graph'&&(big||land):true);
- if(big||deskCol){root.classList.add('fit-small');fitFooter()}// the footer on one line: phone, tablet or computer
+ root.classList.toggle('frameless',touch?upright||land:true);// every mode, Graph too
+ if(upright||deskCol){root.classList.add('fit-small');fitFooter()}// the footer on one line: phone, tablet or computer, every mode
  if(land){fitFooter();fitLandscape(card,root,avail,need,tool,setToolLayout);if(tool)fitShortLabels();return}
  card.style.removeProperty('--gk');// back in portrait, Graph keys size themselves again (styles.css)
  if(mode==='graph'){if(avail<FIT.graphMin){root.classList.add('page-scroll');shell.style.height=FIT.graphMin+'px'}return}

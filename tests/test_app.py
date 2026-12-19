@@ -3690,6 +3690,19 @@ async def tablets(browser, url):
         else:
             check(D + 'a computer keeps the column, no card frame (like phones and tablets)', not st['tablet'] and st['frameless'] and st['w'] < 700, st)
         await ctx.close()
+    # Graph looks like the other modes: no card frame and the footer on one line, on a phone and a tablet upright, in Greek too
+    for w, h in [(430, 932), (834, 1194)]:
+        ctx = await browser.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+        await ctx.add_init_script(SEED % ('el', 'dark'))
+        p = await ctx.new_page()
+        await p.goto(url)
+        await p.wait_for_timeout(400)
+        await p.evaluate("switchMode('graph')")
+        await p.wait_for_timeout(400)
+        st = await p.evaluate("""(()=>{const c=$('#calculatorCard'),cs=getComputedStyle(c);return {frameless:document.documentElement.classList.contains('frameless'),
+          border:cs.borderTopColor,footH:Math.round($('.app-footer').getBoundingClientRect().height)}})()""")
+        check(L + f'{w}x{h} Graph: no card frame, the footer on one line', st['frameless'] and st['border'] == 'rgba(0, 0, 0, 0)' and st['footH'] < 30, st)
+        await ctx.close()
 
 
 async def keys_fill_the_bottom(browser, url):

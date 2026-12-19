@@ -40,6 +40,6 @@ Part of the notes in CLAUDE.md (read that first). Covers theme.js, the theme blo
 - **The keys are round** everywhere (`html.keys-round`, always set by `fitLayout`; there is no choice in the theme menu):
   every key is a pill (`border-radius:999px`), a circle where it is as tall as wide (phones upright, screen.md). The card
   also has no frame
-  (`html.frameless`, set by `fitLayout`: a phone upright or sideways, a tablet (not Graph there), a computer (Graph too)): the page
+  (`html.frameless`, set by `fitLayout`: a phone upright or sideways, a tablet, a computer; every mode, Graph too): the page
   takes the card's colour (`--card`); on touch screens the keys also get a wider gap and lighter, bigger digits. On a
   computer the side panels have no boxes either, only a thin line beside the calculator (screen.md, Side panels).

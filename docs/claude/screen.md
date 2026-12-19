@@ -11,7 +11,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   every tap). From `fitWatch` it fits on the next frame only, as a ResizeObserver must not resize in its own call.
 - **Bigger keys on phones held upright** (`html.big-keys`: touch, upright, at most 500px wide, or a tablet; not Graph): the keys grow into
   the room the screen leaves (`bigSpec`: up to 100px tall, Scientific 62px), the display giving way down to
-  150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`). Every keypad's keys may be as tall as
+  150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`, Graph too). Every keypad's keys may be as tall as
   the Calculator's (a quarter of the keypad's width) and never taller than they are wide, so the round keys (look.md) are circles
   where they can be and pills where they are wider (the tools' three columns, tablets): the keypads look the same in every mode.
   **The keys sit at the bottom in every mode:** once everything fits, the display takes the height left over (`--disp` grows), so
