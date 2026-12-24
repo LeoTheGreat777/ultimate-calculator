@@ -18,15 +18,20 @@ function ratToRoundedDecimal(a,max=6){const neg=a.n<0n,n=neg?-a.n:a.n,scale=10n*
 function ratToNumber(a){const s=ratToDecimal(a,18);return Number(s)}
 // Very large and very small numbers: 7 significant digits and a power of ten, 1,234567 × 10³⁴ (Greek decimal comma).
 const supNum=e=>(e<0?'⁻':'')+[...String(Math.abs(e))].map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
-function ratScientific(a,sig=7){
- const neg=a.n<0n,n=neg?-a.n:a.n,d=a.d;if(n===0n)return '0';
+// |a| (not 0) as sig digits and the power of ten of the first one
+function ratSciParts(a,sig){
+ const n=a.n<0n?-a.n:a.n,d=a.d;
  let e=n.toString().length-d.toString().length;// 10^e ≤ |a| < 10^(e+1), after the check below
  if(e>=0?n<d*10n**BigInt(e):n*10n**BigInt(-e)<d)e--;
  const k=sig-1-e,num=k>=0?n*10n**BigInt(k):n,den=k>=0?d:d*10n**BigInt(-k);
  let q=num/den;if(2n*(num%den)>=den)q++;
  if(q>=10n**BigInt(sig)){q/=10n;e++}// 9,9999999 rounded up to 10
- const digits=q.toString(),mant=digits[0]+(','+digits.slice(1)).replace(/,?0+$/,'');
- return (neg?'-':'')+mant+(e?' × 10'+supNum(e):'');
+ return{digits:q.toString(),e};
+}
+function ratScientific(a,sig=7){
+ if(a.n===0n)return '0';
+ const {digits,e}=ratSciParts(a,sig),mant=digits[0]+(','+digits.slice(1)).replace(/,?0+$/,'');
+ return (a.n<0n?'-':'')+mant+(e?' × 10'+supNum(e):'');
 }
 function numScientific(v,sig=7){return Number.isFinite(v)?ratScientific(ratFromFloat(v),sig):'–'}
 // Results: rounded to `max` decimals and at most 16 significant digits; from 10¹⁶ up, and for values that would
@@ -51,7 +56,7 @@ function formatGroupedNumber(raw){
  const sign=s.startsWith('-')?'-':'';
  const body=sign?s.slice(1):s;
  const [whole,frac]=body.split('.');
- const grouped=whole.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+ const grouped=/^0\d/.test(whole)?whole:(whole||'0').replace(/\B(?=(\d{3})+(?!\d))/g,'.');
  const decimal=',';
  return sign+grouped+(frac!==undefined?decimal+frac:'');
 }
@@ -75,9 +80,9 @@ function groupWithCaret(m){
  return f.slice(0,i)+CARET+f.slice(i);
 }
 function formatInputDisplay(s){
- return pretty(sciPretty(constPretty(String(s)))).replace(/\d(?:\u0007?[\d.])*\u0007?/g,groupWithCaret).replace(/([\d)]\u0007?)×(\u0007?)i(?![\w(])/g,'$1$2i')// 2×i shows as 2i
-  .replace(/([×÷+\-])(\u0007?)[-−](\u0007?\d[\d.,\u0007]*%?)/g,'$1$2(−$3)').replace(/\((\u0007?)[-−](?=\u0007?\d)/g,'($1−')
-  .replace(/^(\u0007?)−(\u0007?\d[\d.,\u0007]*%?)/,'$1(−$2)');
+ return pretty(sciPretty(constPretty(String(s)))).replace(/[\d.](?:\u0007?[\d.])*\u0007?/g,groupWithCaret).replace(/(÷\u0007?)?((?:\d[\d.,\u0007]*|\))\u0007?)×(\u0007?)i(?![\w(])/g,(m,d,v,c)=>d?m:v+c+'i')// 2×i shows as 2i (not after ÷: 6÷2×i is 3i)
+  .replace(/([×÷+\-])(\u0007?)[-−](\u0007?\d[\d.,\u0007]*%?)(?![\d.,\u0007%^!∠⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/g,'$1$2(−$3)').replace(/\((\u0007?)[-−](?=\u0007?\d)/g,'($1−')
+  .replace(/^(\u0007?)−(\u0007?\d[\d.,\u0007]*%?)(?![\d.,\u0007%^!∠⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/,'$1(−$2)')// no brackets before a power: −3² is −9, (−3)² is 9;
 }
 // ---------- Limits ----------
 // What can be typed: numbers of up to 15 digits (as on Windows' calculator; a leading "0," does not count) and
@@ -125,7 +130,7 @@ const FN_ALT=FN_NAMES.join('|');
 const FN_END=new RegExp('(?:'+FN_ALT+')$'),FN_OPEN_END=new RegExp('(?:'+FN_ALT+')\\($');
 // Two-number operators besides + − × ÷ ^ are written as one letter: C (nCr, combinations), P (nPr, permutations),
 // m (mod, the remainder; shown as " mod "). OP_END: the calculation ends with an operator (or "(").
-const OP_CHARS='+\\-×÷^CPm∠',OP_END=new RegExp('['+OP_CHARS+']$'),OP_OPEN_END=new RegExp('['+OP_CHARS+'(]$');
+const OP_CHARS='+\\-−×÷^CPm∠',OP_END=new RegExp('['+OP_CHARS+']$'),OP_OPEN_END=new RegExp('['+OP_CHARS+'(]$');
 // A value ends here: a digit, %, a closing bracket, π, e, φ, a constant ⟨…⟩, a factorial !
 const VALUE_END=/[0-9.%)πeφ⟩⟫i!]$/;
 // ---------- Constants ----------
@@ -182,7 +187,7 @@ const constPretty=s=>s.replace(/⟨(\w+)⟩|m/g,(x,k)=>k?(CONSTS[k]?CONSTS[k][0]
 function tokenize(input){
  const s=String(input).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s+/g,'');const tokens=[];let i=0;// − is a minus made with ± (see formatInputDisplay)
  while(i<s.length){const ch=s[i];
-  if(/[0-9.]/.test(ch)){const start=i;let dots=0;while(i<s.length&&/[0-9.]/.test(s[i])){if(s[i]==='.')dots++;i++}if(dots>1)throw Error('NUMBER');let raw=s.slice(start,i);if(s[i]==='%'){i++;tokens.push({type:'number',value:ratPercent(ratFromString(raw)),percent:true,raw:raw+'%'});}else{const exact=carry&&raw===carry.text;tokens.push({type:'number',value:exact?carry.value:ratFromString(raw),percent:false,raw})}continue}
+  if(/[0-9.]/.test(ch)){const start=i;let dots=0;while(i<s.length&&/[0-9.]/.test(s[i])){if(s[i]==='.')dots++;i++}if(dots>1)throw Error('NUMBER');let raw=s.slice(start,i);if(s[i]==='%'){i++;tokens.push({type:'number',value:ratPercent(carry&&raw===carry.text?carry.value:ratFromString(raw)),percent:true,raw:raw+'%'});}else{const exact=carry&&raw===carry.text;tokens.push({type:'number',value:exact?carry.value:ratFromString(raw),percent:false,raw})}continue}
   if('+-*/()^!'.includes(ch)){tokens.push({type:ch});i++;continue}
   if(ch==='π'||ch==='e'||ch==='φ'){tokens.push({type:'number',value:ch==='π'?RAT_PI:ch==='e'?RAT_E:RAT_PHI,percent:false,raw:ch});i++;continue}
   if(ch==='⟨'){const j=s.indexOf('⟩',i),k=j>0?s.slice(i+1,j):'';if(!CONSTS[k])throw Error('CHAR');tokens.push({type:'number',value:ratSci(CONSTS[k][1]),percent:false,raw:s.slice(i,j+1)});i=j+1;continue}
@@ -193,12 +198,14 @@ function tokenize(input){
   throw Error('CHAR')
  }return tokens
 }
+// (−10%), a percent made negative with ±, is still a percent: 100+(−10%) = 90, as 100+−10%
+const signedPercent=(tokens,i)=>tokens[i]?.type==='-'&&!!tokens[i+1]?.percent&&tokens[i+2]?.type===')';
 // Precedence: + − < × ÷ < sign < ^ (right to left, so 2^3^2 = 2^9) < ! < numbers, brackets, functions. −2^2 = −4.
 function evalExpr(input){
  const tokens=tokenize(input);let pos=0;const peek=()=>tokens[pos];
  const lim=v=>(vLimit(v.value),v);// every step stays within the limits (complex.js: v… work on real and complex values)
  function primary(){const tok=tokens[pos++];if(!tok)throw Error('INCOMPLETE');
-  if(tok.type==='('){const v=additive();if(!peek()||peek().type!==')')throw Error('PAREN');pos++;return{value:v.value,percent:false}}
+  if(tok.type==='('){const own=signedPercent(tokens,pos),v=additive();if(!peek()||peek().type!==')')throw Error('PAREN');pos++;return{value:v.value,percent:own}}
   if(tok.type==='number')return{value:tok.value,percent:tok.percent};
   if(tok.type==='fn'){const arg=peek()?.type==='('?primary():postfix();return lim({value:sciFunctionV(tok.name,arg.value),percent:false})}
   throw Error('SYNTAX')}
@@ -241,6 +248,7 @@ function ratPowApprox(a,b,negative){
 }
 function bigRoot(n,k){// whole k-th root of n ≥ 0 if there is one, else null
  if(n<2n)return n;
+ if(k>=BigInt(bitLen(n)))return null;// 2^k is already more than n (and k can be enormous: 2^0,0833333333)
  if(bitLen(n)<1000){const x=BigInt(Math.round(Math.pow(Number(n),1/Number(k))));for(const c of [x-1n,x,x+1n])if(c>=0n&&c**k===n)return c;return null}
  // big numbers: Newton's method
  let x;
@@ -254,7 +262,7 @@ function ratPow(a,b){
   if(unit)return rat(a.n<0n&&e%2n!==0n?-1n:1n);
   const abs=e<0n?-e:e;
   // exact while the answer has at most 40000 bits (10^12000); a and b are in lowest terms, so are their powers
-  if(abs<=100000n&&BigInt(Math.max(bitLen(a.n),bitLen(a.d)))*abs<=40000n){const r=e<0n?{n:a.d**abs,d:a.n**abs}:{n:a.n**abs,d:a.d**abs};if(r.d<0n){r.n=-r.n;r.d=-r.d}return r}
+  if(abs<=100000n&&BigInt(Math.max(bitLen(a.n),bitLen(a.d)))*abs<=40000n&&!(bitLen(a.d)>100&&BigInt(bitLen(a.d))*abs>4000n)){/* π³⁰⁰ exactly would be thousands of digits that aren't π's */const r=e<0n?{n:a.d**abs,d:a.n**abs}:{n:a.n**abs,d:a.d**abs};if(r.d<0n){r.n=-r.n;r.d=-r.d}return r}
   return ratPowApprox(a,Number(e),a.n<0n&&e%2n!==0n);
  }
  // a fractional power: exact when the root is exact (8^(1/3) = 2); a negative base only with an odd root
@@ -281,6 +289,7 @@ const RECIP_FN={cot:'tan',sec:'cos',csc:'sin',coth:'tanh',sech:'cosh',csch:'sinh
 // so sin 45° = cos 45° exactly and sin 45° − cos 45° = 0 (and 5(1 + i) × 1∠45 = 7,071068i, no 5 × 10⁻¹⁵ left over)
 function degSinCos(name,x){
  if(name==='cos')x=(x+90)%360;// cos x = sin(x + 90°)
+ x=((x%360)+360)%360;// also negative angles
  const sign=x>=180?-1:1;x%=180;if(x>90)x=180-x;// sin(180° + x) = −sin x, sin(180° − x) = sin x
  return sign*(x<=45?Math.sin(x*Math.PI/180):Math.cos((90-x)*Math.PI/180));
 }
@@ -305,8 +314,8 @@ function sciFunction(name,a){
     if(name==='tan'){if(k%2)throw Error('MATH');return rat(0n)}
     return rat(BigInt(name==='sin'?[0,1,0,-1][k]:[1,0,-1,0][k]))}
    const turns=a.n/(a.d*360n),r=ratSub(a,rat(turns*360n));
-   if(name==='tan'){const v=Math.tan(ratToFloat(r)*Math.PI/180);if(Math.abs(v)>1e13)throw Error('MATH');return ratFromFloat(snap(v))}
-   return ratFromFloat(snap(degSinCos(name,ratToFloat(r))));
+   if(name==='tan'){const v=Math.tan(ratToFloat(r)*Math.PI/180);if(Math.abs(v)>1e13)throw Error('MATH');return ratFromFloat(v)}
+   return ratFromFloat(degSinCos(name,ratToFloat(r)));
   }
   const v=Math[name](x);if(name==='tan'&&Math.abs(v)>1e13)throw Error('MATH');return ratFromFloat(snap(v));
  }

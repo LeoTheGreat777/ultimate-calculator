@@ -365,7 +365,7 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
 body.graph-on .app-shell{height:calc(100dvh / var(--z,1))}
 .calculator-card.graph-mode{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;--gk:clamp(30px,calc((calc(100dvh / var(--z,1)) - 470px) / 6),50px)}
 .calculator-card.graph-mode #calculatorDisplay{height:auto;flex:1 1 auto;min-height:150px;padding:2px 0 8px;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;text-align:left}
-.graph-box{position:relative;flex:1 1 auto;min-height:120px}
+.graph-box{position:relative;flex:1 1 auto;min-height:var(--gmin,120px)}
 #graphCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:16px;touch-action:none;cursor:crosshair}
 #graphCanvas.grabbing{cursor:grabbing}
 .graph-readout{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);padding:5px 9px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;line-height:1.3;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.12)}
@@ -380,13 +380,17 @@ body.graph-on .app-shell{height:calc(100dvh / var(--z,1))}
 .graph-fn-name{color:var(--muted);font-size:14px;flex:0 0 auto}
 .graph-fn-src{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .graph-fn-src::-webkit-scrollbar{display:none}
-.graph-fn-src.empty{color:var(--muted);font-size:13px;opacity:.75}
+.graph-fn-src.empty{padding:0;color:var(--muted);font-size:13px;opacity:.75}
 .graph-fn.invalid .graph-fn-src{color:var(--danger)}
 .graph-fn.active .graph-fn-src::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:gcaret 1s steps(1) infinite}
 .graph-fn.active .graph-fn-src.empty::after{margin:0 0 0 4px}
 .graph-fn-ghost{color:var(--muted);opacity:.5}/* a faded ) for each bracket still open; the cursor stands before them */
 .graph-fn.active .graph-fn-src.has-ghost::after{content:none}
 .graph-fn.active .graph-fn-ghost::before{content:'';display:inline-block;width:2px;height:1em;margin:0 2px;vertical-align:-2px;background:var(--accent);animation:gcaret 1s steps(1) infinite}
+body.graph-on .app-shell.graph-natural{height:auto!important;min-height:0}/* fitGraph measures the smallest height everything needs */
+.graph-natural .calculator-card.graph-mode{flex:0 0 auto}
+.graph-natural .calculator-card.graph-mode #calculatorDisplay{min-height:min-content}
+.graph-natural .graph-box{flex:0 0 auto}
 @keyframes gcaret{
   50%{opacity:0}
 }
@@ -715,6 +719,8 @@ html.landscape #keypad{grid-column:2;grid-row:1 / -1;align-self:center;gap:6px}
 html.landscape .calculator-card .tool-keypad{margin:0;padding:0;border-top:0}
 html.landscape .calculator-card .key{font-size:20px}
 html.landscape .calculator-card.graph-mode #calculatorDisplay{min-height:0!important}
+html.landscape .graph-natural .calculator-card.graph-mode #calculatorDisplay,html.landscape.page-scroll .calculator-card.graph-mode #calculatorDisplay{min-height:min-content!important}
+html.landscape .graph-natural .calculator-card.graph-mode .graph-box{flex:0 0 auto}
 html.landscape .display-wrap .result{font-size:clamp(40px,9vh,64px)}
 html.landscape .calculator-card.mobile-tool .display-wrap.tool-display{height:auto!important;min-height:0}
 @media (max-height:400px){
@@ -830,7 +836,7 @@ html.sci-side .key.sci-key.mem-key{font-size:min(15px,calc(var(--k,48px) * .3))}
 .date-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date-pick svg{flex:0 0 auto;color:var(--accent2)}
 .date-pick:hover,.date-pick.open{border-color:var(--accent)}
-.date-pick.empty span{color:var(--muted)}
+#toolPanel .tool-field .date-pick.empty span{color:var(--muted);white-space:normal;line-height:1.1;text-align:left}/* narrow: on two lines, never cut */
 .date-pick:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
 .cal-pop{position:fixed;z-index:60;width:292px;padding:10px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.28);outline:none;animation:calIn .14s ease-out}
 @keyframes calIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}

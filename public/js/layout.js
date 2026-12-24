@@ -20,7 +20,7 @@ function fitDisplayText(el,minSize,showEnd=false,later=false){
 }
 function fitText(el,minSize,showEnd){
  el.classList.remove('near-limit');
- el.style.removeProperty('font-size');
+ el.style.removeProperty('font-size');el.style.removeProperty('min-height');
  el.style.removeProperty('letter-spacing');
  // A result with a longer form (more decimals, data-long) shows it when it fits at 70% of the normal size or more,
  // else its usual form (data-short); only while the text is still one of the two (a new text clears it)
@@ -31,6 +31,7 @@ function fitText(el,minSize,showEnd){
  if(twoForms&&width&&contentWidth>width+1&&width/contentWidth*0.97<0.7){el.textContent=el.dataset.short;contentWidth=el.scrollWidth}
  if(width&&contentWidth>width+1){// even 2px more cuts the last digit
    const base=parseFloat(cs.fontSize);
+   if(el.matches('.tool-field input'))el.style.minHeight=cs.height;// a field keeps its height, or the keypad under it moves while a long number is typed
    el.style.setProperty('font-size',Math.max(minSize,base*(width/contentWidth)*0.97)+'px','important');// beats the !important sizes of .unit-value
    el.style.setProperty('letter-spacing','-0.04em','important');
  }
@@ -67,7 +68,6 @@ const FIT={
  sci:{k:[62,31],d:[180,116],roomy:150,comfy:42},// Scientific: 10 rows of keys (memory, 4 scientific, 5 basic)
  tool:{k:[56,36],d:[205,128],roomy:172,comfy:44},
  mobileTool:{k:[56,36],d:[108,98],comfy:44},
- graphMin:520,
  // small phones (320×568, 360×640): when even the sizes above don't fit, tighter limits before the page scrolls
  tight:{calc:{k:[68,36],d:[205,110],comfy:48,compact:172},units:{k:[68,32],d:[205,160],comfy:48},sci:{k:[62,28],d:[180,94],comfy:42,compact:150},
   tool:{k:[56,30],d:[108,76],comfy:44}}
@@ -101,13 +101,14 @@ function applyUiZoom(){
 // (styles.css, html.landscape). The keys get the height there is, and the display takes what is left beside them.
 // Also a touch screen that is clearly wider than tall and not tall enough for the upright layout's tools: a foldable
 // opened up and held sideways (the iPhone Duo's or a Galaxy Fold's inner screen in a browser), a small tablet sideways.
-const LANDSCAPE='(orientation: landscape) and (max-height: 500px), (pointer: coarse) and (min-aspect-ratio: 6/5) and (max-height: 720px)';
-function fitLandscape(card,root,avail,need,tool,setToolLayout){
+// With a mouse only from 640px wide: a small window has no room for two columns.
+const LANDSCAPE='(orientation: landscape) and (max-height: 500px) and (pointer: coarse), (orientation: landscape) and (max-height: 500px) and (min-width: 640px), (pointer: coarse) and (min-aspect-ratio: 6/5) and (max-height: 720px)';
+function fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys){
  if(tool)setToolLayout(true);
  const graph=mode==='graph',v=graph?'--gk':'--k',tall=avail>520,tab=root.classList.contains('land-tablet');
  // taller: a foldable's inner screen; a tablet: up to 130px, but no taller than a key is wide (round keys stay circles or wider)
  let [kMax,kMin]=graph?[tall?72:56,28]:tool?[tall?96:84,32]:[tall?96:68,34];
- if(tab&&!graph){const kw=Math.min(...[...$('#keypad').querySelectorAll('button')].map(b=>b.getBoundingClientRect().width/(window.__uiZoom||1)).filter(x=>x>0));if(kw>0)kMax=Math.min(130,Math.floor(kw))}
+ if((tab||sideKeys)&&!graph){const kw=Math.min(...[...$('#keypad').querySelectorAll('button')].map(b=>b.getBoundingClientRect().width/(window.__uiZoom||1)).filter(x=>x>0));if(kw>0)kMax=Math.min(130,Math.floor(kw))}
  const rows=new Set([...$('#keypad').querySelectorAll('button')].map(b=>b.getBoundingClientRect().top|0)).size||5;
  root.classList.remove('land-fill');// measured at its natural height; filled to the bottom at the end
  card.style.setProperty('--disp','auto');// the display fills the height beside the keys
@@ -128,19 +129,37 @@ function fitLandscape(card,root,avail,need,tool,setToolLayout){
  if(over>0&&$('#netDetails,#statDetails')){card.classList.add('fit-no-details');over=grow()}// Subnet, Statistics on a very short screen: the details stay under ?
  if(mode==='units'){const h=$('#calculatorDisplay').getBoundingClientRect().height/window.__uiZoom;card.style.setProperty('--urow',Math.max(36,Math.min(70,Math.floor((h-61)/2)))+'px')}
  over=need()-avail;
+ if(graph){// the same steps as upright (fitGraph): a lower graph, then the page scrolls
+  const shell=$('.app-shell');card.style.removeProperty('--gmin');shell.classList.add('graph-natural');over=need()-avail;
+  if(over>0){card.style.setProperty('--gmin',Math.max(64,120-over)+'px');over=need()-avail}
+  const total=need();shell.classList.remove('graph-natural');if(over>0)shell.style.height=total+'px';
+ }
  if(over>0)root.classList.add('page-scroll');else root.classList.add('land-fill');// the card reaches the bottom (Dates' list has no keys to grow)
+ root.dataset.fitOver=Math.max(0,over);
+}
+// Graph upright: the graph takes the height left over. With two or three functions on a short screen first the keys get smaller,
+// then the graph's smallest height (--gmin); if even that doesn't fit, the page scrolls.
+function fitGraph(card,root,shell,avail,need){
+ const set=(k,v)=>card.style.setProperty(k,v+'px');card.style.removeProperty('--gmin');
+ shell.classList.add('graph-natural');// measured at its smallest height, not stretched to the screen
+ let over=need()-avail;
+ if(over>0){const k=parseFloat($('#keypad .key').getBoundingClientRect().height)/(window.__uiZoom||1),to=Math.max(30,Math.floor(k-over/6));set('--gk',to);over=need()-avail}
+ if(over>0){set('--gmin',Math.max(84,120-over));over=need()-avail}
+ const total=need();shell.classList.remove('graph-natural');
+ if(over>0){root.classList.add('page-scroll');shell.style.height=total+'px'}
  root.dataset.fitOver=Math.max(0,over);
 }
 let fitRaf=0;
 function fitLayoutSoon(){if(!fitRaf)fitRaf=requestAnimationFrame(()=>{fitRaf=0;fitLayout()})}
 // The app's name beside the buttons at the top: smaller rather than cut (on a phone with Install, All modes, EN and theme)
 // The title beside the top buttons: a smaller font down to 14px; if it still doesn't fit (the narrowest phones, a wide
-// font), the logo goes (.no-mark) and the font may go down to 12px. Never "…".
+// font), the logo goes (.no-mark) and the font may go down to 10px. Never "…".
 function fitBrand(){const n=$('.brand-name'),h=n&&n.parentElement;if(!h)return;h.style.fontSize='';h.classList.remove('no-mark');
- const cut=()=>n.scrollWidth>n.clientWidth+.5,base=parseFloat(getComputedStyle(h).fontSize);
+ const r=document.createRange();r.selectNodeContents(n);// the text's own width: scrollWidth is a whole number, and half a pixel more is already "…"
+ const cut=()=>r.getBoundingClientRect().width>n.getBoundingClientRect().width+.05,base=parseFloat(getComputedStyle(h).fontSize);
  let s=base;while(cut()&&s>14){s-=.5;h.style.fontSize=s+'px'}
  if(!cut())return;
- h.classList.add('no-mark');h.style.fontSize='';s=base;while(cut()&&s>12){s-=.5;h.style.fontSize=s+'px'}}
+ h.classList.add('no-mark');h.style.fontSize='';s=base;while(cut()&&s>10){s-=.5;h.style.fontSize=s+'px'}}
 // The footer on one line (phones, tablets, computers, sideways: fit-small, landscape): when it still takes two (Greek on an iPhone SE),
 // the app's name in it goes (.fit-footer; the title at the top has it), so the version, Tips and the author stay.
 function fitFooter(){const f=$('.app-footer'),r=document.documentElement;if(!f)return;r.classList.remove('fit-footer');
@@ -167,7 +186,10 @@ const TABLET_MAX_W=1264;
 const DESK={reserve:570,min:56,ratio:1.2,gap:8,minW:548,maxW:680,pad:28};
 let deskAvail=0;
 function deskKey(){return Math.max(DESK.min,Math.floor((deskAvail-DESK.reserve)/5))}
-function fitLayout(){refreshSide();fitBrand();
+// Every fitted text again at the end: the layout may have given it a bigger font or another width (a taller window)
+function fitLayout(){fitLayoutSizes();$$('[data-fit="1"]').forEach(el=>{if(el.offsetParent)fitText(el,+el.dataset.fitMin||12,el.dataset.fitEnd==='1')})}
+// sideKeys: Scientific in a wide, short window of a computer (its ten rows of keys don't fit): the sideways layout
+function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  const card=$('#calculatorCard'),shell=$('.app-shell'),footer=$('.app-footer'),root=document.documentElement;if(!card||!shell||!footer)return;
  document.body.classList.add('fit');
  if(applyUiZoom())requestAnimationFrame(redrawCharts);
@@ -185,19 +207,19 @@ function fitLayout(){refreshSide();fitBrand();
  root.classList.toggle('hinge-v',hinge!==null);if(hinge!==null)root.style.setProperty('--hinge-w',hinge+'px');
  // a tablet held sideways (touch, at least 6:5 wide, narrower than where the side panels fit) gets the phones' sideways layout too
  const landTab=isMobileDevice()&&innerWidth>=innerHeight*1.2&&innerWidth/Z<TABLET_MAX_W&&innerHeight/Z>500;
- const land=matchMedia(LANDSCAPE).matches||hinge!==null||landTab;root.classList.toggle('landscape',land);root.classList.toggle('land-tablet',land&&landTab);if(!land)root.classList.remove('land-fill');
+ const land=matchMedia(LANDSCAPE).matches||hinge!==null||landTab||sideKeys;root.classList.toggle('landscape',land);root.classList.toggle('land-tablet',land&&landTab);if(!land)root.classList.remove('land-fill');
  if(tool)fitShortLabels();
  const touch=isMobileDevice(),wide=innerWidth/Z,tablet=!land&&touch&&wide>500&&wide<TABLET_MAX_W;root.classList.toggle('tablet',tablet);
  const upright=!land&&touch&&(wide<=500||tablet),big=upright&&mode!=='graph';root.classList.toggle('big-keys',big);root.classList.add('keys-round');
  // no card frame (styles.css, html.frameless): on a computer, and on a touch screen upright and sideways, phone and tablet, Graph too
  root.classList.toggle('sci-side',land||(tablet&&innerWidth>innerHeight));// Scientific's keys beside the basic ones (styles.css)
- const deskCol=!touch&&!land,desk=deskCol&&mode!=='graph';root.classList.toggle('desk',deskCol);
+ const deskCol=(!touch||wide>=TABLET_MAX_W)&&!land,desk=deskCol&&mode!=='graph';root.classList.toggle('desk',deskCol);
  if(deskCol){deskAvail=avail;const K=deskKey();root.style.setProperty('--desk-w',Math.max(DESK.minW,Math.min(DESK.maxW,4*Math.round(K*DESK.ratio)+3*DESK.gap+DESK.pad))+'px')}
- root.classList.toggle('frameless',touch?upright||land:true);// every mode, Graph too
+ root.classList.toggle('frameless',touch?upright||land||deskCol:true);// every mode, Graph too
  if(upright||deskCol){root.classList.add('fit-small');fitFooter()}// the footer on one line: phone, tablet or computer, every mode
- if(land){fitFooter();fitLandscape(card,root,avail,need,tool,setToolLayout);if(tool)fitShortLabels();return}
+ if(land){fitFooter();fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys);if(tool)fitShortLabels();return}
  card.style.removeProperty('--gk');// back in portrait, Graph keys size themselves again (styles.css)
- if(mode==='graph'){if(avail<FIT.graphMin){root.classList.add('page-scroll');shell.style.height=FIT.graphMin+'px'}return}
+ if(mode==='graph'){fitGraph(card,root,shell,avail,need);return}
  const attempt=spec=>{
   let [k,kMin]=spec.k,[d,dMin]=spec.d;
   const apply=()=>{
@@ -234,6 +256,8 @@ function fitLayout(){refreshSide();fitBrand();
   // Dates' list (in the keypad's space) scrolls in its own space, at least four rows of it showing
   const list=$('#keypad.date-details');
   if(over>0&&list&&$('#keypad .date-rows')){const h=Math.floor(list.getBoundingClientRect().height-over);if(h>=150){list.style.maxHeight=h+'px';card.classList.add('fit-list');over=need()-avail}}
+  // Scientific on a computer whose window is short but wide: its keys beside the basic ones, as sideways
+  if(over>0&&!touch&&!sideKeys&&mode==='calc'&&sciMode&&wide>=760){fitLayoutSizes(true);return}
   // even that doesn't fit (Scientific on the smallest phones): back to the normal sizes, and the page scrolls
   if(over>0){card.classList.remove('fit-tight','fit-row','fit-no-form','fit-no-details','fit-list');$('#keypad')?.style.removeProperty('max-height');if(!deskCol)root.classList.remove('fit-small','fit-footer');if(tool)fitShortLabels();over=attempt(card.classList.contains('mobile-tool')?FIT.mobileTool:spec)}
  }

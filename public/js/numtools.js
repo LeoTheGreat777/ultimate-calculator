@@ -31,13 +31,14 @@ function divisorsOf(f,max=5000){let ds=[1n];for(const [p,e] of f){const next=[];
 // a field as a whole number ≥ 1 (null if empty or not)
 function bigField(id){const v=fieldValue(id).trim();return /^\d+$/.test(v)&&BigInt(v)>0n?BigInt(v):null}
 function numbersCalculate(){
- const el=lang==='el',L=(g,e)=>el?g:e;
+ const el=lang==='el',L=(g,e)=>el?g:e,zero=id=>/^0+$/.test(fieldValue(id).trim());
  if(toolKind.numbers==='gcd'){
   const ns=['numA','numB','numC'].map(bigField),filled=ns.filter(x=>x!==null);
+  if(['numA','numB','numC'].some(zero)){setToolResult('—',L('Μόνο αριθμοί από το 1 και πάνω','Only numbers from 1 up'),null);return}
   if(ns[0]===null||ns[1]===null){setToolResult('','',null);return}
   const fs=filled.map(factorize);
   const g=filled.reduce((a,b)=>gcdBig(a,b)),l=filled.reduce((a,b)=>a/gcdBig(a,b)*b);
-  if(l>10n**30n){setToolResult(t('errBig'),'',null);return}
+  if(l>10n**30n){setToolResult(L('ΜΚΔ ','GCD ')+bigFmt(g),L('ΕΚΠ: πολύ μεγάλος αριθμός','LCM: too large'),null);return}
   // the school way: each number in primes; GCD the common ones at their lowest power, LCM all of them at their highest
   const primes=[...new Set(fs.flatMap(f=>f.map(x=>x[0])))].sort((a,b)=>a<b?-1:1),pow=(f,p)=>f.find(x=>x[0]===p)?.[1]||0;
   const gf=primes.map(p=>[p,Math.min(...fs.map(f=>pow(f,p)))]).filter(x=>x[1]>0),lf=primes.map(p=>[p,Math.max(...fs.map(f=>pow(f,p)))]);
@@ -49,6 +50,7 @@ function numbersCalculate(){
    result:L('ΜΚΔ ','GCD ')+bigFmt(g)+' · '+L('ΕΚΠ ','LCM ')+bigFmt(l)};
   setToolResult(how.result,filled.map((n,k)=>bigFmt(n)+' = '+factorText(fs[k])).join(' · '),how);return;
  }
+ if(zero('numN')){setToolResult('0',L('Το 0 δεν έχει πρώτους παράγοντες','0 has no prime factors'),null);return}
  const n=bigField('numN');if(n===null){setToolResult('','',null);return}
  if(n===1n){setToolResult('1',L('Το 1 δεν έχει πρώτους παράγοντες','1 has no prime factors'),null);return}
  const f=factorize(n),prime=f.length===1&&f[0][1]===1,count=f.reduce((c,[,e])=>c*(e+1),1);
@@ -65,9 +67,15 @@ function numbersCalculate(){
 }
 window._runNumbers=numbersCalculate;
 // ---------- equations ----------
+// √ of a fraction ≥ 0 to 40 digits, so −b + √Δ keeps its digits when b is large (x² + 10⁸x + 1 = 0)
+function ratSqrt(r){
+ const scale=10n**BigInt(Math.max(40,45-Math.floor((bitLen(r.n)-bitLen(r.d))/6.6))),n=r.n*scale*scale/r.d;if(n===0n)return rat(0n);
+ let x=1n<<BigInt(Math.ceil(bitLen(n)/2));for(;;){const y=(x+n/x)/2n;if(y>=x)break;x=y}
+ return rat(x,scale);
+}
 // √ of a fraction as k√m ÷ q with m square-free (√8 = 2√2), for x = P ± Q√m; null when it isn't a whole-number root
 function surd(r){
- if(r.n<0n)return null;const N=r.n*r.d;if(N>10n**24n)return null;// √(p/q) = √(pq) ÷ q
+ if(r.n<0n)return null;const N=r.n*r.d;if(N>10n**20n)return null;// √(p/q) = √(pq) ÷ q
  let k=1n,m=N;for(const [p,e] of factorize(N===0n?1n:N)){const h=BigInt(Math.floor(e/2));k*=p**h;m/=p**(2n*h)}
  return {k,m,q:r.d};
 }
@@ -83,8 +91,8 @@ function equationCalculate(){
    {title:'Dx = c₁b₂ − c₂b₁',text:P(c1)+' × '+P(b2)+' − '+P(c2)+' × '+P(b1)+' = '+V(Dx)},
    {title:'Dy = a₁c₂ − a₂c₁',text:P(a1)+' × '+P(c2)+' − '+P(a2)+' × '+P(c1)+' = '+V(Dy)}];
   const formula=eq(a1,b1,c1)+'  ·  '+eq(a2,b2,c2);
-  if(D.n===0n){const inf=Dx.n===0n&&Dy.n===0n,msg=inf?L('Άπειρες λύσεις','Infinitely many solutions'):L('Καμία λύση','No solution');
-   steps.push({title:L('D = 0: οι ευθείες είναι παράλληλες','D = 0: the lines are parallel'),text:inf?L('και ίδιες (Dx = Dy = 0)','and the same (Dx = Dy = 0)'):L('και δεν τέμνονται','and never meet')});
+  if(D.n===0n){const never=[[a1,b1,c1],[a2,b2,c2]].some(([a,b,c])=>a.n===0n&&b.n===0n&&c.n!==0n),inf=Dx.n===0n&&Dy.n===0n&&!never,msg=inf?L('Άπειρες λύσεις','Infinitely many solutions'):L('Καμία λύση','No solution');
+   steps.push(never?{title:L('Μια εξίσωση είναι αδύνατη','One equation can’t be true'),text:'0x + 0y ≠ 0'}:{title:L('D = 0: οι ευθείες είναι παράλληλες','D = 0: the lines are parallel'),text:inf?L('και ίδιες (Dx = Dy = 0)','and the same (Dx = Dy = 0)'):L('και δεν τέμνονται','and never meet')});
    setToolResult(msg,'D = 0',{formula,steps,result:msg});return}
   const x=ratDiv(Dx,D),y=ratDiv(Dy,D);
   steps.push({title:'x = Dx ÷ D',text:V(Dx)+' ÷ '+P(D)+' = '+V(x)},{title:'y = Dy ÷ D',text:V(Dy)+' ÷ '+P(D)+' = '+V(y)});
@@ -106,7 +114,7 @@ function equationCalculate(){
  let roots,kind;
  if(D.n===0n){roots=[mid];kind=L('μία διπλή ρίζα','one double root');steps.push({title:L('x = −b ÷ 2a','x = −b ÷ 2a'),text:V(ratMul(rat(-1n),b))+' ÷ '+P(two_a)+' = '+V(mid)})}
  else{
-  const neg=D.n<0n,absD=neg?rat(-D.n,D.d):D,sq=sciFunction('√',absD),s=surd(absD);
+  const neg=D.n<0n,absD=neg?rat(-D.n,D.d):D,sq=ratSqrt(absD),s=surd(absD);
   const exact=s&&s.m===1n;// a whole root: the roots are exact fractions
   const half=exact?ratDiv(rat(s.k,s.q),two_a):ratDiv(sq,two_a),h=two_a.n<0n?ratMul(rat(-1n),half):half;
   roots=neg?[cx(mid,h),cx(mid,ratMul(rat(-1n),h))]:[ratAdd(mid,h),ratSub(mid,h)];
@@ -114,7 +122,11 @@ function equationCalculate(){
   steps.push({title:'x = (−b ± √Δ) ÷ 2a',text:'('+V(ratMul(rat(-1n),b))+' ± √'+P(D)+') ÷ '+P(two_a)+(neg?' = ('+V(ratMul(rat(-1n),b))+' ± '+(exact?V(rat(s.k,s.q)):'√'+V(absD))+'i) ÷ '+P(two_a):'')});
   // the exact form, when √Δ simplifies: √8 = 2√2, so x = −1 ± √2
   if(s&&s.m!==1n){const Q=ratDiv(rat(s.k,s.q),two_a),Qa=Q.n<0n?rat(-Q.n,Q.d):Q,coef=Qa.n===Qa.d?'':V(Qa);
-   steps.push({title:L('Ακριβώς','Exactly'),text:'x = '+(mid.n===0n?'':V(mid)+' ')+'± '+coef+(neg?'i':'')+'√'+bigFmt(s.m)})}
+   const ends=v=>ratEq(ratFromString(ratToRoundedDecimal(v,6)),v),root=(neg?'i':'')+'√'+bigFmt(s.m);
+   // (1 ± √7) ÷ 3 when the decimals never end: 0,333333 would not be exact
+   const den=mid.d*Qa.d/gcd(mid.d,Qa.d),p=mid.n*(den/mid.d),q=Qa.n*(den/Qa.d);
+   steps.push({title:L('Ακριβώς','Exactly'),text:'x = '+(ends(mid)&&ends(Qa)?(mid.n===0n?'':V(mid)+' ')+'± '+coef+root:
+    (p===0n?'± '+(q===1n?'':bigFmt(q))+root:'('+(p<0n?'−':'')+bigFmt(p<0n?-p:p)+' ± '+(q===1n?'':bigFmt(q))+root+')')+' ÷ '+bigFmt(den))})}
   steps.push({title:'x₁',text:V(roots[0])},{title:'x₂',text:V(roots[1])});
  }
  const res=roots.length===1?'x = '+V(roots[0]):'x₁ = '+V(roots[0])+', x₂ = '+V(roots[1]);

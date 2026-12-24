@@ -127,7 +127,7 @@ function transitionTheme(nextShown,run){
  try{
   const vt=document.startViewTransition(run);
   vt.ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:560,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
-  vt.finished.finally(()=>root.classList.remove('vt-theme'));
+  vt.finished.catch(()=>{}).finally(()=>root.classList.remove('vt-theme'));
  }catch{root.classList.remove('vt-theme');run()}
 }
 function setTheme(next){

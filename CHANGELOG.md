@@ -6,6 +6,38 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.45.7 – 2026-12-24
+
+### Changed
+- Holding − (±) is simpler. Held twice it takes the sign off again, and pressing − after it no longer piles up signs and
+  brackets, (−(−. 5 × (hold −) 3 + 2 is now 5×(−3)+2, however you make the −3.
+- ± also works on a bracket, a function or π: (5+3) becomes (−(5+3)). On a result, ± twice gives back the calculation as it was.
+- % works on a result (50 becomes 50%) and on a number made negative.
+- Units and Currency follow the same rules as the Calculator, and the other value follows every key (5+ shows 5).
+- A key that can't do anything there gives a small shake.
+
+### Fixed
+- sin and cos of many negative angles in degrees had the wrong sign: sin(−200) is 0,342.
+- 2^π, 1,05^0,0833333333 and other powers with a long exponent gave an error.
+- A digit after x² was added to the power: 7² then 3 is 7²×3. After (5), a 6 is 5×6, not 56.
+- = pressed again after 5 × 10⁻³ subtracted 3 each time.
+- Memory keeps very small and very large numbers, and MR replaces the whole number the cursor is in.
+- A number with two decimal commas can no longer be made by deleting the operator between two numbers.
+- A pasted number keeps the minus typed before it; 10%, 2i and 2,43 × 10¹⁹ paste as they were copied.
+- Units: AC with a temperature shows 32 °F for 0 °C, long results no longer spill 24 digits when you go on from them, very small
+  results keep their digits, and holding C keeps the result in History.
+- Keys no longer type behind an open Tips, History or working window, and 2nd, hyp or Deg no longer hide the working of a result.
+- Graph: roots where a curve only touches the axis are found, and flat or equal functions no longer fill the graph with points.
+  With two or three functions the rows no longer slip under the keys on small screens.
+- Dates: AC clears the picked date, a holiday that falls on another one is counted once, and 31/01 to 01/03 is 1 month, 1 day.
+- Interest works at 0%. Fuel and Energy round to the right cent (20,48 €, not 20,47 €).
+- Equations: small roots next to very large numbers are right, and a system with no answer says so.
+- Ctrl+V in a field takes "€ 1.234,50" or a number copied with a line break, Programmer reads 0B1F as hexadecimal, and Statistics takes ,5.
+- Subnet, Dates, Numbers and Interest say why there is no answer instead of showing nothing.
+- Making the window taller no longer cuts long results, and the keypad no longer moves while you type a long number.
+- Short laptop windows: Scientific fits without scrolling. An iPad Pro 13" or a large Android tablet held sideways fills the screen to the bottom.
+- Fuel's price table no longer overlaps with large amounts, and the History chart leaves room for the list on phones.
+
 ## 0.45.6 – 2026-12-19
 
 ### Fixed

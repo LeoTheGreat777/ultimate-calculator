@@ -58,7 +58,8 @@ function netCalculate(){
  const el=lang==='el',none=()=>{setToolResult('','',null);renderNetDetails(null)};
  if(toolKind.net==='hosts'){
   const raw=fieldValue('netHosts');if(!/^\d+$/.test(raw))return none();
-  const need=Number(raw);if(need<1||need>usableHosts(1))return none();
+  const need=Number(raw);if(need<1)return none();
+  if(need>usableHosts(1)){setToolResult('—',(el?'Έως ':'Up to ')+fmt(usableHosts(1))+(el?' συσκευές':' hosts'),null);renderNetDetails(null);return}
   let p=32;while(usableHosts(p)<need)p--;
   const mask=prefixMask(p),hosts=usableHosts(p);
   const how={formula:fmt(need)+(el?' συσκευές':' hosts'),steps:[
@@ -70,7 +71,11 @@ function netCalculate(){
   return;
  }
  const ip=parseIp($('#netIp')?.value),p=parsePrefix($('#netPrefix')?.value);
- if(ip===null||p===null)return none();
+ if(ip===null||p===null){
+  const typed=String($('#netPrefix')?.value||'').replace(/^\//,'');// 33, or a whole address that isn't a mask: say why
+  if(ip===null||p!==null||!/^\d\d$/.test(typed)&&parseIp(typed)===null)return none();
+  setToolResult('—',el?'Πρόθεμα 0 έως 32 ή μάσκα (255.255.255.0)':'Prefix 0 to 32, or a mask (255.255.255.0)',null);renderNetDetails(null);return;
+ }
  const mask=prefixMask(p),wild=~mask>>>0,net=(ip&mask)>>>0,bc=(net|wild)>>>0,hosts=usableHosts(p);
  const first=p>=31?net:net+1,last=p>=31?bc:bc-1,kind=t(ipKind(ip));
  // the bits lined up: the first p are the network, the rest the hosts (explain.js draws them in two colours)

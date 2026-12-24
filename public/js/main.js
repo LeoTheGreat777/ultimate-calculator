@@ -49,6 +49,7 @@ window.addEventListener('keydown',e=>{
  // An open (or focused) dropdown handles its own keys: arrows, Enter, typing to jump to an item.
  if(document.activeElement?.closest?.('select'))return;
  const nothingOpen=$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden');
+ if(!nothingOpen&&e.key!=='Escape')return;// Tips, the working or History is open: keys don't type behind it
  // ? opens Tips (not while typing in a field)
  if(e.key==='?'&&nothingOpen&&!document.activeElement?.matches('input,textarea')){e.preventDefault();showHelp();return}
  // − waits: held for half a second it is ± (as holding the − key on screen), else a minus (keyMinusDown, ui.js)
@@ -69,7 +70,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.code==='Backspace'){e.preventDefault();if(mode==='calc')backspace();else toolKeyInput('backspace');return;}
  if(e.key==='%'&&mode==='units'){e.preventDefault();toolKeyInput('%');return}
  if(e.key===','||e.key==='.'||e.key==='Decimal'){e.preventDefault();if(mode==='calc')digit('.');else if(toolFieldFocused){const input=document.activeElement,end=input.value.length,a=input.selectionStart??end,b=input.selectionEnd??a;if(noDecimalField(input.id)||/,/.test(input.value.slice(0,a)+input.value.slice(b))){refuseKey(input);return}input.setRangeText(',',a,b,'end');input.dispatchEvent(new Event('input',{bubbles:true}))}else toolKeyInput('.');return}
- if(mode==='calc'&&(e.key==='('||e.key===')')){e.preventDefault();parenthesis(e.key);return}
+ if(mode==='calc'&&(e.key==='('||e.key===')')){e.preventDefault();if(!parenthesis(e.key))refuseKey();return}
  // Delete = the C key: clears the number being typed (Esc clears everything)
  if(e.key==='Delete'&&nothingOpen&&(mode==='calc'||mode==='units')){e.preventDefault();if(mode==='calc')clearButtonAction();else toolKeyInput('clearEntry');return}
  if(e.key==='Escape'){

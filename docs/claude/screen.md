@@ -9,6 +9,8 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   the old width (iOS reports the new width late, after the resize event). It fits at once and again on the next frame (`fitText`), each pass
   resetting and setting the size in one go: a frame drawn in between showed long text at full size for a moment (a jump at
   every tap). From `fitWatch` it fits on the next frame only, as a ResizeObserver must not resize in its own call.
+  `fitLayout` fits every fitted text again at its end, as a taller window can give it a bigger font at the same width. A tool
+  field keeps its height (`min-height`) while its text shrinks, so the keypad under it stays still.
 - **Bigger keys on phones held upright** (`html.big-keys`: touch, upright, at most 500px wide, or a tablet; not Graph): the keys grow into
   the room the screen leaves (`bigSpec`: up to 100px tall, Scientific 62px), the display giving way down to
   150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`, Graph too). Every keypad's keys may be as tall as
@@ -17,7 +19,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   **The keys sit at the bottom in every mode:** once everything fits, the display takes the height left over (`--disp` grows), so
   nothing is left empty under the keypad; extra room shows above the result. Dates (a list, no keys) keeps its display and its
   list reaches the bottom instead (`min-height` on `#keypad.date-details`), so the date fields don't move when the list appears.
-  **Computers too** (mouse, not touch, not the sideways layout: `html.desk`; not Graph for the keys): one key height for
+  **Computers too** (mouse, or a touch screen `TABLET_MAX_W` wide or more, not the sideways layout: `html.desk`; not Graph for the keys): one key height for
   the window in every mode (`deskKey()`: (height − `DESK.reserve` 570) / 5, at least 56; what Interest, two rows of fields,
   has room for, so Subnet gets a few px less and Scientific keeps its own 62 at most). The tools' display gives way to its
   smallest before their keys do (`dispFirst`), and the display takes the height left over, so the keys sit at the bottom.
@@ -33,8 +35,8 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
 - **Tablets sideways** (`html.land-tablet`: touch, at least 6:5 wide, over 500px high, narrower than `TABLET_MAX_W`) get the
   phones' sideways layout (`html.landscape`, `fitLandscape`): result and tabs on the left, keys on the right, Scientific's six
   columns beside the basic four (`html.sci-side`). Keys up to 130px but never taller than wide (circles), at the bottom
-  (`align-self:end`) when they don't fill the height; bigger digits and gaps. An iPad Pro 13" sideways (1366px) keeps the
-  column with the side panels. `PHONES` in the tests has iPads (mini, Pro 11, Pro 13, upright and sideways) and a Galaxy Tab.
+  (`align-self:end`) when they don't fill the height; bigger digits and gaps. An iPad Pro 13" sideways (1366px) or a wide
+  Android tablet (1280px) keeps the column with the side panels, sized like a computer's (`html.desk`). `PHONES` in the tests has iPads (mini, Pro 11, Pro 13, upright and sideways) and a Galaxy Tab.
 - **Phones sideways look like upright:** a big result (`clamp(40px,16vh,96px)`), digits sized by the key (`--k`), and no card
   frame (look.md).
 - **Fitting the screen:** `fitLayout()` sizes keys (`--k`) and the display (`--disp`) to the screen in every
@@ -49,8 +51,13 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   `html.fit-footer`: Greek on an iPhone SE). Anything that changes a tab's height after it was fitted calls `fitLayoutSoon()`
   (Dates' list replacing its "pick two dates" note does).
   `upright_small_phones` in the tests checks every tab there.
+- **Graph on short screens** (`fitGraph`; sideways in `fitLandscape`): the graph takes the height left over. When its two or three
+  function rows don't fit, the keys shrink (`--gk`, to 30px), then the graph's smallest height (`--gmin`, 120 to 84px, sideways
+  64), then the page scrolls. Measured with `.graph-natural` on the shell (nothing stretched). Adding or removing a row calls `fitLayout`.
+- **Scientific in a wide, short window of a computer** (760px or wider, too short for ten rows, about 600px): `fitLayoutSizes(true)`
+  uses the sideways layout, keys never taller than wide.
 - **The title** (`fitBrand`): beside the top buttons it shrinks to 14px; if it still doesn't fit (344px and narrower, or a wide
-  font) the logo goes (`.brand.no-mark`) and it may shrink to 12px. Never "…".
+  font) the logo goes (`.brand.no-mark`) and it may shrink to 10px. Never "…"; measured with a Range, to a fraction of a pixel.
 - **Popular phone sizes** (`phone_sizes` in the tests, `--phones` runs only it): every tab and kind filled with long values
   (`PHONE_TABS`; Scientific with 2nd and a complex result too) and every sheet and popup (`PHONE_SHEETS`: All modes and its Edit, History,
   ⋯, the working, Tips, theme menu, own theme editor) on the phones in `PHONES`, in both languages, each checked by
@@ -60,13 +67,15 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   its bars showing (Safari, Chrome). Android phones get DejaVu Sans, wider than Roboto and the font GitHub's runner has, so CI
   and the phones agree. Page scrolling fails the check except where `PHONES` allows it: Scientific on an iPhone SE,
   everything on the iPhone Duo's outer screen in Safari (466×490) and a Galaxy S held sideways (732×290), shorter than any
-  layout fits. A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
+  layout fits. The same runs on a computer's windows (`COMPUTERS`: short laptops, half a screen, 640×480, 4K; mouse, buttons
+  from 20px). `window_changes` checks what changes after the first fit: a taller window, a field filling up, double presses.
+  A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
 - **Touch areas:** every button and field is at least 30×30 px to a finger (`touch_areas` and `phone_sizes` in the tests; Statistics' chips are 30px tall, All modes' All | Default | None switch has a hit area). Small buttons (Tips,
   ?, Graph's buttons) look the same but get an invisible hit area (`::after`, "Bigger touch areas" at the end of styles.css;
   a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' unit names are taller transparent boxes with negative margins.
   A kind switch is at least 30px tall upright, even when tightened (sideways 24px). Field labels and kind switch buttons count as cut by exact width (`labelCut`); a cut one takes its short form, then a smaller font (`fitShortLabels`, run at the end of `fitLayout`). The tests also check 320×568 with a wider font (the GitHub runner's fonts measure wider). Don't add fixed pixel heights per screen size or device; let `fitLayout` handle it,
   and call it after anything that changes the layout's height. Phones held sideways (any window wider than tall and
-  at most 500px high, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
+  at most 500px high, with a mouse also at least 640px wide, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
   `html.landscape` in styles.css). Sideways the keys are the biggest that fit (a halving search, tools up to 84px), so every
   tab's keys are the same size even when the left side is the taller one, and once everything fits the card is stretched
   to the bottom (`html.land-fill`), so there is no empty strip below. On a very short screen (an iPhone SE in Safari, 667×330) `fitLandscape` first tightens the tools (`fit-tight`: less padding, a smaller ? row) before letting the page scroll. Fuel and Energy
@@ -88,7 +97,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   **Two shapes** (`modesSheet`, the same sizes in styles.css): on phones, upright or sideways, and windows up to 600px wide or under 500px tall it is a sheet that slides up from the bottom with the page dimmed; its handle (`#closeModes`, a button) closes it when
   pressed or dragged down (`setupModesDrag`: the handle and the row under it; over 90px or a quick flick closes, less springs back). On tablets and computers it is a popover under the ⊞ button
   (`placeModes` sets `--by`/`--br` in CSS pixels, so it is right on zoomed screens), nothing dimmed, no handle. It closes with a short slide or fade (`.closing`, 200 ms): `modesOpen()` is false at once, `hidden` comes after, so tests wait before checking `hidden`.
-  The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 10px, then a little tighter), never "…".
+  The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 9px, then a little tighter), never "…".
   **Pins:** the strip shows only the pinned modes (`pinnedModes`, `uc-pins`, default Calculator, Units, Currency, VAT) in `MODE_LABELS` order, plus the mode on screen while it isn't pinned (`.unpinned`). When they don't
   all fit, the tabs not on screen show only their icon (`.mode-tabs.icons`; names in aria-label/title). The launcher shows no pins until **Edit** (`#modesEdit`, `setModesEdit`, `.editing`): the title "Pinned modes", the
   **All | Default | None** switch (`#modesPins`, `PIN_SETS`, `savePins`; the matching choice is lit, `pinSetNow`, none when pinned by hand) and a hint take the search's place, each icon gets a mark (`.mode-badge`, filled when pinned; unpinned ones are dimmed)

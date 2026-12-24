@@ -19,12 +19,14 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   in every mode, a calculation at most 150 characters (`MAX_INPUT`; Graph functions 120), and every step of a
   calculation must stay below 10¹⁰⁰⁰⁰ and (unless 0) above 10⁻¹⁰⁰⁰⁰ (`ratLimit`), else "Too large"/"Too small".
   That also keeps everything fast: exact powers only up to 40000 bits, beyond that logarithms (`ratPowApprox`).
-  A key that can't do more calls `refuseKey()` (a small shake, a short vibration) and does nothing.
+  A key that can't do anything (a second comma, % after a bracket, = after an operator) calls `refuseKey()` (a small shake, a short vibration) and changes nothing.
 - **Errors:** `calcError` ('DIV0', 'BIG', 'SMALL', 'MATH'; texts `errDiv0`… via `ERROR_TEXT`) shows the reason in place
   of the result with the calculation above it, until the next key, which goes on from the calculation (AC clears).
   Units shows the reason on the other value (`unitError`). Never put "Error" into `current`.
 - **Carry:** continuing after a result uses its full-precision value (`carryText`, `carry`), but the
-  screen shows it rounded via `formatExpressionDisplay`. Use that function to display expressions.
+  screen shows it rounded via `formatExpressionDisplay`. Use that function to display expressions. `carryShown` puts it in
+  brackets where it would read wrongly: (2,43 × 10¹⁹)², 5×(−3). % on a result makes it a percent (50 → 50%). A digit or bracket
+  that starts a new calculation drops `carry`.
 - **The live result** (`livePreviewText`, like Pixel's calculator): while a real calculation is typed, its value as it
   stands shows in `#resultAlt` *above* the calculation, grey (`--muted`), about half its size, no = sign; `.has-live` on the
   display. Worked out from `liveText` (operators and open functions at the end left out, open brackets closed, `tidyParens`)
@@ -36,10 +38,11 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   sizes). A calculation with i or ∠ keeps the complex line under it instead.
 - **= with no calculation** (`equals`): a number alone (`PLAIN_NUMBER`, also `(455)` once its brackets go) saves
   nothing to History and changes nothing. = again after a result repeats the last operation (2 + 3 = 5, = 8,
-  `repeatEquals`); with none to repeat (2 × (3 + 4), 5 %, a result after ±) it does nothing. A held Enter or = key
+  `repeatEquals`; not the minus of 10⁻³); with none to repeat (2 × (3 + 4), 5 %, a result after ±) it does nothing. A held Enter or = key
   (`e.repeat`) runs once, in the Calculator, Units and Statistics.
 - **Brackets:** useless ones are dropped (`tidyParens`, `closeParen`): `((5))` -> `5`, open ones at the end
-  are dropped on =. A number or `(` after `)`, and a number after `%`, adds `×` first. Same in Units.
+  are dropped on =. A number or `(` after `)`, and a number after `%` or a finished power (7²), adds `×` first, also after brackets
+  that were dropped, (5)6 -> 5×6 (`numberClosed`). `)` does nothing (and shakes) unless it closes a bracket or goes around a calculation. Same in Units.
   With no bracket open, `)` (Scientific, keyboard) and the basic pad's ( ) after a calculation put brackets around
   everything before the cursor: 5+5 -> (5+5) (`wrapAll`; only when an operator stands outside brackets, `topOperator`, so after
   a single value ( ) still opens one, 5 -> 5×(). Same in Units.
@@ -91,14 +94,19 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
 - **± and holding keys:** holding ⌫, C or AC clears everything while still held (`HOLD_KEYS`, `clearEverything`; C turns into AC
   while still held and big, like the iPhone's calculator; in the tools C stays C, AC is its own key; in Graph every function), holding − flips the sign (`negate`, Units: `unitKeyInput('negate')`);
   On a keyboard holding − does the same (`keyMinusDown` in ui.js: a − waits for its key-up, or the next key, before
-  typing a minus), as do F9 and Shift + − (`_`). A tap on − is always minus. In the Calculator ± writes real brackets
-  (`negate`): 15 → `(−15)` in `expression`, so a digit after them is multiplied ((−15)×6), ⌫ takes them apart like typed ones
-  (after ⌫ the number left at the end is `current` again, `caretTo`), and a calculation can go inside; ± again on `(−15)`
-  gives 15. With nothing typed after an operator or at the start it opens `(−`; in a bracket just opened it only adds the
-  sign. A minus made with ± is stored as `−` (U+2212), one typed with
+  typing a minus), as do F9 and Shift + − (`_`). A tap on − is always minus. ± (`negate`) changes the sign of the last value and ± again always takes it off:
+  - a number just typed gets real brackets, 15 → `(−15)` in `expression`, so a digit after them is multiplied ((−15)×6), ⌫ takes
+    them apart like typed ones (after ⌫ the number left at the end is `current` again, `caretTo`) and a calculation can then go
+    inside; C clears it as the number being typed, % goes inside it, (−15%), and is still a percent (`signedPercent`: 100+(−10%) = 90);
+  - a bracket, function, constant or power just closed: (5+3) → `(−(5+3))`, sin(30) → `(−sin(30))` (`lastValueStart`);
+  - with nothing typed yet (at the start, after an operator, or a lone 0) the minus waits in `current` for its number
+    (`LONE_MINUS`), as − after × ÷ does, so 5 × ± 3 + 2, 5 × − 3 + 2 and 5 × 3 ± + 2 are all 5×(−3)+2. − again adds nothing, + × ÷
+    take its place, ⌫ and ± remove it, = waits. In a bracket just opened it only adds the sign;
+  - a result: −(5+3), and back to the calculation as it was (`beforeNegate`).
+  Units does the same (`typeUnitKey`; there a finished value just changes sign). A minus made with ± is stored as `−` (U+2212), one typed with
   the − key as `-`; the maths reads both the same (`tokenize`, `normalizeUnitExpression`). Display (`formatInputDisplay`):
   after an operator any negative number is in brackets, `5×(−25)`; at the start only a ± one is, `(−5)`, a typed one
-  stays `-5`. A result turned negative with ± carries on as `(−84)+2` (`resultNegated`). Finished results stay plain.
+  stays `-5`; none before a power (−3² is −9, (−3)² is 9). A result turned negative with ± carries on as `(−84)+2` (`resultNegated`). Finished results stay plain.
   Every minus the Calculator shows (display, result, History, the working) is the long `−` (`minusSign`, numbers.js;
   `formatExpressionDisplay` also shows a − typed after an operator as `25−(−`); copying a result gives a plain `-`.
   Units has the same keypad as the calculator, including ( ).
@@ -143,8 +151,8 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   result still copies it. Paste (`navigator.clipboard.readText`; hidden where the browser has none) reads one number
   written in any common way (`readPastedNumber` in numbers.js: 1.234,56, 1,234.56, € 12, −3,5, (1.000) negative; one
   comma is a decimal comma, one dot a thousands dot only in 1.234) and types it through the keys, so every limit holds
-  (15 digits, a field's top): in the Calculator it replaces the number being typed or starts the next one
-  (`pasteCalc`), in Units it becomes the value converted from (`pasteUnits`), in a field it replaces the value as a
+  (15 digits, a field's top): in the Calculator it replaces the number being typed or starts the next one, a minus waiting stays, and
+  10%, 2i and 2,43 × 10¹⁹ go back in as copied (`pasteCalc`), in Units it becomes the value converted from (`pasteUnits`), in a field it replaces the value as a
   keyboard paste would (`pasteIntoField`; Programmer and IP fields take the text as it is, Statistics several numbers).
   Text that isn't a number is refused (`refuseKey`). Ctrl+C / Ctrl+V do the same when no text box is in use (the
   `copy`/`paste` events). Without the Clipboard API (http) Copy uses a hidden text box.

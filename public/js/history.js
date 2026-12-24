@@ -293,8 +293,9 @@ function modeSnapshot(){
  }
  if(mode==='units'){
   const src=unitSource==='to'?'to':'from',other=src==='from'?'to':'from',e=unitExpressions||{};
-  if(unitError||!String(e[src]??'').trim()||e[src]==='0'||!/^-?\d+(\.\d+)?$/.test(String(e[other]??'').trim()))return null;
-  return {tab,cat:$('#unitCategory')?.value||'length',from:$('#unitFrom')?.value,to:$('#unitTo')?.value,src,expr:{from:String(e.from),to:String(e.to)}};
+  const typed=tidyParens(unitSoFar(e[src]));// 5+ is kept as 5, 5×(3 as 5×(3) → 5×3
+  if(unitError||typed==='0'||!/^-?\d+(\.\d+)?$/.test(String(e[other]??'').trim()))return null;
+  return {tab,cat:$('#unitCategory')?.value||'length',from:$('#unitFrom')?.value,to:$('#unitTo')?.value,src,expr:{[src]:typed,[other]:String(e[other])}};
  }
  if(mode==='graph'){
   const fns=(graph?.fns||[]).map(f=>String(f).trim()).filter(Boolean);
@@ -320,7 +321,7 @@ function modeEntryLines(x){
  if(x.text){const s=x.text[lang]||x.text.en||{};return [s.f||'',s.r||'']}
  if(x.expr){
   const o=x.src==='from'?'to':'from',u=s=>unitSymbol(x.cat,s==='from'?x.from:x.to);
-  return [formatUnitDisplayValue(x.expr[x.src])+' '+u(x.src),'= '+formatUnitResult(x.expr[o])+' '+u(o)];
+  return [(/^-?[\d.]+$/.test(x.expr[x.src])&&digitCount(x.expr[x.src])>MAX_DIGITS?formatUnitResult:formatUnitDisplayValue)(x.expr[x.src])+' '+u(x.src),'= '+formatUnitResult(x.expr[o])+' '+u(o)];
  }
  if(x.fns)return [x.fns.slice(1).map((f,i)=>GRAPH_NAMES[i+1]+'(x) = '+gPretty(f)).join(' · '),'f(x) = '+gPretty(x.fns[0])];
  return ['',''];

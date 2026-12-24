@@ -147,4 +147,14 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   Energy cost and kWh per hour, day, month, year (the days typed highlighted); a loan or payoff year by year
   (`loanYears`: interest per year, rounded so the years add up to the result's interest, and what's left). Bar rows
   are `chRows` (`.chart-body` grid, `.crow`). Savings keeps its canvas line chart (`chLineChart`).
+- **Money from a product** (Fuel, Energy, their charts): `centsOf(...factors)` multiplies exactly and rounds half up, so 20,475 is
+  20,48 (floats gave 20,47).
+- **A reason instead of a blank or "—":** what has no answer says why in the line under it: too many hosts or a prefix over 32
+  (Subnet), a payoff over 100 years, a date past the years 1000–9999 or over 50.000 working days (Dates), 0 in GCD and factors,
+  an impossible system (Equations: No solution).
+- **Pasting with Ctrl+V** into a tool field: plain digits go in as typed; anything else ("€ 1.234,50", a cell with its line
+  break) goes through `pasteIntoField` (the `paste` listener in tools.js), so it is read or refused with a shake. Statistics'
+  field takes several numbers and has its own listener.
+- **Graph's key points** (`graphKeyPoints`): `zeros` and `turns` look for sign changes and for touching points (x² − 2x + 1), at the
+  edge of where a function exists too (√(x − 2)); a function that is 0 over a stretch, or two equal ones, gives none.
 - **No fuel log:** Fuel has no save/saved-entries buttons; don't add them.

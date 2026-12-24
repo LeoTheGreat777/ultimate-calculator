@@ -343,7 +343,8 @@ function setLanguage(next){
   applyLanguage();
   renderHistory();
  };
- if(document.startViewTransition&&!reducedMotion()){try{document.documentElement.classList.add('vt-lang');const vt=document.startViewTransition(run);vt.finished.finally(()=>document.documentElement.classList.remove('vt-lang'));return}catch{document.documentElement.classList.remove('vt-lang')}}
+ if(document.startViewTransition&&!reducedMotion()){try{document.documentElement.classList.add('vt-lang');const vt=document.startViewTransition(run);vt.ready.catch(()=>{});// pressed again before it ended: skipped, not an error
+  vt.finished.catch(()=>{}).finally(()=>document.documentElement.classList.remove('vt-lang'));return}catch{document.documentElement.classList.remove('vt-lang')}}
  run();
 }
 // The calculator's step-by-step explanation, in the current language.

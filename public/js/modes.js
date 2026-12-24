@@ -122,8 +122,8 @@ function fitModeNames(){
  if(!modesOpen())return;
  for(const n of $$('#modesList .mode-pick-name')){n.style.fontSize='';n.style.letterSpacing='';const cut=()=>n.scrollWidth>n.clientWidth;
   if(!cut())continue;const base=parseFloat(getComputedStyle(n).fontSize)||11.5;
-  for(let px=base-.5;px>=10&&cut();px-=.5)n.style.fontSize=px+'px';
-  if(cut())n.style.letterSpacing='-.03em'}// a narrow phone with a wide font: 10px and a little tighter
+  for(let px=base-.5;px>=9&&cut();px-=.5)n.style.fontSize=px+'px';
+  if(cut())n.style.letterSpacing='-.03em'}// a narrow phone with a wide font: 9px and a little tighter
 }
 addEventListener('resize',()=>{if(modesOpen())placeModes();fitModeNames()});
 function pickMode(m){closeModes(false);if(m!==currentTab())switchMode(m);else syncModeTabs()}
@@ -168,7 +168,7 @@ function setupModesDrag(){
 }
 // Keys while the launcher is open stay in it (main.js asks first): Esc closes, Ctrl+K / ⌘K opens it from anywhere.
 function modesKeydown(e){
- if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();modesOpen()?closeModes(true):openModes();return true}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(modesOpen())closeModes(true);else if($('#howModal').classList.contains('hidden')&&!$('#historyPanel').classList.contains('open'))openModes();return true}
  if(!modesOpen())return false;
  if(e.key==='Escape'){e.preventDefault();closeModes(true);return true}
  // ← → ↑ ↓ move between the modes, a row up or down at a time; up from the first row goes to the search

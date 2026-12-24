@@ -5,6 +5,7 @@
     python3 tests/test_app.py
     python3 tests/test_app.py --site build   # the deployed version instead: after `node tools/build.mjs` (GitHub does this)
     python3 tests/test_app.py --phones       # only the popular phone sizes (PHONES), after a layout change
+    python3 tests/test_app.py --only desktop,limits   # only these test functions (add --times for how long each takes)
 
 Serves public/ (or the --site folder) on a free port, checks the app in Chromium at desktop and phone sizes, in both languages and
 themes, and exits with an error if anything fails. Add a check here when you add or fix a feature.
@@ -19,6 +20,7 @@ import socketserver
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 from playwright.async_api import async_playwright
@@ -31,6 +33,7 @@ SITE = (ROOT / sys.argv[sys.argv.index('--site') + 1]).resolve() if '--site' in 
 SCRIPTS = re.findall(r'<script src="(js/[^"?]+)\?v=', (SITE / 'index.html').read_text())
 LAST_SCRIPT = SCRIPTS[-1]  # js/main.js, or js/app.js in a built site
 results = []
+PARALLEL = 4  # test functions at the same time
 
 
 def check(name, ok, detail=''):
@@ -336,7 +339,7 @@ async def desktop(browser, url, lang, theme):
     check(L + '± after − opens a bracket: 25−(−', await p.evaluate(R) == '25−(−', await p.evaluate(R))
     await p.keyboard.type('98')
     await p.keyboard.press('Delete')
-    check(L + 'C then leaves 25−( (never 25--)', await p.evaluate(R) == '25−(', await p.evaluate(R))
+    check(L + 'C then leaves 25− (never 25--)', await p.evaluate(R) == '25−', await p.evaluate(R))
     await p.keyboard.press('Escape')
     await p.click('#langButton')
     await p.click('#langButton')
@@ -793,6 +796,226 @@ async def scientific(browser, url, lang, theme):
     await p.wait_for_timeout(150)
     await p.click('[data-bar="sci"]')
     check(L + 'f(x) again: back to Basic', await p.locator('.sci-key').count() == 0)
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
+# Presses keys by name: digits and + - * / % , = ( ) as they are, ( ) as "p", ± as "~", C, ⌫ as "<", the cursor as
+# "left"/"home", a scientific key by its name. Returns [above, display, live result, error].
+PRESS = """seq=>{const K={'~':negate,'<':backspace,C:clearButtonAction,'=':equals,p:smartParen,'(':()=>parenthesis('('),')':()=>parenthesis(')')||refuseKey(),
+  '%':percent,'*':()=>operator('×'),'/':()=>operator('÷'),'+':()=>operator('+'),'-':()=>operator('-'),left:()=>moveCaret(-1),home:()=>moveCaret('home')};
+  clearAll();for(const k of seq.split(' '))/^[\\d,]$/.test(k)?digit(k):K[k]?K[k]():/^(mc|mr|ms|m\\+|m-)$/.test(k)?memKey(k):sciKey(k);
+  return [$('#expression').textContent,$('#result').dataset.long||$('#result').textContent,$('#resultAlt')?.textContent||'',calcError]}"""
+
+
+async def odd_keys(browser, url):
+    """Keys in an order nobody plans: ± with nothing typed and twice, operators after a lone minus, brackets around one
+    number, ± and % on brackets and results, digits after a power, the cursor inside numbers, memory. The Calculator and
+    Units give the same answer to the same keys."""
+    L = '[odd keys] '
+    p = await new_page(browser, url)
+    # keys, what the display shows, the live result (or '')
+    both = [
+        ('~', '(−', ''), ('~ ~', '0', ''), ('~ - 5', '(−5)', ''), ('5 ~ ~', '5', ''), ('5 ~ 6', '(−5)×6', '−30'), ('5 ~ -', '(−5)−', ''),
+        ('5 + ~', '5+(−', ''), ('5 + ~ ~', '5+', ''), ('5 + ~ -', '5+(−', ''), ('5 + ~ - 3', '5+(−3)', '2'), ('5 + ~ + 2', '5+2', '7'),
+        ('5 - ~ * 2', '5×2', '10'), ('5 * ~ 3 + 2', '5×(−3)+2', '−13'), ('5 * - 3 + 2', '5×(−3)+2', '−13'), ('5 * 3 ~ + 2', '5×(−3)+2', '−13'),
+        ('- *', '0', ''), ('( - * 3', '(3', ''), ('0 ~ 5', '(−5)', ''), ('( 5 ) 6', '5×6', '30'), ('1 0 % 5', '10%×5', '0,5'),
+        ('( 5 + 3 ) ~', '(−(5+3))', '−8'), ('( 5 + 3 ) ~ ~', '(5+3)', '8'), ('5 ~ %', '(−5%)', '−0,05'), ('5 + 3 <', '5+', ''),
+        ('1 0 0 + 1 0 % ~', '100+(−10%)', '90'), ('1 0 0 + ~ 1 0 %', '100+(−10%)', '90'),
+        ('5 + 3 = ~ ~', '8', ''), ('5 + 3 = ~ 2', '2', ''), ('5 + 3 ~ C', '5+', ''), ('1 / 3 = +', '0,333333+', ''),
+        ('1 / 3 = + < <', '0,33333', ''), ('5 ) , 3', '5,3', '')]
+    bad = []
+    for keys, shown, live in both:
+        got = await p.evaluate(PRESS, keys)
+        if got[1] != shown or got[2] != live:
+            bad.append([keys, got])
+    check(L + 'the Calculator', not bad, bad)
+    await p.evaluate("(()=>{switchMode('units');const s=(e,v)=>{e.value=v;e.dispatchEvent(new Event('change'))};s(unitCategory,'length');s(unitFrom,'m');s(unitTo,'cm')})()")
+    bad = []
+    for keys, shown, live in both:
+        got = await p.evaluate("""seq=>{unitKeyInput('clear');for(const k of seq.split(' '))if(k==='=')equalsUnits();else unitKeyInput({'~':'negate','<':'backspace',C:'clearEntry'}[k]||k);
+            const n=s=>minusSign(s),v=unitEvaluate(unitSoFar(unitExpressions.from));return [n(unitValueFrom.value),unitValueTo.value===formatUnitResult(unitValueFormat(ratMul(v,rat(100n))))]}""", keys)
+        if got != [shown, True]:
+            bad.append([keys, got])
+    check(L + 'Units: the same, and the other value follows every key', not bad, bad)
+    got = await p.evaluate("(()=>{const o=[];unitKeyInput('clear');for(const k of ['1','5'])unitKeyInput(k);equalsUnits();unitTo.value='km';unitTo.dispatchEvent(new Event('change'));unitKeyInput('2');o.push(unitValueFrom.value);unitCategory.value='temperature';unitCategory.dispatchEvent(new Event('change'));unitKeyInput('clear');o.push(unitValueTo.value);return o})()")
+    check(L + 'Units: a digit after = and a new unit starts a new number; AC on 0 °C shows 32 °F', got == ['2', '32'], got)
+    got = await p.evaluate("(()=>{setModeHistory('units',[]);for(const k of ['4','2'])unitKeyInput(k);clearEverything();return modeHistory('units').length})()")
+    check(L + 'Units: holding C keeps the result in History', got == 1, got)
+    await p.evaluate("switchMode('calc')")
+    bad = []
+    for keys, above, shown in [
+            ('sin ~ 2 0 0 =', 'sin(−200)', '0,3420201433'), ('cos ~ 3 0 0 =', 'cos(−300)', '0,5'), ('2 pow pi =', '2^π', '8,8249778271'),
+            ('1 , 0 5 pow 0 , 0 8 3 3 3 3 3 3 3 3 =', '1,05^0,0833333333', '1,0040741238'), ('7 sq 3 =', '7²×3', '147'), ('7 pow 2 3', '', '7²³'),
+            ('3 sq ~ =', '−3²', '−9'), ('3 ~ sq =', '(−3)²', '9'), ('5 ee - 3 = =', '5×10⁻³', '0,005'), ('2 pow - 3 = =', '2⁻³', '0,125'),
+            ('5 + 3 ~ = =', '2+(−3)', '−1'), ('5 + 5 = ) + 3 =', '10+3', '13'), ('5 + 3 = ~', '−(5+3)', '−8'), ('5 + 3 = ~ ~', '5+3', '8'),
+            ('2 + 3 = ~ sq', '', '(−5)²'), ('2 + 3 = ~ + 2 home 5', '', '5×(−5)+2'), ('sin ~ 5 ) ~', '', '(−sin(−5))'), ('pi ~', '', '(−π)'),
+            ('2 0 fact * 1 0 = sq', '', '(2,432902 × 10¹⁹)²'), ('2 + 3 = + 0 = 5 1 2 3', '', '5.123'),
+            ('2 5 + 2 5 = % =', '50%', '0,5'), ('5 - 3 left left *', '', '5×3'), ('1 , 5 + 2 , 5 left left left <', '', '1,5+2,5'),
+            ('1 2 3 home 0', '', '0123'), ('6 / 2 * i', '', '6÷2×i'), ('1 polar 4 5 * 1 polar 4 5 =', '1∠45×1∠45', 'i'),
+            ('1 0 pow 4 0 0 = ms C mr', '', '(1×10⁴⁰⁰)'), ('1 / 1 0 pow 3 0 = ms C mr', '', '(1×10⁻³⁰)'), ('5 ms C 1 2 3 4 left left mr', '', '5'),
+            ('1 2 3 4 left left ms C C mr', '', '1.234'), ('5 ms C 2 * ~ mr', '', '2×(−5)')]:
+        got = await p.evaluate(PRESS, keys)
+        if got[:2] != [above, shown]:
+            bad.append([keys, got])
+    check(L + 'Scientific, results, the cursor and memory', not bad, bad)
+    await p.evaluate("memKey('mc')")
+    bad = []
+    for before, text, shown in [('5 *', '3', '5×3'), ('5 * ~', '3', '5×(−3)'), ('5 *', '-3', '5×(−3)'), ('5 * ~', '-3', '5×3'), ('', '10%', '10%'), ('', '2i', '2i'),
+                                ('', '2,432902 × 10¹⁸', '(2,432902×10¹⁸)'), ('', '−1,5 × 10⁻⁷', '(−1,5×10⁻⁷)'), ('5 *', 'abc', '5×'), ('5 *', '5+5i', '5×')]:
+        got = await p.evaluate("([a,t])=>{clearAll();if(a)(" + PRESS + ")(a);pasteCalc(t);return $('#result').textContent}", [before, text])
+        if got != shown:
+            bad.append([before, text, got])
+    check(L + 'pasted numbers keep a waiting minus, and what the app copies pastes back', not bad, bad)
+    got = await p.evaluate("(()=>{let n=0;const was=refuseKey;refuseKey=()=>n++;const o=[];for(const s of ['+','- -','5 + =','5 , ,','5 )','( 5 + 3 ) %','sq']){n=0;(" + PRESS + ")(s);o.push([s,n])}refuseKey=was;return o.filter(x=>x[1]!==1)})()")
+    check(L + 'a key that can do nothing shakes the display', not got, got)
+    got = await p.evaluate("(()=>{const t=performance.now();(" + PRESS + ")('pi pow 3 0 0 * i =');return performance.now()-t})()")
+    check(L + 'π³⁰⁰ × i takes no time', got < 700, got)
+    # keys don't type behind an open window
+    await p.evaluate("(" + PRESS + ")('5 + 5 =')")
+    await p.keyboard.press('?')
+    await p.keyboard.type('7=')
+    await p.keyboard.press('Escape')
+    check(L + 'keys do nothing behind Tips', await p.evaluate(R) == '10', await p.evaluate(R))
+    # the real key: held (−), then pressed; and held twice
+    for hold, shown in [([True, False], '(−'), ([True, True], '0')]:
+        await p.evaluate('clearAll()')
+        for h in hold:
+            await p.hover('.key[data-value="-"]')
+            await p.mouse.down()
+            await p.wait_for_timeout(600 if h else 30)
+            await p.mouse.up()
+        check(L + f'− held, then {"held" if hold[1] else "pressed"} again: {shown}', await p.evaluate(R) == shown, await p.evaluate(R))
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
+async def random_keys(browser, url):
+    """Thousands of random keys (the same ones every run): nothing throws, the display never shows nonsense, = gives what
+    the live result said, and ⌫ always gets back to 0."""
+    L = '[random keys] '
+    p = await new_page(browser, url)
+    bad = await p.evaluate("""()=>{let s=20261224;const rnd=n=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/2147483648*n)};
+      saveHistory=()=>{};const press=""" + PRESS + """,out=[],
+      basic='0 1 2 3 4 5 6 7 8 9 , + - * / + - * / % p p = < C ~ ~ left home'.split(' '),
+      sci=basic.concat('( ) sin cos tan sq cube pow root sqrt cbrt ln exp log pow10 inv fact pi e ee ncr mod i polar mr ms abs'.split(' '));
+      const nonsense=/undefined|NaN|Infinity|null|[+×÷][+×÷]|−−\\d|^[+×÷)]|,\\d*,|[\\u0000-\\u0008]/;
+      for(let i=0;i<1500;i++){const set=i%2?sci:basic,keys=Array.from({length:3+rnd(12)},()=>set[rnd(set.length)]);
+       try{
+        const r=press(keys.join(' '));
+        if(nonsense.test(r[0]+' '+r[1]))out.push([keys.join(' '),'shows',r]);
+        if(r[2]&&!justCalculated&&$('#calculatorDisplay').classList.contains('has-live')&&!OP_OPEN_END.test(typedText())){equals();if(calcError||minusSign(fmt(lastResult))!==r[2])out.push([keys.join(' '),'live',r[2],calcError||fmt(lastResult)])}
+        else if(!caretTail){let n=0;while($('#result').textContent!=='0'&&n++<200)backspace();if(n>=200)out.push([keys.join(' '),'⌫ stuck',$('#result').textContent])}
+       }catch(e){out.push([keys.join(' '),String(e)])}
+      }return out}""")
+    check(L + '1.500 random calculations', not bad, bad[:6])
+    bad = await p.evaluate("""()=>{let s=7;const rnd=n=>{s=(s*1103515245+12345)%2147483648;return Math.floor(s/2147483648*n)};switchMode('units');recordModeHistory=()=>{};
+      const out=[],set='0 1 2 3 4 5 6 7 8 9 . + - * / + - * / % paren paren ( ) = backspace clearEntry negate negate swap'.split(' ');
+      const nonsense=/undefined|NaN|Infinity|null|[+×÷][+×÷]|[-−][-−]\\d|^[+×÷)]|\\(\\)|,\\d*,|\\d{13}/;
+      for(let i=0;i<700;i++){const keys=Array.from({length:3+rnd(12)},()=>set[rnd(set.length)]);
+       try{unitKeyInput('clear');for(const k of keys)k==='='?equalsUnits():k==='swap'?$('#unitSwap').click():unitKeyInput(k);
+        const a=unitValueFrom.value,b=unitValueTo.value;if(nonsense.test(a+' '+b))out.push([keys.join(' '),a,b]);
+        let n=0;while(unitExpressions[unitSource]!=='0'&&n++<200)unitKeyInput('backspace');if(n>=200)out.push([keys.join(' '),'⌫ stuck'])
+       }catch(e){out.push([keys.join(' '),String(e)])}
+      }return out}""")
+    check(L + '700 in Units', not bad, bad[:6])
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
+async def tool_answers(browser, url):
+    """The tools' numbers and messages in the corners: every unit's factor, the Greek holidays, dates at month ends, 0%
+    interest, cents, equations with a large b, prefixes and masks, Graph's key points; and what a real Ctrl+V does."""
+    L = '[tool answers] '
+    p = await new_page(browser, url)
+    # one of each unit in the unit the others are measured in, written out here on their own
+    known = {'length': ('m', {'mm': '1/1000', 'cm': '1/100', 'km': '1000', 'in': '127/5000', 'ft': '381/1250', 'yd': '1143/1250', 'mi': '1609344/1000', 'nmi': '1852'}),
+             'area': ('m²', {'mm²': '1/1000000', 'cm²': '1/10000', 'km²': '1000000', 'in²': '16129/25000000', 'ft²': '145161/1562500', 'stremma': '1000', 'acre': '40468564224/10000000', 'ha': '10000'}),
+             'mass': ('kg', {'mg': '1/1000000', 'g': '1/1000', 'oz': '45359237/1600000000', 'lb': '45359237/100000000', 't': '1000'}),
+             'volume': ('l', {'ml': '1/1000', 'm³': '1000', 'tsp': '492892159375/100000000000000', 'tbsp': '1478676478125/100000000000000', 'cup': '2365882365/10000000000', 'gal': '3785411784/1000000000', 'qt': '946352946/1000000000', 'pt': '473176473/1000000000'}),
+             'speed': ('m/s', {'km/h': '5/18', 'mph': '1397/3125', 'knot': '463/900'}),
+             'time': ('s', {'ms': '1/1000', 'min': '60', 'h': '3600', 'day': '86400', 'week': '604800'}),
+             'data': ('B', {'kB': '1000', 'MB': '1000000', 'GB': '1000000000', 'TB': '1000000000000', 'KiB': '1024', 'MiB': '1048576', 'GiB': '1073741824', 'TiB': '1099511627776', 'kbit': '125', 'Mbit': '125000', 'Gbit': '125000000', 'Tbit': '125000000000'}),
+             'energy': ('J', {'kJ': '1000', 'Wh': '3600', 'kWh': '3600000', 'cal': '523/125', 'kcal': '4184'}),
+             'power': ('W', {'kW': '1000', 'MW': '1000000', 'hp': '745.699872'}),
+             'pressure': ('Pa', {'kPa': '1000', 'bar': '100000', 'psi': '6894.757293', 'atm': '101325'})}
+    got = await p.evaluate("""known=>{const out=[],num=s=>{const [a,b='1']=s.split('/');return ratToFloat(ratDiv(ratFromString(a),ratFromString(b)))};
+      for(const [cat,[base,list]] of Object.entries(known)){for(const [u,f] of Object.entries(list)){
+        if(!(u in units[cat])){out.push(cat+' has no '+u);continue}
+        const v=ratToFloat(unitConvertValue(cat,rat(1n),u,base)),w=num(f);if(Math.abs(v/w-1)>1e-6)out.push([cat,u,v,w])}
+       const missing=Object.keys(units[cat]).filter(u=>u!==base&&!(u in list)&&!/^b(it)?$/.test(u));if(missing.length)out.push([cat,'not checked',missing])}
+      const T=(v,a,b)=>formatRat(unitConvertValue('temperature',ratFromString(v),a,b));
+      if([T('100','°C','°F'),T('-40','°F','°C'),T('0','K','°C'),T('0','°C','°F')].join()!=='212,-40,-273,15,32')out.push('temperature');
+      return out}""", known)
+    check(L + 'every unit converts by its real size', not got, got)
+    # the holidays and months
+    got = await p.evaluate("[2024,2025,2026].map(y=>greekHolidays(y).map(h=>dateText(h[0]).slice(0,5)).join(' '))")
+    fixed = '01/01 06/01 {} 25/03 {} {} 01/05 {} 15/08 28/10 25/12 26/12'
+    check(L + 'the Greek holidays of 2024 to 2026', got == [fixed.format('18/03', '03/05', '06/05', '24/06'), fixed.format('03/03', '18/04', '21/04', '09/06'),
+                                                       fixed.format('23/02', '10/04', '13/04', '01/06')], got)
+    got = await p.evaluate("""[[2000,4,24,2000,5,7],[2023,1,31,2023,3,1],[2024,1,30,2024,3,1],[2024,2,29,2025,2,28],[2026,12,24,2027,1,24]].map(([a,b,c,d,e,f])=>
+      [workingDays(dayNumber(a,b,c),dayNumber(d,e,f)).days,ymdText(ymd(dayNumber(a,b,c),dayNumber(d,e,f)))])""")
+    check(L + 'Easter Monday on 1 May is one day off; 31 January to 1 March is 1 month, 1 day',
+          got[0][0] == 8 and [g[1] for g in got[1:]] == ['1 month, 1 day', '1 month, 1 day', '1 year', '1 month'], got)
+
+    async def tool(tab, kind=None, **fields):
+        await p.evaluate("([m,k])=>{switchMode(m);if(k)setToolKind(m,k)}", [tab, kind])
+        for f, v in fields.items():
+            await p.evaluate("([f,v])=>{const e=document.getElementById(f);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}", [f, v])
+        return await p.evaluate("[toolResult?.main||'',toolResult?.detail||'',(howData?.steps||[]).map(s=>s.text).join(' | ')]")
+    bad = []
+    for args, fields, want in [
+            (('loan', 'loan'), dict(loanAmount='100', loanRate='0', loanYears='1'), ['8,33 €', 'Interest: 0,00 €', '÷ 12 = 8,33 €']),
+            (('loan', 'payoff'), dict(payAmount='1000', payRate='0', payMonthly='0,01'), ['—', 'More than 100 years', '']),
+            (('loan', 'payoff'), dict(payAmount='10', payRate='0', payMonthly='20'), ['', '1 payment ·', '']),
+            (('fuel',), dict(fuelD='180', fuelC='6,5', fuelP='1,75'), ['20,48 €', '', '']),
+            (('energy', 'device'), dict(energyP='650', energyH='14', energyD='57', energyR='0,15'), ['77,81 €', '', '']),
+            (('pct', 'change'), dict(pctFrom='-80', pctTo='100'), ['+225%', '', '180 ÷ 80 × 100']),
+            (('pct', 'change'), dict(pctFrom='3', pctTo='3,00001'), ['+0,000333%', '', '']),
+            (('equation', 'quad'), dict(eqA='1', eqB='100000000', eqC='1'), ['x₁ = -1 × 10⁻⁸', '', '']),
+            (('equation', 'quad'), dict(eqA='3', eqB='-2', eqC='-2'), ['x₁ = 1,21525', '', 'x = (1 ± √7) ÷ 3']),
+            (('equation', 'quad'), dict(eqA='1', eqB='2', eqC='-1'), ['x₁ = 0,414214', '', 'x = -1 ± √2']),
+            (('equation', 'sys2'), dict(sxA1='0', sxB1='0', sxC1='5', sxA2='0', sxB2='0', sxC2='3'), ['No solution', '', '']),
+            (('numbers', 'gcd'), dict(numA='4', numB='6', numC='0'), ['—', 'from 1 up', '']),
+            (('numbers', 'factors'), dict(numN='0'), ['0', 'no prime factors', '']),
+            (('net', 'subnet'), dict(netIp='10.0.0.5/255.255.0.0'), ['10.0.0.0/16', '', '']),
+            (('net', 'subnet'), dict(netIp='10.0.0.5', netPrefix='33'), ['—', 'Prefix 0 to 32', '']),
+            (('dates', 'add'), dict(dateDays='99999999'), ['—', 'years 1000 to 9999', ''])]:
+        got = await tool(*args, **fields)
+        if not all(w in g for w, g in zip(want, got)):
+            bad.append([args, fields, got])
+        await p.evaluate("clearToolFields()")
+    check(L + 'interest at 0%, cents, a large b, impossible equations, reasons instead of a blank', not bad, bad)
+    # AC in Dates puts the picked date back, on screen too
+    got = await p.evaluate("(()=>{switchMode('dates');setToolKind('dates','between');const s=()=>JSON.stringify([...document.querySelectorAll('#dateFrom,#dateTo')].map(e=>e.value||''));const first=s();toolState.dates.inputs.dateTo='2027-03-15';renderKindFields();runActiveTool();const picked=s();clearToolFields();return [first,picked,s(),toolState.dates.inputs.dateTo||'',toolResult?.main||'']})()")
+    check(L + 'Dates: AC takes the picked date away', got[0] == got[2] != got[1] and got[3:] == ['', ''], got)
+    await p.evaluate("switchMode('prog')")
+    got = await p.evaluate("(()=>{const h=progHex;h.value='0B1F';h.dispatchEvent(new Event('input',{bubbles:true}));const a=progDec.value;h.value='0xFF';h.dispatchEvent(new Event('input',{bubbles:true}));return [a,progDec.value]})()")
+    check(L + 'Programmer: 0B1F is hexadecimal, 0xFF loses its 0x', got == ['2.847', '255'], got)
+    # Graph's key points
+    got = await p.evaluate("""[['x^2-2x+1'],['0'],['x','x'],['√(x-2)'],['x^2','2x-1'],['sin(x)^2+cos(x)^2'],['x^3-x'],['1/x'],['x^(2/3)']].map(f=>graphKeyPoints(f.map(gParse),-10.03,9.97,700).filter(q=>q.type!=='yint').map(q=>q.type+' '+chNum(q.x)).join(', '))""")
+    check(L + 'Graph: roots that only touch the axis, at the edge of a function, none made up', got == [
+        'root 1, min 1', '', 'root 0, root 0', 'root 2', 'root 0, min 0, root 0,5, cross 1', '', got[6], '', 'root 0, min 0'] and got[6].count('root') == 3 and 'max -0,5774, min 0,5774' in got[6], got)
+    # a real Ctrl+V: text with a symbol, a unit or a line break fills the field, anything else shakes
+    await p.context.grant_permissions(['clipboard-read', 'clipboard-write'])
+    bad = []
+    for tab, kind, fid, text, want in [('vat', None, 'amount', '€ 1.234,50', '1.234,5'), ('vat', None, 'amount', '12,5\n', '12,5'), ('vat', None, 'amount', 'abc', ''), ('vat', None, 'amount', '1-2', ''),
+                                       ('transfer', 'time', 'xfSize', '200 GB', '200'), ('net', 'subnet', 'netIp', ' 10.0.0.5 ', '10.0.0.5'), ('numbers', 'factors', 'numN', '48 ', '48')]:
+        await p.evaluate("([m,k,f])=>{switchMode(m);if(k)setToolKind(m,k);clearToolFields();document.getElementById(f)?.focus()}", [tab, kind, fid])
+        await p.evaluate("t=>navigator.clipboard.writeText(t)", text)
+        await p.keyboard.press('Control+V')
+        await p.wait_for_timeout(30)
+        got = await p.evaluate("f=>document.getElementById(f)?.value", fid)
+        if got != want:
+            bad.append([tab, text, got])
+    check(L + 'Ctrl+V in a field', not bad, bad)
+    await p.evaluate("(()=>{switchMode('vat');amount.focus();amount.value='100';amount.dispatchEvent(new Event('input',{bubbles:true}));amount.select()})()")
+    await p.keyboard.type('-05')
+    check(L + 'everything selected, then -05: -5', await p.evaluate("amount.value") == '-5', await p.evaluate("amount.value"))
+    await p.evaluate("(()=>{switchMode('stats');statX.focus()})()")
+    await p.keyboard.type(',5')
+    await p.keyboard.press('Enter')
+    check(L + 'Statistics takes ,5', await p.evaluate("toolState.stats.inputs.statList") == '0,5', await p.evaluate("toolState.stats.inputs.statList"))
     check(L + 'no JavaScript errors', not p.errors, p.errors)
     await p.context.close()
 
@@ -1347,7 +1570,7 @@ async def tool_charts(browser, url, phone):
         check(L + f'{m} {kind or ""}: nothing sticks out sideways', fits)
     await fill('fuel', [['fuelD', '70'], ['fuelC', '4,5'], ['fuelP', '2,3']])
     got = await p.evaluate("[[...document.querySelectorAll('#howContent .what-if td')].map(t=>t.textContent),document.querySelector('#howContent .what-if td.me').textContent,document.querySelector('#result').textContent,document.querySelector('#toolChartLegend').textContent]")
-    check(L + 'fuel: 3 × 3 grid, the middle is the result', len(got[0]) == 9 and got[0][4] == got[1] == got[2] == '7,24 €' and got[0][0] == '6,16 €' and got[0][8] == '8,40 €', got)
+    check(L + 'fuel: 3 × 3 grid, the middle is the result', len(got[0]) == 9 and got[0][4] == got[1] == got[2] == '7,25 €' and got[0][0] == '6,16 €' and got[0][8] == '8,40 €', got)
     check(L + 'fuel: return trip and per 100 km', '14,49 €' in got[3] and '10,35 €' in got[3], got[3])
     await p.evaluate("closeHow()")
     await fill('vat', [['amount', '100']])
@@ -3557,7 +3780,8 @@ async def big_screen_dialogs(browser, url):
 # only just fits there fits on the phone too. scroll: the tabs that may scroll there (the page scrolling is the last resort
 # of fitLayout; nothing may overlap or be cut even then); '*' every tab.
 PHONES = [
-    ('iPhone SE', 375, 553, False, {'sci', 'sci complex', 'sci 2nd', 'sci live'}),  # Scientific's ten rows of keys don't fit
+    ('small phone', 320, 568, True, {'sci', 'sci complex', 'sci 2nd', 'sci live', 'sci long number', 'graph 3 functions'}),
+    ('iPhone SE', 375, 553, False, {'sci', 'sci long number', 'graph 3 functions', 'sci complex', 'sci 2nd', 'sci live'}),  # Scientific's ten rows of keys don't fit
     ('iPhone 13 mini', 375, 629, False, set()),
     ('iPhone 16', 393, 659, False, set()),
     ('iPhone 17 Pro', 402, 681, False, set()),
@@ -3594,6 +3818,15 @@ PHONES = [
     ('iPad Pro 13, Safari', 1032, 1300, False, set()),
     ('iPad Pro 13 sideways, Safari', 1376, 950, False, set()),
     ('Galaxy Tab S10', 800, 1180, True, set()),
+    ('Android tablet sideways', 1280, 800, True, set()),
+]
+# Windows of a computer (a mouse, not touch): short laptops, half a screen, a small window, 4K
+COMPUTERS = [
+    ('laptop', 1366, 625, True, set()),
+    ('short laptop', 1280, 593, False, set()),
+    ('half a laptop screen', 683, 625, True, {'sci', 'sci complex', 'sci 2nd', 'sci live', 'sci long number'}),
+    ('small window', 640, 480, False, {'*'}),
+    ('4K', 3840, 2160, False, set()),
 ]
 LAYOUT_PROBE = (ROOT / 'tests/layout_probe.js').read_text()
 # waits until the box has stopped moving and no animation runs (a sheet sliding up, a switch sliding), at most 2 s
@@ -3610,7 +3843,9 @@ PHONE_TABS = [
     ('sci 2nd', _sci + "sciKey('2nd')"),
     ('calc live', "if(sciMode)toggleSci();switchMode('calc');clearAll();expression='1234567.89×12+';current='987654';render()"),
     ('sci live', _sci + "clearAll();expression='1234567.89×12+';current='987654';render()"),
-    ('units', _tool('units')), ('currency', _tool('currency')), ('graph', _tool('graph')),
+    ('units', _tool('units')), ('currency', _tool('currency')), ('graph', _tool('graph') + "graph.fns=[''];graph.active=0;graphChanged()"),
+    ('graph 3 functions', _tool('graph') + "graph.fns=['x^2-3','sin(x)',''];graph.active=2;graphChanged()"),
+    ('sci long number', _sci + "clearAll();current='-123456789012345';render()"),
     ('vat', _tool('vat') + _fill(('amount', '1234567,89'))),
     ('pct:of', _tool('pct', 'of') + _fill(('pctOfRate', '12,5'), ('pctOfNum', '1234567,89'))),
     ('pct:discount', _tool('pct', 'discount') + _fill(('pctPrice', '1250'), ('pctOff', '25'))),
@@ -3619,9 +3854,10 @@ PHONE_TABS = [
     ('loan:loan', _tool('loan', 'loan') + _fill(('loanAmount', '250000'), ('loanRate', '4'), ('loanYears', '30'))),
     ('loan:payoff', _tool('loan', 'payoff') + _fill(('payAmount', '250000'), ('payRate', '4'), ('payMonthly', '1500'))),
     ('loan:savings', _tool('loan', 'savings') + _fill(('saveStart', '10000'), ('saveMonthly', '250'), ('saveRate', '3,5'), ('saveYears', '20'))),
-    ('dates:between', _tool('dates', 'between') + _fill(('dateTo', '2027-03-15'))),
+    ('dates:between', _tool('dates', 'between') + _fill(('dateTo', '15/03/2027'))),
     ('dates:add', _tool('dates', 'add') + _fill(('dateDays', '100'))),
     ('fuel', _tool('fuel') + _fill(('fuelD', '1250'), ('fuelC', '6,5'), ('fuelP', '1,85'))),
+    ('fuel large', _tool('fuel') + _fill(('fuelD', '120000'), ('fuelC', '32,5'), ('fuelP', '1,85'))),
     ('energy:device', _tool('energy', 'device') + _fill(('energyP', '2000'), ('energyH', '3'), ('energyD', '30'), ('energyR', '0,15'))),
     ('energy:kwh', _tool('energy', 'kwh') + _fill(('energyK', '1234567,89'), ('energyR', '0,15'))),
     ('net:subnet', _tool('net', 'subnet') + _fill(('netIp', '192.168.100.100'), ('netPrefix', '26'))),
@@ -3641,10 +3877,12 @@ PHONE_SHEETS = [
     ('All modes', "openModes()", '#modesModal .modal-card', "closeModes()"),
     ('All modes, Edit', "openModes();setModesEdit(true)", '#modesModal .modal-card', "closeModes()"),
     ('History', "switchMode('calc');if(!historyItems().length)store.set('uc-history',JSON.stringify([0,0,2,9,40].map((a,i)=>({id:Date.now()-a*864e5-i,expression:'12+'+i,shown:'12+'+i,result:String(12+i)}))));openHistory()", '#historyPanel', "closeHistory()"),
+    ('History chart', "switchMode('calc');if(!historyItems().length)store.set('uc-history',JSON.stringify([0,0,2,9,40].map((a,i)=>({id:Date.now()-a*864e5-i,expression:'12+'+i,shown:'12+'+i,result:String(12+i)}))));openHistory();if($('#historyChartWrap').classList.contains('hidden'))toggleHistoryChart()", '#historyPanel', "toggleHistoryChart();closeHistory()"),
     ('Functions (⋯)', "switchMode('calc');openFunctions()", '#howModal .modal-card', "closeHow()"),
     ('the working (?) of a complex result', "switchMode('calc');expression='(9+9×i)×5';current='';equals();showHow()", '#howModal .modal-card', "closeHow()"),
     ('the working (?) of VAT', "switchMode('vat');showHow()", '#howModal .modal-card', "closeHow()"),
     ('the working (?) of Transfer', _tool('transfer', 'speed') + _fill(('xfSize', '1250'), ('xfTime', '90'), ('xfLoss', '10')) + ";showHow()", '#howModal .modal-card', "closeHow()"),
+    ('Fuel chart', _tool('fuel') + _fill(('fuelD', '120000'), ('fuelC', '32,5'), ('fuelP', '1,85')) + ";showToolChart()", '#howModal .modal-card', "closeHow()"),
     ('Tips', "switchMode('calc');showHelp()", '#howModal .modal-card', "closeHow()"),
     ('theme menu', "openThemeMenu()", '#themeMenu', "closeThemeMenu()"),
     ('own theme editor', "openThemeEditor('dark')", '#themeEditor', "closeThemeEditor()"),
@@ -3705,6 +3943,43 @@ async def tablets(browser, url):
         await ctx.close()
 
 
+async def window_changes(browser, url):
+    """What a changed window, a long number or a second press may not break: a fitted number is fitted again when the window
+    gets taller, the keypad stays still while a field fills up, Graph's rows have their room, and quick double presses."""
+    L = '[window changes] '
+    cut = """[...document.querySelectorAll('[data-fit]')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+2&&!e.matches('.fade-start,.fade-end')).map(e=>e.id+' '+e.className)"""
+    for w, h, h2, name, js in [(1366, 625, 768, 'Subnet', _tool('net', 'subnet') + _fill(('netIp', '192.168.100.100'), ('netPrefix', '26'))),
+                               (1366, 625, 768, 'Equations', _tool('equation', 'quad') + _fill(('eqA', '1'), ('eqB', '2'), ('eqC', '-7'))),
+                               (1280, 640, 1000, 'Calculator', "expression='';current='123456789012345';render()")]:
+        p = await new_page(browser, url, 'el', size=(w, h))
+        await p.evaluate(js)
+        await p.wait_for_timeout(150)
+        await p.set_viewport_size({'width': w, 'height': h2})
+        await p.wait_for_timeout(300)
+        got = await p.evaluate(cut)
+        check(L + f'{name}: a taller window ({h} to {h2}) cuts no number', not got, got)
+        await p.context.close()
+    p = await new_page(browser, url, 'en', phone=True)
+    for tab, kind, field in [('prog', None, 'progDec'), ('transfer', 'time', 'xfSize'), ('numbers', 'gcd', 'numA'), ('equation', 'quad', 'eqA')]:
+        await p.evaluate(_tool(tab, kind))
+        await p.tap('#' + field)
+        tops = set()
+        for _ in range(15):
+            await p.evaluate("document.querySelector('#keypad [data-value=\"9\"]').click()")
+            await p.wait_for_timeout(30)
+            tops.add(await p.evaluate("Math.round(document.querySelector('#keypad').getBoundingClientRect().top)"))
+        check(L + f'{tab}: the keypad stays where it is while a long number is typed', len(tops) == 1, tops)
+    await p.evaluate("(async()=>{const b=document.querySelector('.language-button');b.click();await new Promise(r=>setTimeout(r,60));b.click()})()")
+    await p.wait_for_timeout(700)
+    check(L + 'the language button pressed twice: back in English, no error', await p.evaluate("lang") == 'en' and not p.errors, p.errors)
+    await p.context.close()
+    p = await new_page(browser, url)
+    await p.evaluate("showHelp()")
+    await p.keyboard.press('Control+K')
+    check(L + 'Ctrl+K opens nothing on top of Tips', not await p.evaluate("modesOpen()"))
+    await p.context.close()
+
+
 async def keys_fill_the_bottom(browser, url):
     """Phones upright, tablets and computers: in every mode the keypad reaches the bottom of the screen (the display takes the
     room left over), and the tools' keys are as tall as the Calculator's when there is room, never taller than wide. On a
@@ -3720,7 +3995,7 @@ async def keys_fill_the_bottom(browser, url):
         h:[Math.round(a.height-c.height),Math.round(b.height-c.height)],box:[cs($('#sideHistory')).backgroundColor,cs($('#calculatorCard')).borderTopColor],
         bar:[Math.round(t.left-c.left),Math.round(c.right-t.right)]}})()"""
     for w, h, touch in [(440, 956, True), (390, 844, True), (412, 780, True), (834, 1194, True), (1024, 768, False), (1280, 860, False),
-                        (1440, 900, False), (1920, 1080, False)]:
+                        (1440, 900, False), (1920, 1080, False), (1376, 950, True)]:
         D = L + f'{w}x{h} '
         ctx = await browser.new_context(viewport={'width': w, 'height': h}, is_mobile=touch, has_touch=touch)
         await ctx.add_init_script(SEED % ('en', 'dark'))
@@ -3869,10 +4144,10 @@ async def keys_and_clipboard(browser, url):
     await ctx.close()
 
 
-async def phone_size(browser, url, name, w, h, wide, scroll, lang):
-    """One phone in one language: every tab (PHONE_TABS) and every sheet (PHONE_SHEETS) through LAYOUT_PROBE."""
+async def phone_size(browser, url, name, w, h, wide, scroll, lang, touch=True):
+    """One phone (or a computer's window, touch=False) in one language: every tab (PHONE_TABS) and every sheet (PHONE_SHEETS) through LAYOUT_PROBE."""
     L = f'[phones {name} {w}×{h} {lang}] '
-    ctx = await browser.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True)
+    ctx = await browser.new_context(viewport={'width': w, 'height': h}, is_mobile=touch, has_touch=touch)
     await ctx.add_init_script(SEED % (lang, 'dark'))
     if wide:
         await ctx.add_init_script("new MutationObserver((m,o)=>{if(document.head){const s=document.createElement('style');"
@@ -3886,12 +4161,12 @@ async def phone_size(browser, url, name, w, h, wide, scroll, lang):
     await p.goto(url)
     await p.wait_for_timeout(300)
     side = w > h  # sideways: smaller keys and switches are allowed (screen.md)
+    tap = 20 if not touch else 24 if side else 30  # a mouse hits smaller buttons
     bad = {}
     for tab, js in PHONE_TABS:
         await p.evaluate(js)
-        await p.wait_for_timeout(100)
         await p.evaluate(SETTLED, '.app-shell')
-        found = await p.evaluate(LAYOUT_PROBE, {'scope': '.app-shell', 'minKey': 24 if side else 30, 'minTap': 24 if side else 30, 'sheet': False})
+        found = await p.evaluate(LAYOUT_PROBE, {'scope': '.app-shell', 'minKey': 24 if side else 30, 'minTap': tap, 'sheet': False})
         if await p.evaluate("document.documentElement.classList.contains('page-scroll')") and not ({tab, '*'} & scroll):
             found = ['the page scrolls'] + found
         if found:
@@ -3899,9 +4174,9 @@ async def phone_size(browser, url, name, w, h, wide, scroll, lang):
     await p.evaluate("if(sciMode)toggleSci();switchMode('calc');expression='';current='';render()")
     for sheet, js, box, close in PHONE_SHEETS:
         await p.evaluate(js)
-        await p.wait_for_timeout(100)
+        await p.wait_for_timeout(100)  # until it starts to move
         await p.evaluate(SETTLED, box)
-        found = await p.evaluate(LAYOUT_PROBE, {'scope': box, 'minKey': 0, 'minTap': 24 if side else 30, 'sheet': True})
+        found = await p.evaluate(LAYOUT_PROBE, {'scope': box, 'minKey': 0, 'minTap': tap, 'sheet': True})
         if found:
             bad[sheet] = found
         await p.evaluate(close)
@@ -3912,14 +4187,15 @@ async def phone_size(browser, url, name, w, h, wide, scroll, lang):
 
 
 async def phone_sizes(browser, url):
-    """Popular phone sizes (PHONES), both languages, six at a time: every
+    """Popular phone sizes (PHONES) and a computer's windows (COMPUTERS), both languages, six at a time: every
     tab and sheet, see phone_size and tests/layout_probe.js. `python3 tests/test_app.py --phones` runs only this."""
     limit = asyncio.Semaphore(6)
 
     async def one(*a):
         async with limit:
             await phone_size(browser, url, *a)
-    await asyncio.gather(*[one(name, w, h, wide, scroll, lang) for name, w, h, wide, scroll in PHONES for lang in ['en', 'el']])
+    await asyncio.gather(*[one(name, w, h, wide, scroll, lang) for name, w, h, wide, scroll in PHONES for lang in ['en', 'el']],
+                         *[one(name, w, h, wide, scroll, lang, False) for name, w, h, wide, scroll in COMPUTERS for lang in ['en', 'el']])
 
 
 def built_site():
@@ -3950,66 +4226,55 @@ async def main():
     url = serve()
     async with async_playwright() as pw:
         browser = await pw.chromium.launch()
-        if '--phones' in sys.argv:  # only the phone sizes, after a layout change
-            await phone_sizes(browser, url)
-            await browser.close()
-            print(f'{sum(results)}/{len(results)} checks passed')
-            sys.exit(0 if all(results) else 1)
+        # Every test function, by name; --only name,name runs just those, --phones only the phone sizes. Each opens its own
+        # pages, so PARALLEL of them run at once; those that measure moments (holding, dragging, animations) run alone after.
+        jobs, alone = {}, {}
+
+        def job(fn, *a, name='', single=False):
+            (alone if single else jobs).setdefault(name or fn.__name__, []).append((fn, a))
         for lang, theme in [('en', 'dark'), ('el', 'light')]:
-            await desktop(browser, url, lang, theme)
-            await scientific(browser, url, lang, theme)
-            await limits(browser, url, lang, theme)
-        await limits(browser, url, 'en', 'dark', phone=True)
+            job(desktop, browser, url, lang, theme)
+            job(scientific, browser, url, lang, theme)
+            job(limits, browser, url, lang, theme)
+        job(limits, browser, url, 'en', 'dark', True)
         for lang, theme, size in [('en', 'dark', (390, 844)), ('el', 'light', (360, 740)), ('en', 'light', (820, 1180)),
                                   ('el', 'dark', (844, 390)), ('en', 'light', (740, 360))]:  # the last two: phones held sideways
-            await phone(browser, url, lang, theme, size)
-        await own_themes(browser, url)
-        await icons(browser, url)
-        await update_keeps_themes(browser, url)
-        await no_fuel_log(browser, url)
-        await tool_charts(browser, url, False)
-        await tool_charts(browser, url, True)
-        await field_limits(browser, url, False)
-        await field_limits(browser, url, True)
-        await screen_reader(browser, url)
-        await sideways_every_tab(browser, url)
-        await upright_small_phones(browser, url)
-        await touch_areas(browser, url)
-        await more_decimals(browser, url)
-        await keys_and_clipboard(browser, url)
-        await tablets(browser, url)
-        await keys_fill_the_bottom(browser, url)
-        await how_buttons_in_place(browser, url)
-        await all_modes(browser, url)
-        await tab_bar(browser, url)
-        await pill_drag(browser, url)
-        await esc_everywhere(browser, url)
-        await history_per_mode(browser, url)
-        await history_groups(browser, url)
-        await history_drag(browser, url)
-        await shortcuts(browser, url)
-        await ios_app(browser, url)
-        await offline_status_and_turning(browser, url)
-        await sideways_and_chips(browser, url)
-        await press_feedback(browser, url)
-        await big_screen_dialogs(browser, url)
-        await explanations(browser, url)
-        await side_panels(browser, url)
-        await foldables(browser, url)
-        await phone_sizes(browser, url)
-        await memory_keys(browser, url)
-        await no_magnifier(browser, url)
-        await more_functions(browser, url)
-        await live_result(browser, url)
-        await complex_numbers(browser, url)
-        await numbers_equations(browser, url)
-        await statistics(browser, url)
-        await programmer(browser, url)
-        await transfer(browser, url)
-        await offline(browser)
-        await cloudflare_check(browser)
-        await preview_site(browser)
-        await currency_offline(browser, url)
+            job(phone, browser, url, lang, theme, size)
+        for fn in [tool_charts, field_limits]:
+            job(fn, browser, url, False)
+            job(fn, browser, url, True)
+        for fn in [odd_keys, random_keys, tool_answers, window_changes, own_themes, icons, update_keeps_themes, no_fuel_log, screen_reader, sideways_every_tab, upright_small_phones,
+                   touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
+                   history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
+                   big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
+                   live_result, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline]:
+            job(fn, browser, url)
+        for fn in [offline, cloudflare_check, preview_site]:
+            job(fn, browser)
+        for fn in [keys_and_clipboard, tab_bar, pill_drag, history_drag, press_feedback]:
+            job(fn, browser, url, single=True)
+        job(phone_sizes, browser, url, single=True)  # runs its own pages side by side
+        if '--phones' in sys.argv or '--only' in sys.argv:
+            only = ['phone_sizes'] if '--phones' in sys.argv else sys.argv[sys.argv.index('--only') + 1].split(',')
+            unknown = [n for n in only if n not in jobs and n not in alone]
+            if unknown:
+                sys.exit('no such test: ' + ', '.join(unknown))
+            jobs, alone = [{n: v for n, v in d.items() if n in only} for d in (jobs, alone)]
+        limit = asyncio.Semaphore(PARALLEL)
+
+        async def run(fn, a):
+            async with limit:
+                start = time.time()
+                try:
+                    await fn(*a)
+                except Exception as e:  # one broken test doesn't stop the others
+                    check(f'{fn.__name__} ran to its end', False, f'{type(e).__name__}: {e}')
+                if '--times' in sys.argv:
+                    print(f'{time.time() - start:6.1f} s  {fn.__name__}')
+        await asyncio.gather(*[run(fn, a) for calls in jobs.values() for fn, a in calls])
+        for calls in alone.values():
+            for fn, a in calls:
+                await run(fn, a)
         await browser.close()
     print(f'{sum(results)}/{len(results)} checks passed')
     sys.exit(0 if all(results) else 1)

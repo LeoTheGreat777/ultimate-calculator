@@ -20,8 +20,8 @@ function memScreenValue(){
  if(calcError)return null;
  if(justCalculated)return lastResult;
  try{
-  if(current&&current!=='-'&&current!=='−')return evalExpr(current);
-  const s=(caretTail?typedText():expression).replace(new RegExp('(?:[+\\-×÷^(CPm]|(?:'+FN_ALT+')\\()+$'),'');
+  if(/\d/.test(current))return evalExpr(current+(carryAt(typedText(),(expression+current).length)?'':(caretTail.match(/^[\d.]+%?/)||[''])[0]));// the whole number, also what is after the cursor
+  const s=(caretTail?typedText():expression).replace(new RegExp('(?:[+\\-−×÷^(CPm∠]|(?:'+FN_ALT+')\\()+$'),'');
   return s?evalExpr(tidyParens(s)):null;
  }catch{return null}
 }
@@ -29,9 +29,9 @@ function memScreenValue(){
 // small ones as 1,2345 × 10ⁿ in brackets
 function memTyped(r){
  if(isCx(r))return {sci:true,text:vExprText(r,15)};// complex: (3+2×i)
- const neg=r.n<0n,abs=neg?{n:-r.n,d:r.d}:r,x=ratToNumber(abs),trim=s=>s.includes('.')?s.replace(/0+$/,'').replace(/\.$/,''):s;
- if(x!==0&&(x>=1e15||x<1e-6)){const [m,e]=x.toExponential(14).split('e');return {sci:true,text:(neg?'-':'')+trim(m)+'×10^'+(+e)}}
- const intDigits=x>=1?Math.floor(Math.log10(x))+1:1;
+ const neg=r.n<0n,abs=neg?{n:-r.n,d:r.d}:r,{digits,e}=r.n?ratSciParts(abs,15):{e:0},trim=s=>s.includes('.')?s.replace(/0+$/,'').replace(/\.$/,''):s;
+ if(e>=15||e<-6)return {sci:true,text:(neg?'-':'')+trim(digits[0]+'.'+digits.slice(1))+'×10^'+e};
+ const intDigits=Math.max(1,e+1);
  return {sci:false,text:(neg?'−':'')+trim(ratToRoundedDecimal(abs,Math.max(0,15-intDigits)))};
 }
 function memKey(k){
@@ -39,14 +39,15 @@ function memKey(k){
  if(k==='mc'){memory=null;saveMemory();srSay(memText('cleared'))}
  else if(k==='mr'){
   if(!memory){refuseKey();return}
+  const was=[expression,current,currentIsPercent,caretTail,justCalculated,lastExpression,lastResult,carry];
   resetHow();
   if(justCalculated){expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null;carry=null}
   if(currentIsPercent){expression+=current+'×';current='';currentIsPercent=false}
   else if(!current&&VALUE_END.test(expression))expression+='×';
-  else if(current==='-'){expression+='-';current=''}
-  const m=memTyped(memory);
-  if(m.sci){current='';expression+=isCx(memory)?m.text:'('+m.text+')'}else current=m.text;
-  if(inputLength()>MAX_INPUT){refuseKey();return}
+  const m=memTyped(memory),sign=LONE_MINUS.test(current)?current:'';// a minus waiting for its number stays: −(−5) is 5
+  if(/\d/.test(current))caretTail=caretTail.replace(/^[\d.]+%?/,'');// the whole number is replaced
+  if(m.sci){current='';expression+=sign.replace('−','-')+(isCx(memory)?m.text:'('+m.text+')')}else current=sign?(/^−/.test(m.text)?m.text.slice(1):sign+m.text):m.text;
+  if(inputLength()>MAX_INPUT){[expression,current,currentIsPercent,caretTail,justCalculated,lastExpression,lastResult,carry]=was;refuseKey();render();return}
  }else{
   const v=memScreenValue();if(v===null){refuseKey();return}
   try{memory=k==='ms'?v:vLimit(k==='m+'?vAdd(memory||rat(0n),v):vSub(memory||rat(0n),v))}catch{refuseKey();return}
