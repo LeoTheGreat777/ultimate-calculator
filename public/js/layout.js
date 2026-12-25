@@ -30,8 +30,8 @@ function fitText(el,minSize,showEnd){
  const cs=getComputedStyle(el);el.dataset.fitW=Math.round(width-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight));fitWatch?.observe(el);// the same width the watcher sees
  if(twoForms&&width&&contentWidth>width+1&&width/contentWidth*0.97<0.7){el.textContent=el.dataset.short;contentWidth=el.scrollWidth}
  if(width&&contentWidth>width+1){// even 2px more cuts the last digit
-   const base=parseFloat(cs.fontSize);
-   el.style.setProperty('font-size',Math.max(minSize,base*(width/contentWidth)*0.97)+'px','important');// beats the !important sizes of .unit-value
+   const base=parseFloat(cs.fontSize),pad=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);// the padding (a tool field's) doesn't shrink with the text
+   el.style.setProperty('font-size',Math.max(minSize,base*((width-pad)/(contentWidth-pad))*0.97)+'px','important');// beats the !important sizes of .unit-value
    el.style.setProperty('letter-spacing','-0.04em','important');
  }
  el.scrollLeft=showEnd?el.scrollWidth:0;
@@ -42,8 +42,8 @@ function fitText(el,minSize,showEnd){
 }
 function fitFade(el){
  const max=el.scrollWidth-el.clientWidth;
- el.classList.toggle('fade-start',max>2&&el.scrollLeft>2);
- el.classList.toggle('fade-end',max>2&&el.scrollLeft<max-2);
+ el.classList.toggle('fade-start',max>1&&el.scrollLeft>1);
+ el.classList.toggle('fade-end',max>1&&el.scrollLeft<max-1);
 }
 document.addEventListener('scroll',e=>{if(e.target?.dataset?.fit)fitFade(e.target)},true);
 // A page that fits doesn't scroll, but iPhone can still move it (a swipe running past a sheet or list): put it back, or the top

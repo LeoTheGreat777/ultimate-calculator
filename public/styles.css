@@ -735,6 +735,9 @@ html.landscape .calculator-card.mobile-tool .display-wrap.tool-display{height:au
 html.landscape .calculator-card.mobile-tool .tool-panel{--tt:20px;--tb:4px;--tf:19px;--tx:11px}
 .calculator-card.mobile-tool.fit-tight .tool-panel{--tt:18px;--tb:3px;--tf:19px;--tx:12px}
 html.landscape .calculator-card.mobile-tool.fit-tight .tool-panel{--tt:17px;--tb:2px;--tf:17px;--tx:10px}
+/* three or more fields side by side: less room at their sides */
+html.landscape .calculator-card.mobile-tool .tool-panel:has(.tool-field:nth-child(3)),.calculator-card.mobile-tool.fit-row .tool-panel,.calculator-card.mobile-tool .tool-panel:has(.cols-3){--tx:8px}
+html.landscape .calculator-card.mobile-tool .tool-panel:has(.tool-field:nth-child(3)) .tool-field>span,.calculator-card.mobile-tool.fit-row .tool-field>span{right:4px}
 @media (max-height:400px){
   html.landscape .calculator-card.mobile-tool .seg-toggle{margin-top:5px}
   html.landscape .calculator-card.mobile-tool .seg-toggle.seg-top{margin:0 0 5px}
@@ -844,7 +847,7 @@ html.sci-side .key.sci-key.mem-key{font-size:min(15px,calc(var(--k,48px) * .3))}
 .tool-field .date-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:inherit;font-size:min(18px,var(--tf));letter-spacing:0;cursor:pointer;text-align:left}
 .date-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date-pick svg{flex:0 0 auto;color:var(--accent2)}
-#toolPanel .tool-field .date-pick.empty span{color:var(--muted);white-space:normal;line-height:1.1;text-align:left}/* narrow: on two lines, never cut */
+#toolPanel .tool-field .date-pick.empty span{color:var(--muted)}
 .date-pick:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
 .cal-pop{position:fixed;z-index:60;width:292px;padding:10px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.28);outline:none;animation:calIn .14s ease-out}
 @keyframes calIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}

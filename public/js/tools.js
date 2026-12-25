@@ -99,7 +99,7 @@ const TOOL_DEFAULTS={net:{netPrefix:'24'},vat:{vatRate:'24'},dates:{dateFrom:()=
 const FIELD_TYPE={progDec:'base',progHex:'base',progBin:'base',progOct:'base',numA:'count',numB:'count',numC:'count',numN:'count',tipPeople:'count',dateDays:'int',dateFrom:'date',dateTo:'date',dateStart:'date',netIp:'ip',netPrefix:'mask',netHosts:'count'};
 const dottedField=id=>FIELD_TYPE[id]==='ip'||FIELD_TYPE[id]==='mask';
 // A shorter label for when the long one doesn't fit on its line (sideways, the fields share one row): fitShortLabels.
-const FIELD_SHORT={saveRate:['Τόκος %','Rate %'],loanRate:['Τόκος %','Rate %'],payRate:['Τόκος %','Rate %'],xfLoss:['Απώλ. %','Loss %'],progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
+const FIELD_SHORT={saveStart:['Αρχικά','Start'],saveRate:['Τόκος %','Rate %'],loanRate:['Τόκος %','Rate %'],payRate:['Τόκος %','Rate %'],xfLoss:['Απώλ. %','Loss %'],progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
  energyH:['Ώρες/ημ.','Hours/day'],energyD:['Ημέρες','Days'],energyR:['€/kWh','€/kWh'],energyK:['kWh','kWh'],payMonthly:['Δόση/μήνα','Per month'],
  pctPrice:['Τιμή','Price'],tipRate:['Φιλοδ. %','Tip %'],saveMonthly:['Τον μήνα','Monthly'],loanAmount:['Δάνειο','Loan'],payAmount:['Δάνειο','Loan']};
 // Each label shows its long text, or its short one if the long one is cut (only one-line labels can be cut: sideways).
@@ -184,7 +184,7 @@ function renderKindFields(){
  const grid=$('#toolPanel .tool-grid');if(!grid||!KIND_FIELDS[mode])return;
  grid.innerHTML=kindFieldsHtml();grid.className=kindGridClass();grid.style.setProperty('--f',String(kindCols()));
  const form=$('#eqForm');if(form)form.textContent=EQ_FORMS[toolKind.equation];
- $$('#toolPanel input[data-tool-input]').forEach(i=>fitDisplayText(i,12));
+ $$('#toolPanel input[data-tool-input]').forEach(i=>fitDisplayText(i,11));
  setActiveToolInput($('#toolPanel input[data-tool-input]'));
  fitLayout();
 }
@@ -569,10 +569,10 @@ $('#toolPanel').addEventListener('input',e=>{
  if(dottedField(key)){
    // typed or pasted on a keyboard: "192.168.1.10/24" fills both fields; anything that isn't an address is refused
    if(key==='netIp'&&raw.includes('/')){const [a,b]=raw.split('/');raw=a;const n=$('#netPrefix');if(parseIp(a)===null&&/\/\S/.test(input.value)){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
-    const pre=b.trim();if(n&&parsePrefix(pre)!==null){n.value=pre;toolState[mode].inputs.netPrefix=n.value;fitDisplayText(n,12,true)}else if(pre)refuseKey(n)}
+    const pre=b.trim();if(n&&parsePrefix(pre)!==null){n.value=pre;toolState[mode].inputs.netPrefix=n.value;fitDisplayText(n,11,true)}else if(pre)refuseKey(n)}
    const ok=/^(\d{1,3}(\.\d{0,3}){0,3})?$/.test(raw)&&raw.split('.').every(p=>p===''||(+p<=255&&!(p.length>1&&p[0]==='0')));
    if(!ok){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
-   input.value=raw;toolState[mode].inputs[key]=raw;fitDisplayText(input,12,true);runActiveTool();return;
+   input.value=raw;toolState[mode].inputs[key]=raw;fitDisplayText(input,11,true);runActiveTool();return;
  }
   const prev=toolState[mode]?.inputs?.[key]??'';
  // the text without thousands dots (a paste may use dots either way); where the cursor is, counted without the dots
@@ -591,7 +591,7 @@ $('#toolPanel').addEventListener('input',e=>{
  toolState[mode]??={inputs:{},result:null};
  toolState[mode].inputs[key]=raw;
  if(withUnit)xfPastedUnit(key,withUnit);// Transfer: "200 GB" picks the unit too (transfer.js)
- fitDisplayText(input,12,true);
+ fitDisplayText(input,11,true);
  saveTools();
  runActiveTool();
 });

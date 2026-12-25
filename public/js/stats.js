@@ -28,7 +28,7 @@ function statAdd(values){
  const list=statValues();
  if(list.length+values.length>STAT_MAX){refuseLimit(input,[STAT_MAX,'']);return false}
  setStatValues([...list,...values]);
- if(fromField){input.value='';delete toolState.stats.inputs.statX;fitDisplayText(input,12,true)}
+ if(fromField){input.value='';delete toolState.stats.inputs.statX;fitDisplayText(input,11,true)}
  statsCalculate();
  const box=$('#statList');if(box){box.scrollLeft=box.scrollWidth;fitFade(box)}
  return true;
@@ -37,7 +37,7 @@ function statRemove(i){const list=statValues();if(!(i>=0&&i<list.length))return;
 // ⌫ on an empty field: the last number comes back into the field
 function statTakeBack(){
  const input=$('#statX'),list=statValues();if(!input||!list.length)return false;
- const v=list.pop();setStatValues(list);input.value=statText(v);toolState.stats.inputs.statX=input.value;fitDisplayText(input,12,true);
+ const v=list.pop();setStatValues(list);input.value=statText(v);toolState.stats.inputs.statX=input.value;fitDisplayText(input,11,true);
  statsCalculate();return true;
 }
 // Pasted text with more than one number (a column from a spreadsheet, "1 2 3", "1; 2,5; 3", "1,2,3"): all of them.
