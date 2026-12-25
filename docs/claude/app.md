@@ -7,7 +7,8 @@ Part of the notes in CLAUDE.md (read that first). Covers main.js, sw.js, help.js
   (each the mode's tab icon on the dark background) come from `tools/make-shortcut-icons.py`; run it after changing
   them or a tab icon (the tests compare the manifest with it). iPhones don't offer shortcuts for web apps.
 - **Tips:** a sheet per mode (`HELP`, `showHelp`), opened from the footer "Tips" link or the ? key; its keyboard
-  shortcuts section only shows on devices with a keyboard. In a tool the list leaves out − and the decimal point when no
+  shortcuts section only shows on devices with a keyboard. A tip is `[key, title el, title en, text el, text en]`: a key,
+  number or unit of up to 5 characters, or `@name` for a drawing (`HELP_DRAWN`), in a round badge; the text is one or two short sentences. In a tool the list leaves out − and the decimal point when no
   field on screen takes them (`helpKeys`, from `noSignField` / `noDecimalField`: no − in Fuel or Transfer, neither in
   Numbers), so a new tool needs no list of its own for that. On big screens (≥ 900×600) the
   dialog uses the whole height, so ? and Tips don't scroll; Tips put the shortcuts beside the tips, and when that still doesn't

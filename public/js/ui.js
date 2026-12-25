@@ -1,7 +1,13 @@
 // The app around the modes: language, switching modes (tabs), the explanation dialog, holding keys,
 // and installing on a phone. Themes are in theme.js.
 function showHow(){if(mode==='units')howData=unitsHow();if(!howData)return;$('#howTitle').textContent=t('how');$('#howModal').classList.remove('help-open','help-wide','fn-open');$('#howContent').innerHTML=howHtml(howData);$('#howModal').classList.remove('hidden')}
-function closeHow(){if($('#howModal').contains(document.activeElement))document.activeElement.blur();$('#howModal').classList.add('hidden');$('#howModal').classList.remove('help-open','help-wide','fn-open')}
+// On phones the dialog is a sheet from the bottom (modesSheet): it slides away after it is closed (.leaving, styles.css).
+function closeHow(){
+ const m=$('#howModal'),was=!m.classList.contains('hidden');if(m.contains(document.activeElement))document.activeElement.blur();
+ m.classList.add('hidden');
+ if(was&&modesSheet()&&!matchMedia('(prefers-reduced-motion:reduce)').matches){m.classList.add('leaving');clearTimeout(closeHow.t);closeHow.t=setTimeout(()=>m.classList.remove('leaving'),200)}
+ m.classList.remove('help-open','help-wide','fn-open');
+}
 function modeIcon(m){return ICONS[m]||''}
 function renderTool(){
  const calc=mode==='calc';

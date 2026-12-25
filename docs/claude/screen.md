@@ -72,7 +72,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
 - **Touch areas:** every button and field is at least 30×30 px to a finger (`touch_areas` and `phone_sizes` in the tests; Statistics' chips are 30px tall, All modes' All | Default | None switch has a hit area). Small buttons (Tips,
   ?, Graph's buttons) look the same but get an invisible hit area (`::after`, "Bigger touch areas" at the end of styles.css;
-  a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' unit names are taller transparent boxes with negative margins.
+  a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' names and category menu are see-through selects over their text.
   A kind switch is at least 30px tall upright, even when tightened (sideways 24px). Field labels and kind switch buttons count as cut by exact width (`labelCut`); a cut one takes its short form, then a smaller font (`fitShortLabels`, run at the end of `fitLayout`). The tests also check 320×568 with a wider font (the GitHub runner's fonts measure wider). Don't add fixed pixel heights per screen size or device; let `fitLayout` handle it,
   and call it after anything that changes the layout's height. Phones held sideways (any window wider than tall and
   at most 500px high, with a mouse also at least 640px wide, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
@@ -97,7 +97,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   (everyday, money, maths, the rest; no group titles), three on a phone narrower than 360px, eight on a phone sideways. Above them a search (`modeMatches`: names in both languages plus `MODE_WORDS`, word
   starts, accents and capitals ignored; Enter opens the first; Ctrl+K / ⌘K opens it, Esc closes, a press outside closes; the arrows move between icons, a row at a time).
   **Two shapes** (`modesSheet`, the same sizes in styles.css): on phones, upright or sideways, and windows up to 600px wide or under 500px tall it is a sheet that slides up from the bottom with the page dimmed; its handle (`#closeModes`, a button) closes it when
-  pressed or dragged down (`setupModesDrag`: the handle and the row under it; over 90px or a quick flick closes, less springs back). On tablets and computers it is a popover under the ⊞ button
+  pressed or dragged down (`setupSheetDrag`: the handle and the row under it; over 90px or a quick flick closes, less springs back). On tablets and computers it is a popover under the ⊞ button
   (`placeModes` sets `--by`/`--br` in CSS pixels, so it is right on zoomed screens), nothing dimmed, no handle. It closes with a short slide or fade (`.closing`, 200 ms): `modesOpen()` is false at once, `hidden` comes after, so tests wait before checking `hidden`.
   The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 9px, then a little tighter), never "…".
   **Pins:** the strip shows only the pinned modes (`pinnedModes`, `uc-pins`, default Calculator, Units, Currency, VAT) in `MODE_LABELS` order, plus the mode on screen while it isn't pinned (`.unpinned`). When they don't
@@ -176,9 +176,13 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   `window.__uiZoom`, CSS var `--z`). Viewport units must be written `calc(100dvh / var(--z,1))`, and any code that
   turns screen coordinates (clientX/Y, getBoundingClientRect, innerHeight) into CSS sizes must divide by
   `window.__uiZoom` (see `chZoom` in charts.js, `Z` in history.js).
+- **The ? dialog** (`#howModal`: the working, Tips, Functions, tool charts, Graph's points, Install): on the same sizes as All modes' sheet
+  (`modesSheet`) it is a sheet from the bottom with the page dimmed but sharp, so the calculation stays in view above it; its content
+  scrolls inside it (`#howContent`). `setupSheetDrag` (modes.js) closes both sheets when dragged down by the handle or the title row.
+  `closeHow` hides it at once and `.leaving` only plays the slide out. Everywhere else it is a dialog in the middle.
 - **Dropdowns:** on desktop Chrome/Edge the unit menus (Units, Currency, Transfer's units) use `appearance: base-select`,
   styled like the app; phones keep native pickers. While a dropdown has focus the global keydown handler leaves keys to it.
-  Transfer's selects have clear text and lie over the unit shown (tools.md): their general rule sets `appearance:none`, so
+  These selects have clear text and lie over the unit shown (tools.md; Units: `.unit-unit`, `.unit-all`). Transfer's general rule sets `appearance:none`, so
   the base-select rule for them needs the higher specificity it has; their menus have group titles (`optgroup`).
 - **Pressing keys** (`setupPressFeedback`, ui.js), the same with a mouse and a finger, like the iPhone's calculator:
   every key in `#keypad` lights up the moment it's pressed (`.pressed`, a `::after` layer of `--text`, so it suits every

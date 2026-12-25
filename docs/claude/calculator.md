@@ -124,14 +124,15 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   Every minus the Calculator shows (display, result, History, the working) is the long `−` (`minusSign`, numbers.js;
   `formatExpressionDisplay` also shows a − typed after an operator as `25−(−`); copying a result gives a plain `-`.
   Units has the same keypad as the calculator, including ( ).
-- **The working (?)** (explain.js): a tool's `how` is `{formula, steps:[{title, text, line?, bits?}], result, legend?, rule?}`, drawn by
-  `howHtml`. The Calculator's comes from `explanationForExpression`, which recomputes every step with the same exact maths and
+- **The working (?)** (explain.js): a tool's `how` is `{formula, steps:[{title, text, before?, bits?}], result, legend?}`, drawn by
+  `howHtml`. A Calculator step has `before`: the calculation as it stands with the part worked out in this step marked (`n.now` in
+  `exprText`), shown large with the reason and the sum under it; such a working has no formula on top. The Calculator's comes from `explanationForExpression`, which recomputes every step with the same exact maths and
   returns null (no ?) rather than working that doesn't end in the result on screen, and with no steps (25 − 25i alone) ? is hidden; a rounded number in it ends in …
   (`ratShown`). Every minus in it is the long − (`minusSign`). A step in brackets with work outside is titled "Brackets
   first: …" the first time, "Inside the brackets: …" for the next steps in the same brackets or the brackets around them,
   and "Next brackets: …" for another pair (`bracketsTitle`); powers are superscripts (`supText`); trig steps say
   degrees or radians. Units/Currency compute theirs when ? is pressed (`unitsHow`, the `#unitHow` button in their toolbar).
-  Arrows shown in text get U+FE0E (→\uFE0E), or iOS may draw them as emoji. On phones the dialog may use the whole height.
+  Arrows shown in text get U+FE0E (→\uFE0E), or iOS may draw them as emoji. On phones it is a sheet from the bottom (screen.md).
 - **Complex numbers** (complex.js): a value is a fraction when real, `{re, im}` (im ≠ 0) when not; `cx()` turns one with im 0
   back into a fraction, so real calculations never see the difference. `evalExpr` uses `vAdd`, `vMul`, `vPow`,
   `sciFunctionV`… (exact + − × ÷ and whole powers; floats rounded to 15 digits for the rest, a part under 1e−13 of the size

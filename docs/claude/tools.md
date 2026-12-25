@@ -154,6 +154,11 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
 - **Tool fields on a computer** edit like text boxes: a focused field keeps the browser's own Backspace, Delete and
   cursor (selection respected); the global handler only takes over when no field has the focus (keys go to the
   highlighted field, at the end). Comma and − are still the app's (one comma; − changes the sign).
+- **Units' screen** (`renderUnitsDisplay`, units.js; Currency too): `.unit-bar` (?, the categories as pills, All), then two tiles
+  (`.unit-row`: the unit's name, the value; the one typed in is tinted) with `#unitSwap` between them. `fitUnitPills` keeps as many
+  pills as fit, in `UNIT_PILLS` order, the one on screen always among them; All (`#unitCategory`, a see-through select) has every category.
+  `fitUnitNames` writes the names, the symbol or code where a name would reach the swap button. Everything in a tile is sized from its height
+  (`--urow`, `unitRowH`, 44–84px), so a long value stays clear of the name and the button.
 - **Currency** is the Units mode with `unitView==='currency'` (core.js): tab id `currency`, `mode` stays `'units'`;
   `currentTab()` gives the tab on screen (tabs, Tips use it), `switchMode('currency')` sets the view. The category menu
   is hidden (Units' own menu leaves `currency` out) and `#rateInfo` shows the pair's rate and the rates' date; tap
@@ -162,7 +167,7 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   screen: `backOnScreen` in main.js) and on entering the tab; saved in `uc-rates`; `RATES_SNAPSHOT` before
   the first fetch (update it now and then). The rate line says "offline" by itself when the last fetch failed or the
   device has no connection (`ratesOffline`, `online`/`offline` events; back online it fetches again). Strings, converted with fractions (`currencyRate`). Values show as money
-  (`formatMoneyValue`: 2 decimals, more under 1); on phones the closed menus show only the code. Tests stub the URL.
+  (`formatMoneyValue`: 2 decimals, more under 1); where a name doesn't fit its tile only the code shows. Tests stub the URL.
 - **Tool charts** (the bars button, `showToolChart`/`drawToolChart` in charts.js) answer a question rather than redraw
   the result, mostly as HTML so numbers stay sharp: Fuel a 3×3 grid of the cost at ±0,10 €/L and ±0,5 L/100 km (the
   middle is the result) plus return trip and per 100 km; VAT the same amount at 24, 13 and 6% (and the rate typed);

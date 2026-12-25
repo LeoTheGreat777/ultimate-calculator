@@ -37,12 +37,31 @@ function formatUnitDisplayValue(value){
  const kept=[],text=s.replace(/[\d.]+/g,m=>digitCount(m)>MAX_DIGITS&&kept.push(formatUnitResult(m))?'\u0005':m);
  return formatInputDisplay(text).replace(/([×÷+\-])[-−]$/,'$1(−').replace(/^−$/,'(−').replace(/\u0005/g,()=>kept.shift());// a minus waiting for its number: 5×(−, as in the Calculator
 }
+// The categories as pills, the most used first; fitUnitPills keeps as many as fit, the one on screen always among them.
+const UNIT_PILLS=['length','mass','volume','temperature','area','speed','time'];
+const SWAP_ICON='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.4 5.6 5 3l2.6 2.6M11 3v10M8.4 10.4 11 13l2.6-2.6"/></svg>';
+function fitUnitPills(){
+ const box=$('#calculatorDisplay .unit-cats');if(!box)return;
+ const now=$('#unitCategory').value,pills=[...box.children];
+ for(const b of pills){const on=b.dataset.cat===now;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);b.style.display=''}
+ for(const b of pills.slice().reverse()){if(box.scrollWidth<=box.clientWidth)break;if(b.dataset.cat!==now)b.style.display='none'}
+}
+// The units' names in the tiles; one that would reach the swap button shows the unit's symbol or the currency's code.
+function fitUnitNames(){
+ for(const sel of document.querySelectorAll('.unit-unit select')){const b=sel.previousElementSibling;b.textContent=sel.selectedOptions[0]?.textContent||'';if(b.scrollWidth>b.clientWidth)b.textContent=sel.value}
+}
 function renderUnitsDisplay(){
  const d=$('#calculatorDisplay');
  d.className='display-wrap unit-display';
  // The Currency tab is this screen with the category fixed (no menu; the rate and its date instead, currency.js).
  const cur=unitView==='currency',cats=cur?['currency']:Object.keys(units).filter(x=>x!=='currency');
- d.innerHTML='<div class="unit-display-toolbar'+(cur?' currency':'')+'"><select id="unitCategory" class="conversion-category'+(cur?' hidden':'')+'">'+cats.map(x=>'<option value="'+x+'">'+esc(t(x))+'</option>').join('')+'</select>'+(cur?'<button id="rateInfo" class="rate-info" type="button" aria-label="'+esc(t('ratesRefresh'))+'" title="'+esc(t('ratesRefresh'))+'"></button>':'')+'<button id="unitHow" class="conversion-swap unit-how" type="button" aria-label="'+esc(t('how'))+'" title="'+esc(t('how'))+'">?</button><button id="unitSwap" class="conversion-swap" type="button" aria-label="'+esc(t('swap'))+'">⇄</button></div><div class="unit-rows"><div class="unit-row" data-unit-row="from"><input id="unitValueFrom" class="unit-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+esc(t('from'))+'"><select id="unitFrom" class="unit-unit"></select></div><div class="unit-row" data-unit-row="to"><input id="unitValueTo" class="unit-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+esc(t('to'))+'"><select id="unitTo" class="unit-unit"></select></div></div>';
+ // ? and the category (the ones there is room for as pills, all of them under All), then two tiles with the swap button between them
+ const tile=(side,id)=>'<div class="unit-row" data-unit-row="'+side+'"><input id="unitValue'+id+'" class="unit-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+esc(t(side))+'"><div class="unit-unit"><b aria-hidden="true"></b><select id="unit'+id+'" aria-label="'+esc(t(side))+'"></select></div></div>';
+ d.innerHTML='<div class="unit-bar'+(cur?' currency':'')+'"><button id="unitHow" class="unit-chip unit-how" type="button" aria-label="'+esc(t('how'))+'" title="'+esc(t('how'))+'">?</button>'
+  +(cur?'<button id="rateInfo" class="rate-info" type="button" aria-label="'+esc(t('ratesRefresh'))+'" title="'+esc(t('ratesRefresh'))+'"></button>'
+   :'<div class="unit-cats" role="group" aria-label="'+esc(t('category'))+'">'+UNIT_PILLS.map(x=>'<button class="unit-chip" type="button" data-cat="'+x+'">'+esc(t(x))+'</button>').join('')+'</div>')
+  +'<div class="unit-chip unit-all'+(cur?' hidden':'')+'"><span aria-hidden="true">'+esc(t('allUnits'))+'</span><select id="unitCategory" aria-label="'+esc(t('category'))+'">'+cats.map(x=>'<option value="'+x+'">'+esc(t(x))+'</option>').join('')+'</select></div></div>'
+  +'<div class="unit-rows">'+tile('from','From')+'<button id="unitSwap" class="unit-swap" type="button" aria-label="'+esc(t('swap'))+'">'+SWAP_ICON+'</button>'+tile('to','To')+'</div>';
  const cat=$('#unitCategory');
  cat.value=cur?'currency':window._unitCategory||'length';
  $('#rateInfo')?.addEventListener('click',()=>refreshRates(true));
@@ -72,8 +91,9 @@ function renderUnitsDisplay(){
  bindInput($('#unitValueFrom'));
  bindInput($('#unitValueTo'));
 
+ $('#calculatorDisplay .unit-cats')?.addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b&&b.dataset.cat!==cat.value){cat.value=b.dataset.cat;cat.dispatchEvent(new Event('change'))}});
  cat.addEventListener('change',()=>{
-   window._unitCategory=cat.value||'length';
+   window._unitCategory=cat.value||'length';fitUnitPills();
    // A new category keeps the number that was typed (or brought from the calculator) and converts it with the new units.
    const keep=unitExpressions[unitSource]||'0';
    unitExpressions={from:'0',to:'0'};unitExpressions[unitSource]=keep;
@@ -155,8 +175,9 @@ function updateUnitsDisplay(){refreshSide();if(mode==='units')syncUndo();
  if(!from||!to)return;
  if(mode==='units'&&$('#clearButton'))$('#clearButton').textContent=unitTyped()?'C':'AC';
  from.value=unitSideText('from');
- if(unitView==='currency'){renderRateInfo();shortCurrencyLabels()}
+ if(unitView==='currency'){renderRateInfo()}
  to.value=unitSideText('to');
+ fitUnitNames();
  const how=$('#unitHow');if(how)how.disabled=!unitsHow();
  saveTools();
  const active=unitActiveInput==='to'?'to':'from';
@@ -164,10 +185,6 @@ function updateUnitsDisplay(){refreshSide();if(mode==='units')syncUndo();
  const typing=unitSourceTyped&&!unitReplaceOnNextKey;
  fitDisplayText(from,20,typing&&unitSource==='from');fitDisplayText(to,20,typing&&unitSource==='to');
  unitActiveInput=active;
- from.classList.toggle('unit-active-value',active==='from');
- from.classList.toggle('unit-result-value',active==='to');
- to.classList.toggle('unit-active-value',active==='to');
- to.classList.toggle('unit-result-value',active==='from');
  from.closest('.unit-row')?.classList.toggle('active',active==='from');
  to.closest('.unit-row')?.classList.toggle('active',active==='to');
 }

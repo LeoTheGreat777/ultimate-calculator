@@ -1436,8 +1436,8 @@ async def currency_offline(browser, url):
     await p.wait_for_function("!rateInfo.classList.contains('loading')")
     for k in ['1', '0']:
         await p.tap(f'.key[data-value="{k}"]')
-    st = await p.evaluate("[unitValueTo.value!=='0',rateInfo.textContent.includes('offline'),unitTo.options[unitTo.selectedIndex].textContent]")
-    check('Currency offline: converts with the shipped rates and says offline', st == [True, True, 'USD'], st)
+    st = await p.evaluate("[unitValueTo.value!=='0',rateInfo.textContent.includes('offline'),unitTo.previousElementSibling.textContent]")
+    check('Currency offline: converts with the shipped rates and says offline', st == [True, True, 'USD · US dollar'], st)
     await ctx.unroute('https://api.frankfurter.dev/**')
     await ctx.route('https://api.frankfurter.dev/**', lambda r: r.fulfill(status=200, content_type='application/json', body=RATES_JSON.replace('2026-10-09', '2026-10-10'),
                                                                           headers={'Access-Control-Allow-Origin': '*'}))
@@ -3072,13 +3072,13 @@ async def explanations(browser, url):
     p = await new_page(browser, url, 'en', 'dark')
     await p.route('**/api.frankfurter.dev/**', lambda r: r.fulfill(status=200, content_type='application/json', body=RATES_JSON))
     async def how(e):
-        return await p.evaluate("(e)=>{const h=explanationForExpression(e,evalExpr(e));return h&&{f:h.formula,rule:h.rule,t:h.steps.map(s=>s.title),x:h.steps.map(s=>s.text),l:h.steps.map(s=>(s.line||'').replace(/\\u0001/g,'[').replace(/\\u0002/g,']')),r:h.result}}", e)
+        return await p.evaluate("(e)=>{const h=explanationForExpression(e,evalExpr(e));return h&&{f:h.formula,t:h.steps.map(s=>s.title),x:h.steps.map(s=>s.text),l:h.steps.map(s=>(s.before||'').replace(/\\u0001/g,'[').replace(/\\u0002/g,']')),r:h.result}}", e)
     h = await how('12+7×3-4÷8')
     check(L + 'school order, with the reason', h['t'] == ['Multiply first', 'Divide first', 'Add', 'Subtract'] and h['x'][0] == '7 × 3 = 21', h)
-    check(L + 'the calculation shrinks, the new number marked', h['l'][:3] == ['12 + [21] − 4 ÷ 8', '12 + 21 − [0,5]', '[33] − 0,5'] and h['l'][3] == '', h['l'])
-    check(L + 'the order rule and a spaced formula', h['f'] == '12 + 7 × 3 − 4 ÷ 8' and h['rule'].replace('\ufe0e', '').startswith('Order: × ÷ → + −'), h)
+    check(L + 'the calculation shrinks, the part worked out marked', h['l'] == ['12 + [7 × 3] − 4 ÷ 8', '12 + 21 − [4 ÷ 8]', '[12 + 21] − 0,5', '[33 − 0,5]'], h['l'])
+    check(L + 'a spaced formula', h['f'] == '12 + 7 × 3 − 4 ÷ 8', h)
     h = await how('(2+3)×4')
-    check(L + 'brackets first', h['t'][0] == 'Brackets first: add' and h['l'][0] == '[5] × 4', h)
+    check(L + 'brackets first', h['t'][0] == 'Brackets first: add' and h['l'] == ['[(2 + 3)] × 4', '[5 × 4]'], h)
     h = await how('(25-(-69)+(-34)×17)×7')
     check(L + '"Brackets first" once, then "Inside the brackets"', h['t'][:3] == ['Brackets first: multiply', 'Inside the brackets: subtract', 'Inside the brackets: add'], h['t'])
     h = await how('(165+25)×(-45+36)')
@@ -3948,12 +3948,12 @@ async def big_screen_dialogs(browser, url):
         st = await p.evaluate("(()=>{const s=[...document.querySelectorAll('.help-section')].map(e=>e.getBoundingClientRect());return [s.length,s[1].left>s[0].right,Math.abs(s[1].top-s[0].top)<40]})()")
         check(L + 'the keyboard shortcuts sit beside the tips', st == [2, True, True], st)
         await p.evaluate("closeHow();switchMode('vat');showHelp()")
-        wide = await p.evaluate("[document.querySelector('#howModal').classList.contains('help-wide'),getComputedStyle(document.querySelector('.help-tips')).columnCount]")
+        wide = await p.evaluate("[document.querySelector('#howModal').classList.contains('help-wide'),getComputedStyle(document.querySelector('.help-tips')).display]")
         await p.evaluate("closeHow()")
         await p.set_viewport_size({'width': 1280, 'height': 860})
         await p.evaluate("switchMode('calc');showHelp()")
-        wide2 = await p.evaluate("[document.querySelector('#howModal').classList.contains('help-wide'),getComputedStyle(document.querySelector('.help-tips')).columnCount]")
-        check(L + "VAT's few tips: one column; the Calculator's long list at 1280×860: two", wide == [False, 'auto'] and wide2 == [True, '2'], [wide, wide2])
+        wide2 = await p.evaluate("[document.querySelector('#howModal').classList.contains('help-wide'),getComputedStyle(document.querySelector('.help-tips')).display]")
+        check(L + "VAT's few tips: one column; the Calculator's long list at 1280×860: two", wide == [False, 'flex'] and wide2 == [True, 'grid'], [wide, wide2])
         await p.evaluate("closeHow();switchMode('net')")
         await p.evaluate("(()=>{for(const [f,v] of [['netIp','192.168.10.77'],['netPrefix','26']]){const e=document.getElementById(f);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}})();showHow()")
         check(L + "Subnet's ? fits without scrolling at 1280×860", not await p.evaluate(scrolls))
@@ -3968,8 +3968,8 @@ async def big_screen_dialogs(browser, url):
         await p.context.close()
     p = await new_page(browser, url, 'en', 'dark', phone=True)
     await p.evaluate("showHelp()")
-    st = await p.evaluate("[document.querySelectorAll('.help-section').length,getComputedStyle(document.querySelector('.help-tips')).columnCount,getComputedStyle(document.querySelector('.help')).display]")
-    check('[big screen dialogs phone] Tips stay one column, no shortcuts', st == [1, 'auto', 'flex'], st)
+    st = await p.evaluate("[document.querySelectorAll('.help-section').length,getComputedStyle(document.querySelector('.help-tips')).display,getComputedStyle(document.querySelector('.help')).display]")
+    check('[big screen dialogs phone] Tips stay one column, no shortcuts', st == [1, 'flex', 'flex'], st)
     await p.context.close()
 
 
@@ -4364,6 +4364,86 @@ async def keys_and_clipboard(browser, url):
     await ctx.close()
 
 
+async def dialog_sheets(browser, url):
+    """The ? dialog: on a phone a sheet from the bottom, dragged down to close, the calculation in view above it; a dialog on a
+    computer. Every tip has its key drawn, a title and a text, in both languages."""
+    p = await new_page(browser, url, phone=True)
+    L = '[dialog sheets] '
+    await p.evaluate("expression='(48+52)×3/4';current='';equals()")
+    await p.click('#howButton')
+    await p.wait_for_timeout(450)
+    st = await p.evaluate("""(()=>{const c=document.querySelector('#howModal .modal-card').getBoundingClientRect(),r=document.querySelector('#result').getBoundingClientRect();
+      return [Math.round(c.bottom)===innerHeight,c.top>r.bottom,[...document.querySelectorAll('.how-hl')].map(e=>e.textContent),[...document.querySelectorAll('.how-why div')].map(e=>e.textContent),document.querySelector('.how-result').textContent]})()""")
+    check(L + 'the working comes from the bottom, the result in view above it, the next part lit in every step',
+          st == [True, True, ['(48 + 52)', '100 × 3', '300 ÷ 4'], ['48 + 52 = 100', '100 × 3 = 300', '300 ÷ 4 = 75'], '=75'], st)
+    async def drag(dy):
+        b = await p.evaluate("(()=>{const r=document.querySelector('#howModal .modes-handle').getBoundingClientRect();return [r.left+r.width/2,r.top+15]})()")
+        await p.mouse.move(*b)
+        await p.mouse.down()
+        for i in range(1, 6):
+            await p.mouse.move(b[0], b[1] + dy * i / 5)
+            await p.wait_for_timeout(40)
+        await p.mouse.up()
+        await p.wait_for_timeout(350)
+    await drag(30)
+    a = await p.evaluate("[howModal.classList.contains('hidden'),Math.round(document.querySelector('#howModal .modal-card').getBoundingClientRect().bottom)===innerHeight]")
+    await drag(160)
+    b = await p.evaluate("[howModal.classList.contains('hidden'),getComputedStyle(howModal).display]")
+    check(L + 'dragged a little it goes back, dragged down it closes', a == [False, True] and b == [True, 'none'], [a, b])
+    await p.click('#helpButton')
+    await p.wait_for_timeout(400)
+    st = await p.evaluate("(()=>{const c=document.querySelector('#howModal .modal-card').getBoundingClientRect(),h=document.querySelector('#howContent');return [Math.round(c.bottom)===innerHeight,h.scrollHeight>h.clientHeight,h.scrollWidth<=h.clientWidth,document.querySelector('#closeHow').offsetTop>0]})()")
+    check(L + 'Tips open in the same sheet and scroll inside it', st == [True, True, True, True], st)
+    bad = await p.evaluate("""(()=>{const out=[];for(const l of ['el','en']){setLanguage(l);for(const m of [...MODE_LABELS]){closeHow();switchMode(m);showHelp();
+      document.querySelectorAll('.help-tips li').forEach(li=>{const k=li.querySelector('.help-key'),r=document.createRange();r.selectNodeContents(k);
+        if(!(k.textContent.trim()||k.querySelector('svg')))out.push(l+m+' no key');if(r.getBoundingClientRect().width>41)out.push(l+' '+m+' key too wide: '+k.textContent);
+        if(!li.querySelector('strong').textContent.trim()||!li.querySelector('p').textContent.trim()||/undefined/.test(li.textContent))out.push(l+' '+m+': '+li.textContent)})}}closeHow();return out})()""")
+    check(L + 'every tip has its key, a title and a text in both languages', bad == [], bad)
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+    p = await new_page(browser, url)
+    await p.evaluate("expression='2+3';current='';equals();showHow()")
+    st = await p.evaluate("(()=>{const c=document.querySelector('#howModal .modal-card').getBoundingClientRect();return [Math.abs((c.top+c.bottom)/2-innerHeight/2)<2,getComputedStyle(document.querySelector('#howModal .modes-handle')).display]})()")
+    check(L + 'on a computer it stays a dialog in the middle', st == [True, 'none'], st)
+    await p.context.close()
+
+
+async def unit_tiles(browser, url):
+    """Units and Currency: two tiles with the swap button between them, the categories as pills: nothing over anything."""
+    clear = """(()=>{const R=e=>e.getBoundingClientRect(),hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,out=[],swap=R(unitSwap);
+      const ctx=document.createElement('canvas').getContext('2d');
+      for(const row of document.querySelectorAll('.unit-row')){const v=row.querySelector('.unit-value'),b=row.querySelector('.unit-unit b'),cs=getComputedStyle(v),r=R(v),fs=parseFloat(cs.fontSize);
+        ctx.font=cs.fontWeight+' '+fs+'px '+cs.fontFamily;const w=Math.min(v.scrollWidth,ctx.measureText(v.value).width);
+        const pt=parseFloat(cs.paddingTop),pb=parseFloat(cs.paddingBottom),mid=(r.top+pt+r.bottom-pb)/2,ink={left:r.right-parseFloat(cs.paddingRight)-w,right:r.right-parseFloat(cs.paddingRight),top:mid-fs*.36,bottom:mid+fs*.36};
+        if(fs<20)out.push('value '+fs+'px');if(hit(ink,swap))out.push('value under the swap button');if(hit(R(b),swap))out.push('name under the swap button');
+        if(b.scrollWidth>b.clientWidth)out.push('name cut');const n=R(b);if(hit(ink,{left:n.left,right:n.right,top:n.top+4,bottom:n.bottom-4}))out.push('value over the name')}
+      const c=document.querySelector('.unit-cats');if(c&&c.scrollWidth>c.clientWidth)out.push('pills cut');return out})()"""
+    for lang in ('el', 'en'):
+        for w, h in ((320, 568), (375, 553), (402, 780), (850, 330)):
+            p = await new_page(browser, url, lang=lang, phone=True, size=(w, h))
+            L = f'[unit tiles {lang} {w}×{h}] '
+            await p.evaluate("switchMode('units');'123456,789123'.split('').forEach(k=>unitKeyInput(k))")
+            await p.wait_for_timeout(150)
+            got = await p.evaluate(clear)
+            check(L + 'a long value stays clear of its name and the swap button', got == [], got)
+            await p.evaluate("unitCategory.value='speed';unitCategory.dispatchEvent(new Event('change'));unitSwap.click()")
+            st = await p.evaluate("[document.querySelector('.unit-cats .active')?.dataset.cat,document.querySelector('.unit-cats .active')?.offsetWidth>0]")
+            got = await p.evaluate(clear)
+            check(L + 'a category picked under All shows as the lit pill', st == ['speed', True] and got == [], [st, got])
+            await p.click('.unit-cats [data-cat=length]:visible, .unit-cats .active:visible')
+            await p.evaluate("switchMode('currency');['1','2','5','0'].forEach(k=>unitKeyInput(k));unitTo.value='GBP';unitTo.dispatchEvent(new Event('change'))")
+            st = await p.evaluate("[unitTo.previousElementSibling.textContent.slice(0,3),!!document.querySelector('.unit-cats')]")
+            got = await p.evaluate(clear)
+            check(L + 'Currency: the tiles hold a long currency name', st == ['GBP', False] and got == [], [st, got])
+            await p.context.close()
+    p = await new_page(browser, url)
+    await p.evaluate("switchMode('units')")
+    await p.click('.unit-cats [data-cat=mass]')
+    st = await p.evaluate("[unitCategory.value,[...unitFrom.options].some(o=>o.value==='kg'),document.querySelector('.unit-cats .active').dataset.cat,document.querySelector('[data-cat=length]').getAttribute('aria-pressed')]")
+    check('[unit tiles] a pill picks its category', st == ['mass', True, 'mass', 'false'], st)
+    await p.context.close()
+
+
 async def hours_and_compare(browser, url):
     """Hours: typing and pasting times, the next day; Compare: units, the cheapest marked, History."""
     L = '[hours] '
@@ -4702,7 +4782,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, unit_tiles, dialog_sheets, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

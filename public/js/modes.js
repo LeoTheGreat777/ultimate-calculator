@@ -134,9 +134,9 @@ function fitModeNames(){
 // A phone's own keyboard lies over the page: the sheet stands on top of it, so the answer stays in view
 function syncModesKeyboard(v=window.visualViewport){
  if(!v)return;const kb=Math.round(innerHeight-v.height*v.scale-v.offsetTop);
- $('#modesModal')?.style.setProperty('--kb',(modesSheet()&&kb>80?kb:0)+'px');
+ for(const id of ['#modesModal','#howModal'])$(id)?.style.setProperty('--kb',(modesSheet()&&kb>80?kb:0)+'px');// All modes, and the search in Functions
 }
-for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,()=>{if(modesOpen())syncModesKeyboard()});
+for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,()=>{if(modesOpen()||$('#howModal').classList.contains('fn-open'))syncModesKeyboard()});
 addEventListener('resize',()=>{if(modesOpen())placeModes();fitModeNames()});
 function openAnswer(){const a=answerNow;if(!a)return;closeModes(false);a.open()}
 function pickMode(m){closeModes(false);if(m!==currentTab())switchMode(m);else syncModeTabs()}
@@ -159,14 +159,16 @@ function setupModes(){
   if(e.key==='Enter'){e.preventDefault();const first=$('#modesList .mode-pick');if(answerNow)openAnswer();else if(first)pickMode(first.dataset.mode)}
   else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();$('#modesList .mode-answer,#modesList .mode-pick')?.focus()}// stopped here, or modesKeydown would move on from that icon
  });
- setupModesDrag();
+ setupSheetDrag(box.querySelector('.modes-card'),'.modes-head',()=>closeModes(false));
+ const how=$('#howModal .modal-card');setupSheetDrag(how,'.section-heading',()=>{closeHow();how.style.transform=''});
 }
-// The sheet (phones): dragging its handle or the row under it down closes it; let go early and it goes back up.
+// A sheet (phones): dragging its handle or the row under it (head) down closes it; let go early and it goes back up.
+// All modes and the ? dialog (the working, Tips, Functions, charts).
 let modesDragged=0;// when a drag last moved, so the click that ends it on the handle doesn't count as a press
-function setupModesDrag(){
- const box=$('#modesModal'),card=box.querySelector('.modes-card');let d=null;
+function setupSheetDrag(card,head,close){
+ let d=null;
  card.addEventListener('pointerdown',e=>{
-  if(!modesSheet()||!e.target.closest('.modes-handle,.modes-head')||e.target.closest('.modes-head button,input'))return;
+  if(!modesSheet()||!e.target.closest('.modes-handle,'+head)||e.target.closest(head+' :is(button,input)'))return;
   d={y:e.clientY,t:performance.now(),id:e.pointerId,dy:0};try{card.setPointerCapture(e.pointerId)}catch{}
  });
  card.addEventListener('pointermove',e=>{
@@ -176,7 +178,7 @@ function setupModesDrag(){
  });
  const end=e=>{
   if(!d||e.pointerId!==d.id)return;const speed=d.dy/Math.max(1,performance.now()-d.t),far=d.dy>90||(d.dy>24&&speed>.5);d=null;
-  card.style.transition='';if(far)closeModes(false);else card.style.transform='';
+  card.style.transition='';if(far)close();else card.style.transform='';
  };
  card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
 }

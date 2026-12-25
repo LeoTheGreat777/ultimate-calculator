@@ -83,7 +83,7 @@ function deriveTheme(group,bgHex,accentHex){
   '--border':dark?'rgba(255,255,255,.1)':'rgba(17,23,34,.1)','--danger':dark?'#ff6b6b':'#c43c3c','--on-danger':dark?'#1a0808':'#ffffff',
   '--on-accent':rgbHex(onAccent),'--key-fn':rgbHex(mixRgb(key,muted,.34)),'--key-op':rgbHex(keyOp),'--op':rgbHex(op),
   '--field-on':rgbHex(fieldOn),'--thumb':rgbHex(dark?mixRgb(key,text,.16):card),
-  '--unit-result':rgbHex(mixRgb(card,text,.35)),'--series1':rgbHex(accent),'--series2':series(150),'--series3':series(250)
+  '--series1':rgbHex(accent),'--series2':series(150),'--series3':series(250)
  };
 }
 // The own themes as CSS rules (the editor's draft in place of its saved theme).

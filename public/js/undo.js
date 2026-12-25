@@ -3,6 +3,7 @@
 // the same. A lone number typed by itself isn't worth it: it is as quick to type again.
 let undo=null;// {tab, back()} while it can be undone
 // What is on screen now, as a function that puts it back; null when there is nothing worth keeping.
+const UNDO_ICON='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 2.8 2.4 6l3.2 3.2M2.8 6h6.4a4 4 0 0 1 0 8H6.4"/></svg>';
 function undoState(){
  const tab=currentTab();
  if(mode==='calc'){
@@ -50,7 +51,7 @@ function syncUndo(){
  const place=mode==='graph'?$('#calculatorDisplay .graph-box'):$('#calculatorDisplay');if(!place)return;
  if(!b){
   b=document.createElement('button');b.id='undoButton';b.type='button';b.className='undo-button';
-  b.innerHTML='<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5.6 2.8 2.4 6l3.2 3.2M2.8 6h6.4a4 4 0 0 1 0 8H6.4"/></svg><span></span>';
+  b.innerHTML=UNDO_ICON+'<span></span>';
   b.addEventListener('click',e=>{e.stopPropagation();runUndo()});
  }
  if(b.parentElement!==place)place.append(b);

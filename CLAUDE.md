@@ -55,11 +55,11 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `graph.js` | Graph mode (parser, pan/zoom, key points, drawing) |
 | `complex.js` | complex numbers: `{re, im}` values, `vAdd`… `vPow`, `sciFunctionV`, `vPolar`, `fmtCx` (a+bi, or r∠θ with 'polar'), `vToStore`/`vFromStore`, `carryCx` |
 | `calculator.js` | calculator keys (`digit`, `operator`, brackets, `negate`, `equals`, C/AC), display, explanation |
-| `explain.js` | the working under ?: `explanationForExpression` (the calculation read into a tree like `evalExpr`, worked out step by step in school order, each step with its reason and the shorter calculation, `\u0001`/`\u0002` around the new number), `unitsHow` (Units/Currency), `howHtml` (draws any working, Subnet's bits too) |
+| `explain.js` | the working under ?: `explanationForExpression` (the calculation read into a tree like `evalExpr`, worked out step by step in school order, each step with the calculation as it stands, `\u0001`/`\u0002` around the part it works out, and its reason), `unitsHow` (Units/Currency), `howHtml` (draws any working, Subnet's bits too) |
 | `memory.js` | the memory keys MC MR M+ M− MS (`memKey`, `memKeysHtml`, `uc-memory`; dimmed with `.mem-empty`, not `.empty`, a list style), the M chip beside f(x), Ctrl shortcuts |
 | `funcs.js` | the ⋯ sheet: every function and constant by group, with a search (`openFunctions`, `.fn-open` on the ? dialog) |
 | `history.js` | saved calculations, the History sheet and its gestures; every other mode's own History (`recordModeHistory`) |
-| `units.js` | unit data and names, conversion, the two values, `unitKeyInput` |
+| `units.js` | unit data and names, conversion, the two tiles and the category pills (`renderUnitsDisplay`), `unitKeyInput` |
 | `currency.js` | Currency: ECB rates (fetched, saved, shipped snapshot), `units.currency`, money and rate formats, the rate line |
 | `tools.js` | VAT, Percent, Interest, Fuel, Energy: fields, saved values, calculations, switches, `toolKeyInput`, tool field events |
 | `dates.js` | Dates: day numbers, date pickers, Orthodox Easter and Greek public holidays, working days, the details list, the Working days chip |
@@ -77,9 +77,9 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `send.js` | sending a number to another mode from the hold menu (`SEND_TO`, `SEND_FROM`, `sendValue`, `sendRows`, `sendTo`) |
 | `clip.js` | Copy and Paste: hold a number (or right-click) for the menu (`openClipMenu`, `clipTarget`), `copyValue`/`copyResult`, `pasteCalc`/`pasteUnits`/`pasteIntoField`, Ctrl+C / Ctrl+V |
 | `answers.js` | the search in All modes answers questions: "100 δολάρια σε ευρώ", "15% of 80", "200 GB στα 100 Mbps", calculations (`modeAnswer`, `readUnit`, `readCurrency`) |
-| `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones and a popover elsewhere, which tabs the strip shows (`stripModes`) |
+| `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones and a popover elsewhere (`setupSheetDrag`, the ? dialog's too), which tabs the strip shows (`stripModes`) |
 | `side.js` | big screens: History (left) and the working (right) beside the card, live (`refreshSide`, `renderSide`, `html.side-panels`) |
-| `help.js` | Tips & shortcuts text (`HELP`) and `showHelp` |
+| `help.js` | Tips & shortcuts text (`HELP`: a key, a title and a text each) and `showHelp` |
 | `main.js` | keypad and button wiring, the desktop keyboard handler, start-up. Loaded last |
 
   Top-level code runs in that order, so a script may only *call* things from earlier scripts while loading;

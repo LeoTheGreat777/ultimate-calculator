@@ -64,8 +64,3 @@ function refreshRates(force){
  }).catch(()=>{ratesStatus='offline'}).finally(()=>{ratesFetching=null;renderRateInfo();if(answerNow?.m==='currency'&&modesOpen())renderModesList()});// an answer on screen in All modes too
  return ratesFetching;
 }
-// On a phone the closed menu is narrow: the chosen currency shows just its code (USD); the list keeps the names.
-function shortCurrencyLabels(){
- if(unitView!=='currency'||!isMobileDevice())return;
- ['#unitFrom','#unitTo'].forEach(id=>{const sel=$(id);if(!sel)return;[...sel.options].forEach(o=>{o.textContent=o.selected?o.value:UNIT_LABELS.currency[o.value]?.[lang==='el'?0:1]||o.value})});
-}

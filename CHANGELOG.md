@@ -6,6 +6,14 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.51.0 – 2026-12-25
+
+### Changed
+- **Units and Currency:** two tiles, each with its unit's name and value, and the swap button between them. The categories are one tap away above them; All has every one.
+- **How was this calculated?** is shorter: every step shows the calculation with the part to work out lit, and under it why and what it gives.
+- **Tips** are a list: the key on the left, a title and a short text beside it.
+- On phones the working, Tips, functions and charts come up from the bottom, so the calculation stays in view. Drag them down to close.
+
 ## 0.50.0 – 2026-12-25
 
 ### Added

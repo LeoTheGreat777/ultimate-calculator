@@ -62,6 +62,7 @@ function refuseKey(el=$('#result')){
 // k = key height [max,min], d = display height [max,min], roomy = smallest display that keeps the ? above the result,
 // comfy = key height kept as long as the display can still give way.
 const SPLIT_H=44,SPLIT_KEYS=50;// the height of the bar under a tool's result (.split), and how tall the keys must stay for it
+const unitRowH=d=>Math.min(84,Math.floor((d-61)/2));// a Units tile in a display that tall: what its row of pills (44) and the gaps leave
 const FIT={
  calc:{k:[68,40],d:[205,128],roomy:172,comfy:48},
  units:{k:[68,40],d:[205,165],comfy:48},
@@ -112,7 +113,7 @@ function fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys){
  const rows=new Set([...$('#keypad').querySelectorAll('button')].map(b=>b.getBoundingClientRect().top|0)).size||5;
  root.classList.remove('land-fill');// measured at its natural height; filled to the bottom at the end
  card.style.setProperty('--disp','auto');// the display fills the height beside the keys
- if(mode==='units')card.style.setProperty('--urow','36px');// the unit rows grow afterwards, into the room beside the keys
+ if(mode==='units')card.style.setProperty('--urow','44px');// the unit rows grow afterwards, into the room beside the keys
  let k;
  const grow=()=>{
   // the biggest keys that still fit (a halving search): the keypad then fills its column even when the left side is the
@@ -132,7 +133,7 @@ function fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys){
  if(over>0&&$('#eqForm')){card.classList.add('fit-no-form');over=grow()}// Equations: the form line goes (the switch still names the kind)
  if(over>0&&$('#netDetails,#statDetails,#cmpDetails')){card.classList.add('fit-no-details');over=grow()}// Subnet, Statistics on a very short screen: the details stay under ?
  if(over>0&&$('#toolPanel :is(.cols-4,.cmp-grid)')){card.classList.add('fit-flat');over=grow()}// Hours' week and Compare: two rows of fields, lower
- if(mode==='units'){const h=$('#calculatorDisplay').getBoundingClientRect().height/window.__uiZoom;card.style.setProperty('--urow',Math.max(36,Math.min(70,Math.floor((h-61)/2)))+'px')}
+ if(mode==='units'){const h=$('#calculatorDisplay').getBoundingClientRect().height/window.__uiZoom;card.style.setProperty('--urow',Math.max(44,unitRowH(h))+'px')}
  over=need()-avail;
  if(graph){// the same steps as upright (fitGraph): a lower graph, then the page scrolls
   const shell=$('.app-shell');card.style.removeProperty('--gmin');shell.classList.add('graph-natural');over=need()-avail;
@@ -194,7 +195,7 @@ function deskKey(){return Math.max(DESK.min,Math.floor((deskAvail-DESK.reserve)/
 // Every fitted text again at the end: the layout may have given it a bigger font or another width (a taller window)
 function fitLayout(){fitLayoutSizes();if(TOOL_MODES.includes(mode)&&$('#result'))renderSplit();$$('[data-fit="1"]').forEach(el=>{if(el.offsetParent)fitText(el,+el.dataset.fitMin||12,el.dataset.fitEnd==='1')})}
 // sideKeys: Scientific in a wide, short window of a computer (its ten rows of keys don't fit): the sideways layout
-function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
+function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();fitUnitPills();fitUnitNames();
  const card=$('#calculatorCard'),shell=$('.app-shell'),footer=$('.app-footer'),root=document.documentElement;if(!card||!shell||!footer)return;
  document.body.classList.add('fit');
  if(applyUiZoom())requestAnimationFrame(redrawCharts);
@@ -230,7 +231,7 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
   let [k,kMin]=spec.k,[d,dMin]=spec.d;
   const apply=()=>{
    card.style.setProperty('--k',k+'px');card.style.setProperty('--disp',d+'px');
-   if(mode==='units')card.style.setProperty('--urow',Math.min(70,Math.floor((d-61)/2))+'px');
+   if(mode==='units')card.style.setProperty('--urow',unitRowH(d)+'px');
    const roomy=spec.roomy||spec.compact;card.classList.toggle('compact-display',!!roomy&&d<roomy);// compact: the smaller display sizes below that height, without shrinking the display first
   };
   apply();
@@ -285,7 +286,7 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  if((big||desk)&&over<=0){const free=Math.floor(avail-need());if(free>0){
   const list=$('#keypad.date-details'),d=parseFloat(card.style.getPropertyValue('--disp'))||0;
   if(list){list.style.minHeight=Math.floor(list.getBoundingClientRect().height/Z+free)+'px';over=need()-avail}
-  else if(d){card.style.setProperty('--disp',(d+free)+'px');over=need()-avail}}}
+  else if(d){card.style.setProperty('--disp',(d+free)+'px');if(mode==='units')card.style.setProperty('--urow',unitRowH(d+free)+'px');over=need()-avail}}}
  if(over>0)root.classList.add('page-scroll');
  root.dataset.fitOver=Math.max(0,over);// how many px did not fit (used by tests)
 }
