@@ -91,7 +91,7 @@ window.addEventListener('keydown',e=>{
    if(e.key==='Enter'||e.key==='='){e.preventDefault();if(!e.repeat)window._equalsUnits?.();return}
  }
  // In the tools, typing without clicking a field first goes to the highlighted field (Backspace and the decimal key already do).
- if(TOOL_MODES.includes(mode)&&(/^[0-9-]$/.test(e.key)||mode==='prog'&&/^[a-fA-F]$/.test(e.key))&&!document.activeElement?.matches('input,select,textarea')&&$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')){e.preventDefault();toolKeyInput(e.key);return}
+ if(TOOL_MODES.includes(mode)&&(/^[0-9-]$/.test(e.key)||e.key===':'&&mode==='hours'||mode==='prog'&&/^[a-fA-F]$/.test(e.key))&&!document.activeElement?.matches('input,select,textarea')&&$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')){e.preventDefault();toolKeyInput(e.key);return}
  if(mode!=='calc')return;
  if(/^[0-9]$/.test(e.key))digit(e.key);
  else if(['+','-','*','/'].includes(e.key))operator(e.key==='*'?'×':e.key==='/'?'÷':e.key);

@@ -109,6 +109,16 @@ input[type=checkbox],input[type=radio],input[type=color],input[readonly],.key-ti
 .tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 /* the tip's three short fields in one row, so switching kinds in Percent doesn't change the height */
 .tool-grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tool-grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}/* Hours, a week: seven days and the pay */
+/* Compare: a product to a column, its price over its amount; their prices per kilo under them, the cheapest lit */
+.tool-grid.cmp-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;grid-auto-flow:column}
+.cmp-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:7px}
+.cmp-details div{min-width:0;padding:4px 6px;border-radius:9px;text-align:center;color:var(--muted)}
+.cmp-details strong{display:block;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.cmp-details .best{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--text)}
+html.landscape .cmp-details{margin-top:4px}
+html.landscape .cmp-details div,.calculator-card.fit-tight .cmp-details div{padding:2px 4px}
+.calculator-card.fit-no-details .cmp-details{display:none}
 .tool-key.key-off{opacity:.35}
 /* Dates "between": the details take the keypad's place */
 .date-details{display:flex;flex-direction:column;gap:10px;padding:4px 2px 2px}
@@ -736,8 +746,13 @@ html.landscape .calculator-card.mobile-tool .tool-panel{--tt:20px;--tb:4px;--tf:
 .calculator-card.mobile-tool.fit-tight .tool-panel{--tt:18px;--tb:3px;--tf:19px;--tx:12px}
 html.landscape .calculator-card.mobile-tool.fit-tight .tool-panel{--tt:17px;--tb:2px;--tf:17px;--tx:10px}
 /* three or more fields side by side: less room at their sides */
-html.landscape .calculator-card.mobile-tool .tool-panel:has(.tool-field:nth-child(3)),.calculator-card.mobile-tool.fit-row .tool-panel,.calculator-card.mobile-tool .tool-panel:has(.cols-3){--tx:8px}
+html.landscape .calculator-card.mobile-tool .tool-panel:has(.tool-field:nth-child(3)),.calculator-card.mobile-tool.fit-row .tool-panel,.calculator-card.mobile-tool .tool-panel:has(:is(.cols-3,.cols-4,.cmp-grid)){--tx:8px}
 html.landscape .calculator-card.mobile-tool .tool-panel:has(.tool-field:nth-child(3)) .tool-field>span,.calculator-card.mobile-tool.fit-row .tool-field>span{right:4px}
+/* two rows of fields on a very short screen (Hours' week, Compare): lower ones */
+.calculator-card.mobile-tool.fit-tight.fit-flat .tool-panel{--tt:14px;--tb:1px;--tf:15px}
+html.landscape .calculator-card.mobile-tool.fit-tight.fit-flat .tool-panel{--tt:13px;--tb:1px;--tf:14px}
+.calculator-card.fit-flat .tool-field,.calculator-card.fit-flat .tool-field input{border-radius:12px}
+.calculator-card.fit-flat .tool-field>span{top:0;font-size:10.5px;line-height:13px}
 @media (max-height:400px){
   html.landscape .calculator-card.mobile-tool .seg-toggle{margin-top:5px}
   html.landscape .calculator-card.mobile-tool .seg-toggle.seg-top{margin:0 0 5px}
@@ -1080,6 +1095,7 @@ html.landscape .calculator-card.fit-tight .prog-grid .tool-field{grid-column:aut
 .xf-unit option,.xf-unit optgroup{background:var(--card);color:var(--text)}
 /* Size and Speed get more of a shared row than Overhead % (sideways, and fit-row on a small phone) */
 html.landscape .tool-grid.kind-grid.xf-grid,.calculator-card.fit-row .tool-grid.kind-grid.xf-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,.8fr)}
+.cmp-grid .xf-unit{gap:4px;min-width:36px;padding-left:1px;padding-right:9px;font-size:13px}/* three to a row */
 html.landscape .xf-unit,.calculator-card.fit-row .xf-unit{gap:4px;min-width:36px;padding-left:2px;padding-right:8px;font-size:13px}
 html.landscape .tool-field .xf-box input,.calculator-card.fit-row .tool-field .xf-box input{padding-right:1px}
 /* ---------- Bigger touch areas ----------

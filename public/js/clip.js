@@ -67,6 +67,7 @@ function pasteIntoField(input,text){
  if(input.id==='statX'){const vals=statPasted(text);if(vals===false){refuseKey(input);return false}if(vals){statAdd(vals);return true}}
  let v;
  if(progBase(input.id)||dottedField(input.id))v=String(text??'').trim();
+ else if(timeField(input.id))v=pastedTime(text);// 8.45, 5:20 pm (hours.js)
  else{
   const n=readPastedNumber(text);
   if(!n||(n.neg&&noSignField(input.id))||(n.frac&&noDecimalField(input.id))){refuseKey(input);return false}

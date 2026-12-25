@@ -5,7 +5,7 @@
 // New modes go into MODE_LABELS (ui.js), MODE_ORDER here and MODE_WORDS (what the search finds them by).
 const DEFAULT_PINS=['calc','units','currency','vat'];
 // The launcher's order, four a row: everyday, money, maths, the rest
-const MODE_ORDER=['calc','units','currency','vat', 'pct','loan','fuel','energy', 'graph','numbers','equation','stats', 'dates','net','transfer','prog'];
+const MODE_ORDER=['calc','units','currency','vat', 'pct','loan','fuel','energy', 'compare','hours','dates','graph', 'numbers','equation','stats','net', 'transfer','prog'];
 const MODE_WORDS={
  calc:'calculator math scientific sin cos αριθμομηχανη πραξεις επιστημονικη',
  units:'units convert length weight temperature km kg μοναδες μετατροπη μηκος βαρος θερμοκρασια',
@@ -14,6 +14,8 @@ const MODE_WORDS={
  vat:'vat tax invoice φπα φορος τιμολογιο',
  pct:'percent of discount tip change sale ποσοστα ποσοστο εκπτωση φιλοδωρημα μεταβολη',
  loan:'interest loan savings mortgage payment τοκοι δανειο αποταμιευση στεγαστικο δοση',
+ compare:'compare price unit cheaper kilo litre supermarket shopping offer deal συγκριση τιμη τιμες φθηνοτερο κιλο λιτρο σουπερ μαρκετ αγορες προσφορα',
+ hours:'hours work time shift overtime pay wage break timesheet clock ωρες εργασια δουλεια βαρδια υπερωρια αμοιβη μισθος ημερομισθιο διαλειμμα ωραριο',
  dates:'dates days calendar age holidays working ημερομηνιες ημερες ημερολογιο ηλικια αργιες εργασιμες',
  numbers:'numbers gcd lcm hcf prime factors factorization divisors αριθμοι μκδ εκπ πρωτοι παραγοντες παραγοντοποιηση διαιρετες',
  equation:'equation equations quadratic solve roots system linear εξισωσεις εξισωση δευτεροβαθμια λυση ριζες συστημα',

@@ -1,6 +1,6 @@
 # Tools, Units and Currency
 
-Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, currency.js, dates.js, numtools.js, stats.js, prog.js, net.js, transfer.js, history.js, the tool charts in charts.js.
+Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, currency.js, dates.js, numtools.js, stats.js, prog.js, net.js, transfer.js, hours.js, compare.js, history.js, the tool charts in charts.js.
 
 - **Tool modes** are `TOOL_MODES` (core.js): use it rather than listing them. Defaults (VAT rate 24, Subnet /24, Dates today)
   are `TOOL_DEFAULTS`, filled in on entering the mode and after AC. Percent (`of`: % of a number, the first kind since 0.29.0, a plain exact number with X ± % under it and "X is % of what?" in the working; discount, change, tip), Interest (`loan`:
@@ -55,6 +55,15 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   (`progDimKeys`). Having 4 rows, its keys are taller sideways than other tabs' (the sideways test leaves it out, like Graph);
   on a very short sideways screen (`fit-tight`) the four fields share one row with their short labels DEC HEX BIN OCT. The working: place values to decimal; repeated division for the other bases (rows joined with \n:
   explain.js gives such text `.how-rows`, white-space: pre-line). ⌫ to the last digit of a field empties all four (`progInput`), it doesn't fill back from another field.
+- **Hours** (hours.js, mode `hours`, "Ώρες"; kinds `shift`: from, to, break in minutes; `sum`: a field a weekday; both take € per hour).
+  Whole minutes, the pay exact and rounded to cents. A shift ending at or before its start ends the next day (the To label says so,
+  the same time is 24 h). Times are `FIELD_TYPE` 'time' (`timeField`): `timeKey` puts the colon in (845 is 8:45, 1720 is 17:20;
+  the , key types one), `timeTyped` checks typed text, `pastedTime` reads 08.45, 8h45, 5:20 pm. Half typed (8:4) gives no result.
+- **Compare** (compare.js, mode `compare`, "Σύγκριση"; kinds `weight`, `volume`, `pieces`): two or three products, a column each
+  (`.cmp-grid`: price over amount), the lowest price per kg, L or piece as the result, and each one's own under its column
+  (`#cmpDetails`, the cheapest lit; hidden with `fit-no-details`). Amounts are Transfer's fields with a unit (`XF_KIND`,
+  `xfUnit`: 'weight' and 'volume'); a unit picked also goes to the amounts still empty (`cmpSameUnit`). Prices show 2 decimals,
+  more when two different ones would look the same or as 0,00. The percentage is against the next cheapest.
 - **Transfer** (transfer.js, mode `transfer`, Greek name "Μεταφορά"; kinds `time`: size ÷ speed, `size`: speed × time,
   `speed`: size ÷ time). Size, Speed and Time (`xfSize`, `xfSpeed`, `xfTime`, the keys of `XF_KIND`) are a number with its unit
   in one box (`xfFieldHtml`: the input that `field()` makes, then the unit). Overhead % (`xfLoss`, a plain field, 0–99, empty

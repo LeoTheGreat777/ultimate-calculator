@@ -55,6 +55,7 @@ function renderTool(){
  $$('#toolPanel input[data-tool-input]').forEach(i=>fitDisplayText(i,11));
  setActiveToolInput($('#toolPanel input[data-tool-input]'));
  renderToggles();
+ if(mode==='compare')renderCmpDetails([],[],null);
  if(mode==='net')renderNetDetails(null);// its cells take room: in place before fitting the layout
  if(mode==='stats'){renderStatList();renderStatDetails(null)}
  renderToolKeypad();setActiveToolInput(toolActiveInput);// again, now that the keypad is there
@@ -74,7 +75,7 @@ function setMode(next){
 }
 // The modes, one tap each: a strip of tabs at the top of the card (scrolls sideways when they don't all fit). It shows
 // the pinned modes and the one on screen (stripModes, modes.js); every mode is in the ⊞ sheet.
-const MODE_LABELS=['calc','units','currency','graph','vat','pct','loan','dates','fuel','energy','net','transfer','prog','numbers','equation','stats'];
+const MODE_LABELS=['calc','units','currency','graph','vat','pct','compare','loan','hours','dates','fuel','energy','net','transfer','prog','numbers','equation','stats'];
 function renderModeTabs(){
  const track=$('#modeTabs .mode-tabs-track');if(!track)return;
  const pins=typeof pinnedModes!=='undefined'?pinnedModes:MODE_LABELS;

@@ -63,6 +63,8 @@ function fitSplit(box){
 }
 const FIELD_EXAMPLES={fuelD:'250',fuelC:'7,2',fuelP:'1,85',energyP:'100',energyH:'8',energyD:'30',energyR:'0,20',energyK:'250',amount:'100',vatRate:'24%',pctOfRate:'12%',pctOfNum:'540',pctPrice:'80',pctOff:'25%',pctFrom:'80',pctTo:'100',tipBill:'60',tipRate:'10%',tipPeople:'1',loanAmount:'10.000',payAmount:'10.000',payRate:'4%',payMonthly:'300',loanRate:'4%',loanYears:'5',saveStart:'1.000',saveMonthly:'100',saveRate:'3%',saveYears:'10',dateDays:'30',netIp:'192.168.1.10',netPrefix:'24',netHosts:'50',value:'10',
  numA:'48',numB:'18',numC:'',numN:'360',eqA:'1',eqB:'-3',eqC:'2',sxA1:'2',sxB1:'1',sxC1:'5',sxA2:'1',sxB2:'-1',sxC2:'1',statX:'12,5',progDec:'255',progHex:'FF',progBin:'1111 1111',progOct:'377',
+ hrFrom:'08:45',hrTo:'17:20',hrBreak:'30',hrPay:'8,50',hrMon:'8:00',hrTue:'7:30',hrWed:'',hrThu:'',hrFri:'',hrSat:'',hrSun:'',
+ cmpP1:'2,49',cmpP2:'3,89',cmpP3:'',cmpW1:()=>xfExample('cmpW1'),cmpW2:()=>xfExample('cmpW2'),cmpW3:'',cmpV1:()=>xfExample('cmpV1'),cmpV2:()=>xfExample('cmpV2'),cmpV3:'',cmpN1:'6',cmpN2:'10',cmpN3:'',
  xfSize:()=>xfExample('xfSize'),xfSpeed:()=>xfExample('xfSpeed'),xfTime:()=>xfExample('xfTime'),xfLoss:'0%'};// Transfer's follow the unit picked (transfer.js)
 let vatAction='add';
 const liveToolNumber=id=>{const raw=normalizeNumericInput(fieldValue(id));if(raw==='')return null;const n=Number(raw);return Number.isFinite(n)?n:null};
@@ -74,7 +76,7 @@ function setActiveToolInput(input){toolActiveInput=input||null;$$('#toolPanel in
  // the , key is ± for a whole number that may be negative (Dates' days), dimmed for other fields without decimals (People)
  const k=$('#keypad .tool-key[data-value=","]'),type=toolActiveInput&&FIELD_TYPE[toolActiveInput.id];
  if(mode==='prog')progDimKeys(toolActiveInput);// Programmer: the digits this base hasn't got
- if(k){k.textContent=type==='int'?'±':type==='ip'||type==='mask'?'.':',';k.classList.toggle('key-off',!!type&&type!=='int'&&type!=='ip'&&type!=='mask')}}
+ if(k){k.textContent=type==='int'?'±':type==='time'?':':type==='ip'||type==='mask'?'.':',';k.classList.toggle('key-off',!!type&&!['int','ip','mask','time'].includes(type))}}
 function setToolResult(main,detail='',how=null,split=null){toolResult={main,detail,how,split};if(toolState[mode])toolState[mode].result=toolResult;howData=how;renderToolDisplay();}
 // Tools with kinds on a switch above their fields (Percent, Interest): each kind has its own fields.
 // Tip has defaults like the VAT rate. People is a whole number. The tip's three short fields share one row.
@@ -85,23 +87,28 @@ const KIND_FIELDS={pct:{of:['pctOfRate','pctOfNum'],discount:['pctPrice','pctOff
  numbers:{gcd:['numA','numB','numC'],factors:['numN']},
  equation:{quad:['eqA','eqB','eqC'],sys2:['sxA1','sxB1','sxC1','sxA2','sxB2','sxC2']},
  energy:{device:['energyP','energyH','energyD','energyR'],kwh:['energyK','energyR']},// Energy: a device's use, or kWh you already know (from the bill or a meter)
+ hours:{shift:['hrFrom','hrTo','hrBreak','hrPay'],sum:['hrMon','hrTue','hrWed','hrThu','hrFri','hrSat','hrSun','hrPay']},
+ compare:{weight:['cmpP1','cmpW1','cmpP2','cmpW2','cmpP3','cmpW3'],volume:['cmpP1','cmpV1','cmpP2','cmpV2','cmpP3','cmpV3'],pieces:['cmpP1','cmpN1','cmpP2','cmpN2','cmpP3','cmpN3']},// a product to a column
  transfer:{time:['xfSize','xfSpeed','xfLoss'],size:['xfSpeed','xfTime','xfLoss'],speed:['xfSize','xfTime','xfLoss']}};// Transfer: the one of the three that is missing is worked out
-const KIND_LABELS={pct:['pctOf','pctDiscount','pctChange','pctTip'],loan:['loanLoan','loanPayoff','loanSavings'],dates:['dateBetween','dateAdd'],net:['netKindSubnet','netKindHosts'],numbers:['numKindGcd','numKindFactors'],equation:['eqKindQuad','eqKindSys'],energy:['energyKindDevice','energyKindKwh'],transfer:['xfKindTime','xfKindSize','xfKindSpeed']};
+const KIND_LABELS={pct:['pctOf','pctDiscount','pctChange','pctTip'],loan:['loanLoan','loanPayoff','loanSavings'],dates:['dateBetween','dateAdd'],net:['netKindSubnet','netKindHosts'],numbers:['numKindGcd','numKindFactors'],equation:['eqKindQuad','eqKindSys'],energy:['energyKindDevice','energyKindKwh'],transfer:['xfKindTime','xfKindSize','xfKindSpeed'],hours:['hrKindShift','hrKindSum'],compare:['cmpKindWeight','cmpKindVolume','cmpKindPieces']};
 const ONE_ROW_KINDS=new Set(['tip','gcd','quad','sys2']);// three fields to a row (sys2: two rows of a₁ b₁ c₁ / a₂ b₂ c₂)
-const KIND_COLS={};// fields to a row sideways, when not all of them (sys2 has all six in one row)
-let toolKind={pct:'of',loan:'loan',dates:'between',net:'subnet',numbers:'gcd',equation:'quad',energy:'device',transfer:'time'};
+const KIND_COLS={sum:4,weight:3,volume:3,pieces:3};// fields to a row sideways, when not all of them (sys2 has all six in one row)
+let toolKind={pct:'of',loan:'loan',dates:'between',net:'subnet',numbers:'gcd',equation:'quad',energy:'device',transfer:'time',hours:'shift',compare:'weight'};
 let dateCount='all';// Dates: count all days, or working days only
 const kindFields=(m=mode)=>KIND_FIELDS[m]?.[toolKind[m]]||[];
 const TOOL_DEFAULTS={net:{netPrefix:'24'},vat:{vatRate:'24'},dates:{dateFrom:()=>isoDate(todayNumber()),dateStart:()=>isoDate(todayNumber())}};
 // Fields that aren't plain numbers: 'count' (People: digits only), 'int' (whole, may be negative: Dates' days; the
 // , key becomes ±), 'date' (the device's own date picker, <input type="date">, value YYYY-MM-DD; not typed on the keypad).
+// 'time' (Hours: 08:45; the , key types the colon, which mostly comes by itself, hours.js).
 // 'ip' and 'mask' (Subnet: digits and dots, 1.2.3.4; a mask field also takes a prefix like 24; the , key types a dot).
-const FIELD_TYPE={progDec:'base',progHex:'base',progBin:'base',progOct:'base',numA:'count',numB:'count',numC:'count',numN:'count',tipPeople:'count',dateDays:'int',dateFrom:'date',dateTo:'date',dateStart:'date',netIp:'ip',netPrefix:'mask',netHosts:'count'};
+const FIELD_TYPE={progDec:'base',progHex:'base',progBin:'base',progOct:'base',numA:'count',numB:'count',numC:'count',numN:'count',tipPeople:'count',dateDays:'int',dateFrom:'date',dateTo:'date',dateStart:'date',netIp:'ip',netPrefix:'mask',netHosts:'count',hrBreak:'count',hrFrom:'time',hrTo:'time',hrMon:'time',hrTue:'time',hrWed:'time',hrThu:'time',hrFri:'time',hrSat:'time',hrSun:'time',cmpN1:'count',cmpN2:'count',cmpN3:'count'};
+const timeField=id=>FIELD_TYPE[id]==='time';
 const dottedField=id=>FIELD_TYPE[id]==='ip'||FIELD_TYPE[id]==='mask';
 // A shorter label for when the long one doesn't fit on its line (sideways, the fields share one row): fitShortLabels.
 const FIELD_SHORT={saveStart:['Αρχικά','Start'],saveRate:['Τόκος %','Rate %'],loanRate:['Τόκος %','Rate %'],payRate:['Τόκος %','Rate %'],xfLoss:['Απώλ. %','Loss %'],progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
  energyH:['Ώρες/ημ.','Hours/day'],energyD:['Ημέρες','Days'],energyR:['€/kWh','€/kWh'],energyK:['kWh','kWh'],payMonthly:['Δόση/μήνα','Per month'],
- pctPrice:['Τιμή','Price'],tipRate:['Φιλοδ. %','Tip %'],saveMonthly:['Τον μήνα','Monthly'],loanAmount:['Δάνειο','Loan'],payAmount:['Δάνειο','Loan']};
+ pctPrice:['Τιμή','Price'],tipRate:['Φιλοδ. %','Tip %'],saveMonthly:['Τον μήνα','Monthly'],loanAmount:['Δάνειο','Loan'],payAmount:['Δάνειο','Loan'],hrBreak:['Διάλειμμα','Break'],hrPay:['€/ώρα','€/hour'],
+ cmpW1:['Ποσ. Α','Amt A'],cmpW2:['Ποσ. Β','Amt B'],cmpW3:['Ποσ. Γ','Amt C'],cmpV1:['Ποσ. Α','Amt A'],cmpV2:['Ποσ. Β','Amt B'],cmpV3:['Ποσ. Γ','Amt C']};
 // Each label shows its long text, or its short one if the long one is cut (only one-line labels can be cut: sideways).
 function fitShortLabels(){
  for(const s of document.querySelectorAll('#toolPanel .tool-field span,#toolPanel .seg-toggle button')){
@@ -120,14 +127,15 @@ function labelCut(s){const r=document.createRange();r.selectNodeContents(s);cons
 // Besides the 15 digits, these fields have a sensible top: a key that would go past it is refused, and for a moment
 // the field's label says how far it goes (refuseLimit). [max, unit]
 const FIELD_MAX={vatRate:[50,'%'],pctOff:[100,'%'],tipRate:[100,'%'],loanRate:[50,'%'],payRate:[50,'%'],saveRate:[50,'%'],
- loanYears:[100,''],saveYears:[100,''],energyH:[24,''],energyD:[36500,''],fuelC:[100,''],xfLoss:[99,'%']};
+ loanYears:[100,''],saveYears:[100,''],energyH:[24,''],energyD:[36500,''],fuelC:[100,''],xfLoss:[99,'%'],hrBreak:[1440,' min']};
 // Fields where a negative number makes no sense: − is refused there (VAT's amount and % change's values may be negative).
 const POSITIVE_FIELDS=new Set(['fuelD','fuelC','fuelP','energyP','energyH','energyD','energyR','energyK','vatRate','pctPrice','pctOff','tipBill','tipRate',
- 'loanAmount','loanRate','loanYears','payAmount','payRate','payMonthly','saveStart','saveMonthly','saveRate','saveYears','xfSize','xfSpeed','xfTime','xfLoss']);
+ 'loanAmount','loanRate','loanYears','payAmount','payRate','payMonthly','saveStart','saveMonthly','saveRate','saveYears','xfSize','xfSpeed','xfTime','xfLoss',
+ 'hrPay','cmpP1','cmpP2','cmpP3','cmpW1','cmpW2','cmpW3','cmpV1','cmpV2','cmpV3']);
 const noDecimalField=id=>!!FIELD_TYPE[id]&&!dottedField(id),noSignField=id=>(!!FIELD_TYPE[id]&&FIELD_TYPE[id]!=='int')||POSITIVE_FIELDS.has(id);
 // Number fields show thousands as they are typed, like the rest of the app: 10000 -> 10.000. In them a dot is always a
 // thousands dot and the comma the decimal; fieldValue is the text without the dots, for reading the number.
-const groupedField=id=>!dottedField(id)&&FIELD_TYPE[id]!=='date';
+const groupedField=id=>!dottedField(id)&&!timeField(id)&&FIELD_TYPE[id]!=='date';
 const fieldValue=id=>{const v=$('#'+id)?.value??'';return groupedField(id)?v.replace(/\./g,''):v};
 function groupDigits(s){const m=/^(-?)(\d*)(,\d*)?$/.exec(s);return m?m[1]+m[2].replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(m[3]??''):s}
 // Pasted: "1.234,5" and "1.234.567" have thousands dots; "12.5" (one dot, not three digits after it) is a decimal point.
@@ -173,13 +181,13 @@ function setToolKind(m,next){
 }
 // The switch and the fields of a tool with kinds. Changing kind replaces only the fields, so the switch keeps its slide animation.
 // In landscape a kind's fields share one row (--f fields), so the switch above them still fits beside the keypad.
-const kindGridClass=()=>'tool-grid kind-grid'+(ONE_ROW_KINDS.has(toolKind[mode])?' cols-3':'')+(mode==='transfer'?' xf-grid':'');
+const kindGridClass=()=>'tool-grid kind-grid'+(ONE_ROW_KINDS.has(toolKind[mode])?' cols-3':'')+(mode==='transfer'?' xf-grid':mode==='compare'?' cmp-grid':toolKind[mode]==='sum'?' cols-4':'');
 // Equations: the form being solved, above its fields
 const EQ_FORMS={quad:'ax² + bx + c = 0',sys2:'a₁x + b₁y = c₁  ·  a₂x + b₂y = c₂'};
 const eqFormHtml=()=>mode==='equation'?'<p class="eq-form" id="eqForm">'+EQ_FORMS[toolKind.equation]+'</p>':'';
 const kindCols=()=>KIND_COLS[toolKind[mode]]||kindFields().length;
-function kindPanelHtml(){return toggleHtml(mode,true)+eqFormHtml()+'<div class="'+kindGridClass()+'" style="--f:'+kindCols()+'">'+kindFieldsHtml()+'</div>'+(mode==='net'?'<div id="netDetails" class="net-details"></div>':'')}
-function kindFieldsHtml(){return kindFields().map(id=>XF_KIND[id]?xfFieldHtml(id):field(id,t(id))).join('')}// Transfer: a number with its unit (transfer.js)
+function kindPanelHtml(){return toggleHtml(mode,true)+eqFormHtml()+'<div class="'+kindGridClass()+'" style="--f:'+kindCols()+'">'+kindFieldsHtml()+'</div>'+(mode==='net'?'<div id="netDetails" class="net-details"></div>':mode==='compare'?'<div id="cmpDetails" class="cmp-details"></div>':'')}
+function kindFieldsHtml(){return kindFields().map(id=>XF_KIND[id]?xfFieldHtml(id):field(id,t(id))).join('')}// Transfer, Compare: a number with its unit (transfer.js)
 function renderKindFields(){
  const grid=$('#toolPanel .tool-grid');if(!grid||!KIND_FIELDS[mode])return;
  grid.innerHTML=kindFieldsHtml();grid.className=kindGridClass();grid.style.setProperty('--f',String(kindCols()));
@@ -476,9 +484,10 @@ function toolKeyInput(key){
  setActiveToolInput(input);
  let value=input.value;
  if(key==='clear')value='';
- else if(key==='backspace'){if(mode==='stats'&&value===''){statTakeBack();return true}value=value.slice(0,-1)}// Statistics: the last number comes back
+ else if(key==='backspace'){if(mode==='stats'&&value===''){statTakeBack();return true}value=timeField(input.id)&&value.endsWith(':')?value.slice(0,-2):value.slice(0,-1)}// (8: loses its 8 too) Statistics: the last number comes back
  else if(progBase(input.id)){const c=String(key).toUpperCase(),d=PROG_DIGITS.indexOf(c);if(d<0||d>=progBase(input.id)||c.length!==1){refuseKey(input);return false}value=value+c}// Programmer: progInput checks and groups it
  else if(dottedField(input.id)){const v=dottedKey(value,key);if(v===null){refuseKey(input);return false}value=v}// 192.168.1.10 (net.js)
+ else if(timeField(input.id)){const v=timeKey(value,key);if(v===null){refuseKey(input);return false}value=v}// 08:45 (hours.js)
  else if(FIELD_TYPE[input.id]==='int'&&(key==='.'||key===','))value=value.startsWith('-')?value.slice(1):'-'+value;// the ± key
  else if((noDecimalField(input.id)&&(key==='.'||key===','))||(noSignField(input.id)&&key==='-')){refuseKey(input);return false}
  else if(key==='.'||key===','){if(!value.includes(','))value+=(value===''||value==='-')?'0,':','}
@@ -498,6 +507,8 @@ function runActiveTool(){
  if(mode==='dates'){window._runDates?.();return}
  if(mode==='net'){window._runNet?.();return}
  if(mode==='transfer'){window._runTransfer?.();return}
+ if(mode==='hours'){hoursCalculate();return}
+ if(mode==='compare'){compareCalculate();return}
  if(mode==='numbers'){window._runNumbers?.();return}
  if(mode==='equation'){window._runEquation?.();return}
  if(mode==='stats'){window._runStats?.();return}
@@ -517,7 +528,7 @@ $('#toolPanel').addEventListener('click',e=>{const input=e.target.closest('.tool
 $('#toolPanel').addEventListener('paste',e=>{
  const i=e.target,text=e.clipboardData?.getData('text');
  if(!text||!i.matches?.('input[data-tool-input]')||i.id==='statX'||i.readOnly)return;// Statistics takes several numbers (stats.js)
- if((progBase(i.id)?/^[0-9A-F]+$/i:dottedField(i.id)?/^[0-9.]+$/:/^-?[0-9.,]+$/).test(text))return;
+ if((progBase(i.id)?/^[0-9A-F]+$/i:dottedField(i.id)?/^[0-9.]+$/:timeField(i.id)?/^\d{1,2}:\d{2}$/:/^-?[0-9.,]+$/).test(text))return;
  e.preventDefault();pasteIntoField(i,text);
 });
 $('#toolPanel').addEventListener('beforeinput',e=>{
@@ -531,6 +542,7 @@ $('#toolPanel').addEventListener('beforeinput',e=>{
  if(e.inputType?.startsWith('delete'))return;
  if(e.data&&progBase(e.target.id)){if(!progValid(progRaw(e.data,progBase(e.target.id)),progBase(e.target.id)))e.preventDefault();return}// Programmer: the digits of the field's base
  if(e.data&&dottedField(e.target.id)){if(!/^[0-9.\/]+$/.test(e.data))e.preventDefault();return}
+ if(e.data&&timeField(e.target.id)){if(!/^[0-9:]+$/.test(e.data))e.preventDefault();return}
  if(e.data&&!new RegExp('^[0-9'+(noDecimalField(e.target.id)?'':'.,')+(noSignField(e.target.id)?'':'-')+']+$').test(e.data))e.preventDefault();
 });
 $('#toolPanel').addEventListener('keydown',e=>{
@@ -547,6 +559,15 @@ $('#toolPanel').addEventListener('keydown',e=>{
  if(dottedField(e.target.id)&&/^\d$/.test(e.key)){
   // a digit typed at the end goes through dottedKey, so the dots come by themselves here too
   const i=e.target;if(i.selectionStart===i.value.length&&i.selectionEnd===i.value.length){e.preventDefault();setActiveToolInput(i);toolKeyInput(e.key);return}
+ }
+ if(timeField(e.target.id)&&/^[\d.,:]$/.test(e.key)){
+  // at the end a digit or a colon goes through timeKey, as on the keypad; elsewhere the text is checked as it changes
+  const i=e.target,end=i.value.length;
+  e.stopPropagation();
+  if(i.selectionStart===0&&i.selectionEnd===end&&end){i.value='';e.preventDefault();setActiveToolInput(i);toolKeyInput(e.key);return}
+  if(i.selectionStart===end&&i.selectionEnd===end){e.preventDefault();setActiveToolInput(i);toolKeyInput(e.key);return}
+  if(!/\d/.test(e.key)){e.preventDefault();if(!i.value.includes(':')){i.setRangeText(':',i.selectionStart,i.selectionEnd,'end');i.dispatchEvent(new Event('input',{bubbles:true}))}else refuseKey(i)}
+  return;
  }
  if(e.target.id==='statX'&&e.key==='Backspace'&&e.target.value===''){e.preventDefault();statTakeBack();return}// Statistics: the last number back to edit
  if(e.key==='/'&&e.target.id==='netIp'){e.preventDefault();const n=$('#netPrefix');if(n){n.focus();n.select();setActiveToolInput(n)}return}// 192.168.1.10/24
@@ -574,6 +595,10 @@ $('#toolPanel').addEventListener('input',e=>{
    const ok=/^(\d{1,3}(\.\d{0,3}){0,3})?$/.test(raw)&&raw.split('.').every(p=>p===''||(+p<=255&&!(p.length>1&&p[0]==='0')));
    if(!ok){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
    input.value=raw;toolState[mode].inputs[key]=raw;fitDisplayText(input,11,true);runActiveTool();return;
+ }
+ if(timeField(key)){
+   if(!timeTyped(raw)){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
+   toolState[mode].inputs[key]=raw;fitDisplayText(input,12,true);runActiveTool();return;
  }
   const prev=toolState[mode]?.inputs?.[key]??'';
  // the text without thousands dots (a paste may use dots either way); where the cursor is, counted without the dots

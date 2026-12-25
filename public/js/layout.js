@@ -130,7 +130,8 @@ function fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys){
  }
  if(over>0&&tool){card.classList.add('fit-tight');over=grow()}
  if(over>0&&$('#eqForm')){card.classList.add('fit-no-form');over=grow()}// Equations: the form line goes (the switch still names the kind)
- if(over>0&&$('#netDetails,#statDetails')){card.classList.add('fit-no-details');over=grow()}// Subnet, Statistics on a very short screen: the details stay under ?
+ if(over>0&&$('#netDetails,#statDetails,#cmpDetails')){card.classList.add('fit-no-details');over=grow()}// Subnet, Statistics on a very short screen: the details stay under ?
+ if(over>0&&$('#toolPanel :is(.cols-4,.cmp-grid)')){card.classList.add('fit-flat');over=grow()}// Hours' week and Compare: two rows of fields, lower
  if(mode==='units'){const h=$('#calculatorDisplay').getBoundingClientRect().height/window.__uiZoom;card.style.setProperty('--urow',Math.max(36,Math.min(70,Math.floor((h-61)/2)))+'px')}
  over=need()-avail;
  if(graph){// the same steps as upright (fitGraph): a lower graph, then the page scrolls
@@ -201,7 +202,7 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  // everything below is in CSS pixels (screen pixels / zoom)
  const avail=fitAvailHeight()/Z;
  const need=()=>Math.ceil((footer.getBoundingClientRect().bottom+window.scrollY)/Z+(parseFloat(getComputedStyle(shell).paddingBottom)||0));
- root.classList.remove('page-scroll','fit-small','fit-footer');shell.style.height='';card.classList.remove('compact-display','fit-no-details','fit-tight','fit-no-form','fit-row','fit-list');$('#keypad')?.style.removeProperty('max-height');$('#keypad')?.style.removeProperty('min-height');
+ root.classList.remove('page-scroll','fit-small','fit-footer');shell.style.height='';card.classList.remove('compact-display','fit-no-details','fit-tight','fit-no-form','fit-row','fit-flat','fit-list');$('#keypad')?.style.removeProperty('max-height');$('#keypad')?.style.removeProperty('min-height');
  const tool=TOOL_MODES.includes(mode),touchTool=tool&&isMobileDevice();
  card.classList.toggle('fit-no-split',!tool||!splitNames());if(tool)renderSplit();// the bar there to be measured, or gone
  const setToolLayout=compact=>{card.classList.toggle('mobile-tool',compact);document.body.classList.toggle('mobile-tool-on',compact)};
@@ -267,14 +268,15 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
   over=attempt(tight);
   if(over>0&&tool&&$('#toolPanel .kind-grid')){card.classList.add('fit-row');fitShortLabels();over=attempt(tight)}// the fields in one row, as sideways
   if(over>0&&tool&&$('#eqForm')){card.classList.add('fit-no-form');over=attempt(tight)}
-  if(over>0&&tool&&$('#netDetails,#statDetails,#keypad .date-rows')){card.classList.add('fit-no-details');over=attempt(tight)}// Dates: its note under the list
+  if(over>0&&tool&&$('#netDetails,#statDetails,#cmpDetails,#keypad .date-rows')){card.classList.add('fit-no-details');over=attempt(tight)}// Dates: its note under the list
+  if(over>0&&$('#toolPanel :is(.cols-4,.cmp-grid)')){card.classList.add('fit-flat');over=attempt(tight)}// two rows of fields (Hours' week, Compare), lower
   // Dates' list (in the keypad's space) scrolls in its own space, at least four rows of it showing
   const list=$('#keypad.date-details');
   if(over>0&&list&&$('#keypad .date-rows')){const h=Math.floor(list.getBoundingClientRect().height-over);if(h>=150){list.style.maxHeight=h+'px';card.classList.add('fit-list');over=need()-avail}}
   // Scientific on a computer whose window is short but wide: its keys beside the basic ones, as sideways
   if(over>0&&!touch&&!sideKeys&&mode==='calc'&&sciMode&&wide>=760){fitLayoutSizes(true);return}
   // even that doesn't fit (Scientific on the smallest phones): back to the normal sizes, and the page scrolls
-  if(over>0){card.classList.remove('fit-tight','fit-row','fit-no-form','fit-no-details','fit-list');$('#keypad')?.style.removeProperty('max-height');if(!deskCol)root.classList.remove('fit-small','fit-footer');if(tool)fitShortLabels();over=attempt(card.classList.contains('mobile-tool')?FIT.mobileTool:spec)}
+  if(over>0){card.classList.remove('fit-tight','fit-row','fit-no-form','fit-no-details','fit-flat','fit-list');$('#keypad')?.style.removeProperty('max-height');if(!deskCol)root.classList.remove('fit-small','fit-footer');if(tool)fitShortLabels();over=attempt(card.classList.contains('mobile-tool')?FIT.mobileTool:spec)}
  }
  if(tool)fitShortLabels();// the fields' final widths
  // a phone upright, a tablet or a computer: the display takes the height left over, so the keys sit at the bottom of the screen in every

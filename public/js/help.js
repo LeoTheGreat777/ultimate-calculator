@@ -85,6 +85,16 @@ const HELP={
   ['Συμπλήρωσε απόσταση, κατανάλωση και τιμή. Το κόστος βγαίνει αμέσως.','Fill in distance, consumption and price. The cost shows up right away.'],
   ['Την κατανάλωση σε L/100 km τη δείχνει ο υπολογιστής ταξιδιού του αυτοκινήτου. Για ταξίδι με επιστροφή, βάλε διπλή απόσταση.','The car’s trip computer shows consumption in L/100 km. For a round trip, enter double the distance.'],
   ['Το κουμπί με τις στήλες δείχνει το κόστος με λίγο διαφορετική τιμή ή κατανάλωση, και με επιστροφή. Πάτα το αποτέλεσμα για να το αντιγράψεις.','The bars button shows the cost at a slightly different price or consumption, and for a return trip. Tap the result to copy it.']]},
+ hours:{tips:[
+  ['«Από – έως»: βάλε πότε αρχίζεις και πότε τελειώνεις. Αν τελειώνεις μετά τα μεσάνυχτα, μετρά ως την επόμενη μέρα.','“From – to”: enter when you start and when you finish. Finishing after midnight counts to the next day.'],
+  ['Γράψε μόνο τα ψηφία: το 845 γίνεται 8:45 και το 1720 γίνεται 17:20. Το πλήκτρο : χρειάζεται μόνο για ώρες όπως 1:30 ή 0:45.','Type just the digits: 845 becomes 8:45 and 1720 becomes 17:20. You only need the : key for times like 1:30 or 0:45.'],
+  ['Το διάλειμμα είναι σε λεπτά και βγαίνει από το σύνολο. Με «€ την ώρα» βλέπεις και την αμοιβή. Και τα δύο είναι προαιρετικά.','The break is in minutes and comes off the total. With “€ per hour” you see the pay too. Both are optional.'],
+  ['«Πρόσθεση ωρών»: γράψε πόσες ώρες δούλεψες κάθε μέρα και βγαίνει το σύνολο της εβδομάδας, π.χ. 8:00 + 7:30 = 15 h 30 min.','“Add hours”: enter how long you worked each day and get the week’s total, e.g. 8:00 + 7:30 = 15 h 30 min.']]},
+ compare:{tips:[
+  ['Ποιο συμφέρει; Κάθε στήλη είναι ένα προϊόν: βάλε την τιμή και την ποσότητά του. Το φθηνότερο ανά κιλό, λίτρο ή τεμάχιο φωτίζεται.','Which is the better buy? Each column is a product: enter its price and amount. The cheapest per kilo, litre or piece lights up.'],
+  ['Το τρίτο προϊόν είναι προαιρετικό. Με ένα μόνο βλέπεις την τιμή του ανά κιλό, λίτρο ή τεμάχιο.','The third product is optional. With just one you see its price per kilo, litre or piece.'],
+  ['Πάτα τη μονάδα δίπλα στην ποσότητα για να την αλλάξεις: g ή kg, mL, cL ή L. Κάθε προϊόν μπορεί να έχει τη δική του.','Tap the unit beside an amount to change it: g or kg, mL, cL or L. Each product can have its own.'],
+  ['Για προσφορές όπως 2+1, βάλε όσα πληρώνεις στην τιμή και όσα παίρνεις στην ποσότητα.','For offers like 2 for 1, enter what you pay as the price and all you get as the amount.']]},
  numbers:{tips:[
   ['«ΜΚΔ · ΕΚΠ»: ο Μέγιστος Κοινός Διαιρέτης και το Ελάχιστο Κοινό Πολλαπλάσιο δύο ή τριών αριθμών, με τον τρόπο του σχολείου: από τους πρώτους παράγοντες.','“GCD · LCM”: the greatest common divisor and least common multiple of two or three numbers, the school way: from their prime factors.'],
   ['«Παράγοντες»: ένας αριθμός ως γινόμενο πρώτων (360 = 2³ × 3² × 5), αν είναι πρώτος, πόσους διαιρέτες έχει και ποιους (στο ?).','“Factors”: a number as a product of primes (360 = 2³ × 3² × 5), whether it is prime, and how many divisors it has and which (under ?).'],

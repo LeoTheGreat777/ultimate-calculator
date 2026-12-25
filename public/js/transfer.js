@@ -4,25 +4,27 @@
 // every History entry). The maths is exact (rat) in bits, bits per second and seconds; only what is shown is rounded.
 // Speeds come in bits (Mbps) or bytes (MB/s), sizes in thousands (GB) or in 1024s (GiB). Overhead % is the share of
 // the speed that carries no data (empty = none).
-const XF_KIND={xfSize:'size',xfSpeed:'speed',xfTime:'time'};
-// what one of each unit is: bits, bits per second, seconds
+// (Compare's amounts are such fields too: weight and volume, compare.js)
+const XF_KIND={xfSize:'size',xfSpeed:'speed',xfTime:'time',cmpW1:'weight',cmpW2:'weight',cmpW3:'weight',cmpV1:'volume',cmpV2:'volume',cmpV3:'volume'};
+// what one of each unit is: bits, bits per second, seconds, grams, millilitres
 const XF_UNITS={size:{kB:8000n,MB:8000000n,GB:8000000000n,TB:8000000000000n,KiB:8192n,MiB:8388608n,GiB:8589934592n,TiB:8796093022208n},
  speed:{kbps:1000n,Mbps:1000000n,Gbps:1000000000n,'kB/s':8000n,'MB/s':8000000n,'GB/s':8000000000n,'KiB/s':8192n,'MiB/s':8388608n,'GiB/s':8589934592n},
- time:{s:1n,min:60n,h:3600n,day:86400n}};
+ time:{s:1n,min:60n,h:3600n,day:86400n},
+ weight:{g:1n,kg:1000n},volume:{mL:1n,cL:10n,L:1000n}};
 // the menus: groups with a title (a key of T) and their units
 const XF_GROUPS={size:[['xfGrpDec',['kB','MB','GB','TB']],['xfGrpBin',['KiB','MiB','GiB','TiB']]],
  speed:[['xfGrpBits',['kbps','Mbps','Gbps']],['xfGrpBytes',['kB/s','MB/s','GB/s']],['xfGrpBinSpeed',['KiB/s','MiB/s','GiB/s']]],
- time:[['',['s','min','h','day']]]};
-let xfUnit={xfSize:'GB',xfSpeed:'Mbps',xfTime:'h'};
+ time:[['',['s','min','h','day']]],weight:[['',['g','kg']]],volume:[['',['mL','cL','L']]]};
+let xfUnit={xfSize:'GB',xfSpeed:'Mbps',xfTime:'h',cmpW1:'g',cmpW2:'g',cmpW3:'g',cmpV1:'mL',cmpV2:'mL',cmpV3:'mL'};
 const xfValid=(id,u)=>typeof u==='string'&&!!XF_KIND[id]&&Object.prototype.hasOwnProperty.call(XF_UNITS[XF_KIND[id]],u);
 // The units of the kind on screen (History keeps them with the entry); xfSetUnits brings saved ones back
-const xfChoices=()=>Object.fromEntries(kindFields('transfer').filter(id=>XF_KIND[id]).map(id=>[id,xfUnit[id]]));
+const xfChoices=()=>Object.fromEntries(kindFields().filter(id=>XF_KIND[id]).map(id=>[id,xfUnit[id]]));
 function xfSetUnits(saved){if(saved&&typeof saved==='object')Object.keys(XF_KIND).forEach(id=>{if(xfValid(id,saved[id]))xfUnit[id]=saved[id]})}
 // A unit as written after a number: h, MB/s; days are a word (1 day, 2 days)
 const xfUnitText=(u,v)=>u==='day'?(lang==='el'?['ημέρα','ημέρες']:['day','days'])[v&&v.n===1n&&v.d===1n?0:1]:u;
 const xfQty=(id,v)=>fmt(v)+' '+xfUnitText(xfUnit[id],v);
 // The grey example in an empty field follows its unit (1 Gbps, 100 Mbps)
-const xfExample=id=>id==='xfSpeed'?(/^G/.test(xfUnit.xfSpeed)?'1':'100'):id==='xfTime'?(xfUnit.xfTime==='s'||xfUnit.xfTime==='min'?'30':'1'):/^T/.test(xfUnit.xfSize)?'2':'200';
+const xfExample=id=>id.startsWith('cmp')?cmpExample(id):id==='xfSpeed'?(/^G/.test(xfUnit.xfSpeed)?'1':'100'):id==='xfTime'?(xfUnit.xfTime==='s'||xfUnit.xfTime==='min'?'30':'1'):/^T/.test(xfUnit.xfSize)?'2':'200';
 // A field with its unit: the usual input (field, tools.js) and the unit, in one box. The unit shown is plain text with
 // a drawn arrow, as wide as it needs; the device's own menu (a <select> with clear text) lies over it and opens on a tap
 // (a select by itself is as wide as its longest choice, too wide for three fields in a row).
@@ -46,7 +48,8 @@ function xfPickUnit(id,u){
 function xfPastedUnit(id,text){
  const kind=XF_KIND[id],m=/\d\s*([a-zA-Z]+(?:\/s)?)\s*$/.exec(String(text??''));if(!kind||!m)return;
  let u;
- if(kind==='time')u={s:'s',sec:'s',secs:'s',second:'s',seconds:'s',m:'min',min:'min',mins:'min',minute:'min',minutes:'min',h:'h',hr:'h',hrs:'h',hour:'h',hours:'h',d:'day',day:'day',days:'day'}[m[1].toLowerCase()];
+ if(kind==='weight'||kind==='volume')u=Object.keys(XF_UNITS[kind]).find(x=>x.toLowerCase()===m[1].toLowerCase());
+ else if(kind==='time')u={s:'s',sec:'s',secs:'s',second:'s',seconds:'s',m:'min',min:'min',mins:'min',minute:'min',minutes:'min',h:'h',hr:'h',hrs:'h',hour:'h',hours:'h',d:'day',day:'day',days:'day'}[m[1].toLowerCase()];
  else{
   const p=/^([kmgt])(i?)(b)(ps|\/s|it\/s)?$/i.exec(m[1]);if(!p||!!p[4]!==(kind==='speed'))return;
   const big=p[1].toUpperCase(),bytes=(big==='K'&&!p[2]?'k':big)+(p[2]?'i':'')+'B';
@@ -55,10 +58,11 @@ function xfPastedUnit(id,text){
  if(u&&u!==xfUnit[id])xfPickUnit(id,u);
 }
 $('#toolPanel').addEventListener('change',e=>{
- const s=e.target.closest?.('select[data-xf]');if(!s||mode!=='transfer'||!xfPickUnit(s.dataset.xf,s.value))return;
+ const s=e.target.closest?.('select[data-xf]');if(!s||!xfPickUnit(s.dataset.xf,s.value))return;
+ if(mode==='compare')cmpSameUnit(s.dataset.xf);
  setActiveToolInput($('#'+s.dataset.xf));
  setTimeout(()=>s.blur(),0);// the keyboard goes back to typing numbers, as in Units (after the menu has closed)
- transferCalculate();
+ runActiveTool();
 });
 
 // Data units go up in steps of 1000 (bits: kbit, Mbit…; bytes: kB, MB…) or of 1024 (KiB, MiB…): a family and a level.

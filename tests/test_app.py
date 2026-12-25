@@ -1054,6 +1054,20 @@ async def tool_answers(browser, url):
             (('energy', 'device'), dict(energyP='650', energyH='14', energyD='57', energyR='0,15'), ['77,81 €', '', '']),
             (('pct', 'change'), dict(pctFrom='-80', pctTo='100'), ['+225%', '', '180 ÷ 80 × 100']),
             (('pct', 'change'), dict(pctFrom='3', pctTo='3,00001'), ['+0,000333%', '', '']),
+            (('hours', 'shift'), dict(hrFrom='08:45', hrTo='17:20', hrBreak='30', hrPay='8,50'), ['8 h 5 min', '8,08 hours · Pay: 68,71 €', '8,0833333333 × 8,5 € = 68,71 €']),
+            (('hours', 'shift'), dict(hrFrom='22:00', hrTo='6', hrBreak=''), ['8 h', '8 hours', '(24:00 − 22:00) + 06:00 = 2 h + 6 h = 8 h']),
+            (('hours', 'shift'), dict(hrFrom='8', hrTo='8', hrPay=''), ['24 h', '24 hours', '']),
+            (('hours', 'shift'), dict(hrFrom='23:15', hrTo='0:00'), ['45 min', '0,75 hours', '']),
+            (('hours', 'shift'), dict(hrFrom='9:00', hrTo='9:30', hrBreak='30'), ['—', 'The break takes up', '']),
+            (('hours', 'shift'), dict(hrFrom='9:00', hrTo='9:3', hrBreak=''), ['', '', '']),
+            (('hours', 'sum'), dict(hrMon='8:45', hrTue='7:30', hrSun='0:50', hrPay='10'), ['17 h 5 min', '17,08 hours · Pay: 170,83 €', '125 min = 2 h 5 min']),
+            (('hours', 'sum'), dict(hrMon='', hrTue='', hrWed='', hrSun='', hrPay='10'), ['', '', '']),
+            (('compare', 'weight'), dict(cmpP1='2,49', cmpW1='500', cmpP2='3,89', cmpW2='850'), ['4,58 €/kg', 'B is 8,1% cheaper than A', '2,49 € ÷ 500 g × 1.000 = 4,98 €/kg']),
+            (('compare', 'weight'), dict(cmpP1='2,49', cmpW1='500', cmpP2='4,98', cmpW2='1000', cmpP3='5', cmpW3='1000'), ['4,98 €/kg', 'Same price: A and B', '']),
+            (('compare', 'weight'), dict(cmpP1='2,49', cmpW1='500', cmpP2='', cmpP3='4', cmpW3='1000'), ['4,00 €/kg', 'C is 19,7% cheaper than A', '']),
+            (('compare', 'volume'), dict(cmpP1='1,20', cmpV1='1500', cmpP2='', cmpV2=''), ['0,80 €/L', 'Product A', '']),
+            (('compare', 'pieces'), dict(cmpP1='3,99', cmpN1='400', cmpP2='4', cmpN2='402'), ['0,00995 €/pc', 'B is 0,2% cheaper than A', '']),
+            (('compare', 'pieces'), dict(cmpP1='5', cmpN1='0', cmpP2='', cmpN2=''), ['', '', '']),
             (('equation', 'quad'), dict(eqA='1', eqB='100000000', eqC='1'), ['x₁ = -1 × 10⁻⁸', '', '']),
             (('equation', 'quad'), dict(eqA='3', eqB='-2', eqC='-2'), ['x₁ = 1,21525', '', 'x = (1 ± √7) ÷ 3']),
             (('equation', 'quad'), dict(eqA='1', eqB='2', eqC='-1'), ['x₁ = 0,414214', '', 'x = -1 ± √2']),
@@ -1193,12 +1207,13 @@ async def phone(browser, url, lang, theme, size):
         await p.tap(f'.key[data-value="{key}"]')
     await p.tap('.key[data-action="equals"]')
     check(L + 'keypad works', await p.evaluate(R) == '8')
-    for m in ['calc', 'sci', 'units', 'currency', 'graph', 'vat', 'pct', 'tip', 'loan', 'savings', 'dates', 'fuel', 'energy', 'kwh', 'net', 'transfer', 'prog', 'numbers', 'factors', 'equation', 'sys2', 'stats']:
+    for m in ['calc', 'sci', 'units', 'currency', 'graph', 'vat', 'pct', 'tip', 'loan', 'savings', 'dates', 'fuel', 'energy', 'kwh', 'net', 'transfer', 'prog', 'numbers', 'factors', 'equation', 'sys2', 'stats', 'hours', 'week', 'compare']:
         # 'sci' is the Calculator with the scientific keys on
         # 'tip' is Percent's tip, the kind with the most fields
         await p.evaluate("switchMode('calc');if(!sciMode)toggleSci()" if m == 'sci' else "switchMode('pct');setToolKind('pct','tip')" if m == 'tip'
                          else "switchMode('loan');setToolKind('loan','savings')" if m == 'savings'
                          else "switchMode('numbers');setToolKind('numbers','factors')" if m == 'factors'
+                         else "switchMode('hours');setToolKind('hours','sum')" if m == 'week'
                          else "switchMode('energy');setToolKind('energy','kwh')" if m == 'kwh'
                          else "switchMode('equation');setToolKind('equation','sys2')" if m == 'sys2'
                          else "switchMode('prog');progHex.value='DEADBEEFCAFE';progHex.dispatchEvent(new Event('input',{bubbles:true}))" if m == 'prog'
@@ -1786,6 +1801,8 @@ async def upright_small_phones(browser, url):
             'energy': [['energyP', '2000'], ['energyH', '3'], ['energyD', '30'], ['energyR', '0,15'], ['energyK', '1234567,89']], 'loan': [['loanAmount', '250000'], ['loanRate', '4'], ['loanYears', '30']],
             'net': [['netIp', '192.168.100.100'], ['netPrefix', '26']], 'dates': [['dateTo', '2027-03-15']],
             'transfer': [['xfSize', '1250'], ['xfSpeed', '1000'], ['xfTime', '90'], ['xfLoss', '10']],
+            'hours': [['hrFrom', '22:45'], ['hrTo', '07:20'], ['hrBreak', '30'], ['hrPay', '12,75'], ['hrMon', '10:45'], ['hrWed', '12:30'], ['hrSun', '8:00']],
+            'compare': [['cmpP1', '12,49'], ['cmpW1', '1500'], ['cmpV1', '1500'], ['cmpN1', '1000'], ['cmpP2', '113,89'], ['cmpW2', '12500'], ['cmpV2', '12500'], ['cmpN2', '12'], ['cmpP3', '10'], ['cmpW3', '850'], ['cmpV3', '750'], ['cmpN3', '24']],
             'numbers': [['numA', '123456789012'], ['numB', '987654321'], ['numC', '360'], ['numN', '600851475143']],
             'prog': [['progHex', 'DEADBEEFCAFE']],
             'equation': [['eqA', '1'], ['eqB', '2'], ['eqC', '5'], ['sxA1', '2'], ['sxB1', '1'], ['sxC1', '5'], ['sxA2', '1'], ['sxB2', '-1'], ['sxC2', '1']]}
@@ -1803,7 +1820,7 @@ async def upright_small_phones(browser, url):
             bad = []
             tabs = [('calc', None), ('units', None), ('currency', None), ('vat', None), ('pct', 'of'), ('pct', 'discount'), ('pct', 'tip'), ('loan', 'loan'),
                     ('loan', 'payoff'), ('loan', 'savings'), ('dates', 'between'), ('dates', 'add'), ('fuel', None), ('energy', 'device'), ('energy', 'kwh'), ('net', 'subnet'),
-                    ('net', 'hosts'), ('transfer', 'time'), ('transfer', 'size'), ('transfer', 'speed'), ('numbers', 'gcd'), ('numbers', 'factors'), ('equation', 'quad'), ('equation', 'sys2'), ('stats', None), ('prog', None)]
+                    ('net', 'hosts'), ('transfer', 'time'), ('transfer', 'size'), ('transfer', 'speed'), ('hours', 'shift'), ('hours', 'sum'), ('compare', 'weight'), ('compare', 'volume'), ('compare', 'pieces'), ('numbers', 'gcd'), ('numbers', 'factors'), ('equation', 'quad'), ('equation', 'sys2'), ('stats', None), ('prog', None)]
             if w >= 360:
                 tabs.append(('sci', None))
             for m, kind in tabs:
@@ -1924,6 +1941,8 @@ async def sideways_every_tab(browser, url):
             'energy': [['energyP', '2000'], ['energyH', '3'], ['energyD', '30'], ['energyR', '0,15'], ['energyK', '1234567,89']], 'loan': [['loanAmount', '250000'], ['loanRate', '4'], ['loanYears', '30']],
             'net': [['netIp', '192.168.100.100'], ['netPrefix', '26']], 'dates': [['dateTo', '2027-03-15']],
             'transfer': [['xfSize', '1250'], ['xfSpeed', '1000'], ['xfTime', '90'], ['xfLoss', '10']],
+            'hours': [['hrFrom', '22:45'], ['hrTo', '07:20'], ['hrBreak', '30'], ['hrPay', '12,75'], ['hrMon', '10:45'], ['hrWed', '12:30'], ['hrSun', '8:00']],
+            'compare': [['cmpP1', '12,49'], ['cmpW1', '1500'], ['cmpV1', '1500'], ['cmpN1', '1000'], ['cmpP2', '113,89'], ['cmpW2', '12500'], ['cmpV2', '12500'], ['cmpN2', '12'], ['cmpP3', '10'], ['cmpW3', '850'], ['cmpV3', '750'], ['cmpN3', '24']],
             'numbers': [['numA', '123456789012'], ['numB', '987654321'], ['numC', '360'], ['numN', '600851475143']],
             'prog': [['progHex', 'DEADBEEFCAFE']],
             'equation': [['eqA', '1'], ['eqB', '2'], ['eqC', '5'], ['sxA1', '2'], ['sxB1', '1'], ['sxC1', '5'], ['sxA2', '1'], ['sxB2', '-1'], ['sxC2', '1']]}
@@ -1940,7 +1959,7 @@ async def sideways_every_tab(browser, url):
             bad, keys = [], {}
             for m, kind in [('calc', None), ('units', None), ('currency', None), ('vat', None), ('pct', 'of'), ('pct', 'discount'), ('pct', 'tip'), ('loan', 'loan'),
                             ('loan', 'payoff'), ('loan', 'savings'), ('dates', 'between'), ('dates', 'add'), ('fuel', None), ('energy', 'device'), ('energy', 'kwh'), ('net', 'subnet'),
-                            ('transfer', 'time'), ('transfer', 'size'), ('transfer', 'speed'), ('numbers', 'gcd'), ('numbers', 'factors'), ('equation', 'quad'), ('equation', 'sys2'), ('stats', None), ('prog', None)]:
+                            ('transfer', 'time'), ('transfer', 'size'), ('transfer', 'speed'), ('hours', 'shift'), ('hours', 'sum'), ('compare', 'weight'), ('compare', 'volume'), ('compare', 'pieces'), ('numbers', 'gcd'), ('numbers', 'factors'), ('equation', 'quad'), ('equation', 'sys2'), ('stats', None), ('prog', None)]:
                 await p.evaluate(f"switchMode('{m}')")
                 if kind:
                     await p.evaluate(f"setToolKind('{m}','{kind}')")
@@ -1977,14 +1996,14 @@ async def all_modes(browser, url):
     await p.click('#modesButton')
     await p.wait_for_timeout(300)
     got = await p.evaluate("[modesOpen(),[...document.querySelectorAll('#modesList .mode-pick')].map(b=>b.dataset.mode),document.activeElement.id]")
-    check(L + 'the launcher has every mode, the search has the focus', got[0] and sorted(got[1]) == sorted(['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats']) and got[2] == 'modesSearch', got)
+    check(L + 'the launcher has every mode, the search has the focus', got[0] and sorted(got[1]) == sorted(['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats', 'hours', 'compare']) and got[2] == 'modesSearch', got)
     check(L + 'every mode there is has a place in it', await p.evaluate("MODE_LABELS.slice().sort().join()===MODE_ORDER.slice().sort().join()&&MODE_LABELS.every(m=>MODE_WORDS[m])"))
     st = await p.evaluate("""(()=>{const r=s=>document.querySelector(s).getBoundingClientRect(),c=r('.modes-card'),b=r('#modesButton'),t=[...document.querySelectorAll('#modesList .mode-pick')].map(e=>e.getBoundingClientRect());
       return [Math.abs(c.right-b.right)<2,c.top>b.bottom&&c.top<b.bottom+14,new Set(t.map(x=>Math.round(x.top))).size,new Set(t.map(x=>Math.round(x.left))).size,
         getComputedStyle(document.querySelector('#closeModes')).display,getComputedStyle(modesModal).backgroundColor,
         [...document.querySelectorAll('#modesList .mode-pick-icon')].every(i=>{const x=i.getBoundingClientRect();return Math.abs(x.width-x.height)<1&&getComputedStyle(i).borderRadius==='50%'})]})()""")
-    check(L + 'a computer: a popover under the ⊞ button, four rows of four round icons, no handle, nothing dimmed', st == [True, True, 4, 4, 'none', 'rgba(0, 0, 0, 0)', True], st)
-    for q, want in [('tip', ['pct']), ('loan', ['loan']), ('ip', ['net']), ('καυσ', ['fuel']), ('ΦΠΑ', ['vat']), ('download', ['transfer']), ('λήψη', ['transfer']), ('zzz', [])]:
+    check(L + 'a computer: a popover under the ⊞ button, rows of four round icons, no handle, nothing dimmed', st == [True, True, 5, 4, 'none', 'rgba(0, 0, 0, 0)', True], st)
+    for q, want in [('tip', ['pct']), ('loan', ['loan']), ('ip', ['net']), ('καυσ', ['fuel']), ('ΦΠΑ', ['vat']), ('download', ['transfer']), ('λήψη', ['transfer']), ('φθην', ['compare']), ('υπερωρ', ['hours']), ('overtime', ['hours']), ('zzz', [])]:
         await p.fill('#modesSearch', q)
         got = await p.evaluate("[...document.querySelectorAll('#modesList .mode-pick')].map(b=>b.dataset.mode)")
         check(L + f'search "{q}"', got == want, got)
@@ -2030,7 +2049,7 @@ async def all_modes(browser, url):
     check(L + 'the All | Default | None switch shows Default at first', await p.evaluate(lit) == ['default'], await p.evaluate(lit))
     await p.click('#modesPins [data-pins=all]')
     got = await p.evaluate(f"[{strip}.length,{lit},modesOpen(),document.querySelectorAll('#modesList .mode-tile.pinned').length]")
-    check(L + 'All pins every mode at once, the launcher stays open', got == [16, ['all'], True, 16], got)
+    check(L + 'All pins every mode at once, the launcher stays open', got == [18, ['all'], True, 18], got)
     await p.click('#modesPins [data-pins=nopins]')
     got = await p.evaluate(f"[{strip},{lit},JSON.parse(localStorage.getItem('uc-pins'))]")
     check(L + 'None unpins them all (the mode on screen still shows)', got == [['calc'], ['nopins'], []], got)
@@ -2316,7 +2335,7 @@ async def tab_bar(browser, url):
     await p.wait_for_timeout(600)
     st = await p.evaluate("""(()=>{const t=document.querySelector('#modeTabs .mode-tabs-track'),a=t.querySelector('.mode-tab.active'),r=a.getBoundingClientRect(),q=t.getBoundingClientRect(),cs=getComputedStyle(t.querySelector('.tabs-pill'));
       return [t.querySelectorAll('.mode-tab').length,t.scrollWidth>t.clientWidth,r.left>=q.left-1&&r.right<=q.right+1,Math.abs(new DOMMatrixReadOnly(cs.transform).m41-a.offsetLeft)<=1&&Math.abs(parseFloat(cs.width)-a.offsetWidth)<=1]})()""")
-    check(L + 'every mode pinned: the bar scrolls, the tab on screen is in view and the pill is on it', st == [16, True, True, True], st)
+    check(L + 'every mode pinned: the bar scrolls, the tab on screen is in view and the pill is on it', st == [18, True, True, True], st)
     await p.context.close()
 
 
@@ -3874,7 +3893,7 @@ async def foldables(browser, url):
     """Foldables: an inner screen held sideways (iPhone Duo, Galaxy Fold: wide, not phone-short) gets the sideways layout
     with big keys and nothing scrolls; half open like a book (two screen segments), the fold falls between the display
     and the keypad."""
-    tabs = ['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats']
+    tabs = ['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats', 'hours', 'compare']
     for size in [(924, 693), (832, 620)]:
         L = f'[foldables {size[0]}x{size[1]}] '
         p = await new_page(browser, url, 'el', 'dark', phone=True, size=size)
@@ -3921,7 +3940,7 @@ async def big_screen_dialogs(browser, url):
         L = f'[big screen dialogs {lang}] '
         p = await new_page(browser, url, lang, 'dark', size=(1920, 1080))
         bad = []
-        for m in ['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats']:
+        for m in ['calc', 'units', 'currency', 'graph', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'prog', 'numbers', 'equation', 'stats', 'hours', 'compare']:
             await p.evaluate(f"closeHow();switchMode('{m}');showHelp()")
             if await p.evaluate(scrolls):
                 bad.append(m)
@@ -3939,13 +3958,13 @@ async def big_screen_dialogs(browser, url):
         await p.evaluate("(()=>{for(const [f,v] of [['netIp','192.168.10.77'],['netPrefix','26']]){const e=document.getElementById(f);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))}})();showHow()")
         check(L + "Subnet's ? fits without scrolling at 1280×860", not await p.evaluate(scrolls))
         rows = await p.evaluate("""(()=>{const out={};
-          for(const [m,k] of [['vat',''],['fuel',''],['loan','loan'],['pct','of'],['pct','discount'],['net','hosts'],['numbers','gcd'],['dates','add'],['transfer','time'],['prog',''],['stats','']]){
+          for(const [m,k] of [['vat',''],['fuel',''],['loan','loan'],['pct','of'],['pct','discount'],['net','hosts'],['numbers','gcd'],['dates','add'],['transfer','time'],['prog',''],['stats',''],['hours','shift'],['compare','pieces']]){
             closeHow();switchMode(m);if(k)setToolKind(m,k);showHelp();
             const caps=[...document.querySelectorAll('#howContent .help-keys .help-caps')].map(e=>e.textContent);
             out[m+(k?':'+k:'')]=(caps.includes('−')?'−':'')+(caps.includes(',.')?',':'')}
           closeHow();return out})()""")
         check(L + 'Tips list − and the decimal point only where a field on screen takes them',
-              rows == {'vat': '−,', 'fuel': ',', 'loan:loan': ',', 'pct:of': '−,', 'pct:discount': ',', 'net:hosts': '', 'numbers:gcd': '', 'dates:add': '−', 'transfer:time': ',', 'prog': '', 'stats': '−,'}, rows)
+              rows == {'vat': '−,', 'fuel': ',', 'loan:loan': ',', 'pct:of': '−,', 'pct:discount': ',', 'net:hosts': '', 'numbers:gcd': '', 'dates:add': '−', 'transfer:time': ',', 'prog': '', 'stats': '−,', 'hours:shift': ',', 'compare:pieces': ','}, rows)
         await p.context.close()
     p = await new_page(browser, url, 'en', 'dark', phone=True)
     await p.evaluate("showHelp()")
@@ -4045,6 +4064,11 @@ PHONE_TABS = [
     ('transfer:size', _tool('transfer', 'size') + _fill(('xfSpeed', '1000'), ('xfTime', '90'), ('xfLoss', '10'))),
     ('transfer:speed', _tool('transfer', 'speed') + _fill(('xfSize', '1250'), ('xfTime', '90'), ('xfLoss', '10'))),
     ('prog', _tool('prog') + _fill(('progHex', 'DEADBEEFCAFE'))),
+    ('hours:shift', _tool('hours', 'shift') + _fill(('hrFrom', '22:45'), ('hrTo', '07:20'), ('hrBreak', '30'), ('hrPay', '12,75'))),
+    ('hours:sum', _tool('hours', 'sum') + _fill(('hrMon', '10:45'), ('hrTue', '12:30'), ('hrWed', '8:00'), ('hrThu', '10:15'), ('hrFri', '11:59'), ('hrSat', '7'), ('hrSun', '6:30'), ('hrPay', '12,75'))),
+    ('compare:weight', _tool('compare', 'weight') + _fill(('cmpP1', '12,49'), ('cmpW1', '1500'), ('cmpP2', '13,89'), ('cmpW2', '850'), ('cmpP3', '10'), ('cmpW3', '1250'))),
+    ('compare:volume', _tool('compare', 'volume') + _fill(('cmpP1', '12,49'), ('cmpV1', '1500'), ('cmpP2', '13,89'), ('cmpV2', '2250'), ('cmpP3', '10'), ('cmpV3', '750'))),
+    ('compare:pieces', _tool('compare', 'pieces') + _fill(('cmpP1', '0,10'), ('cmpN1', '500'), ('cmpP2', '3,89'), ('cmpN2', '12'))),
     ('numbers:gcd', _tool('numbers', 'gcd') + _fill(('numA', '123456789012'), ('numB', '987654321'), ('numC', '360'))),
     ('numbers:factors', _tool('numbers', 'factors') + _fill(('numN', '600851475143'))),
     ('equation:quad', _tool('equation', 'quad') + _fill(('eqA', '1'), ('eqB', '2'), ('eqC', '5'))),
@@ -4184,7 +4208,7 @@ async def keys_fill_the_bottom(browser, url):
     state = """(()=>{const f=$('.app-footer').getBoundingClientRect(),keys=[...$$('#keypad button')].map(b=>b.getBoundingClientRect());
       return {gap:Math.round(innerHeight-f.bottom),keyH:keys.length?Math.round(keys[0].height):0,
         tall:keys.some(r=>r.height<=keys[0].height+1&&r.height>r.width+1),scroll:document.documentElement.classList.contains('page-scroll')}})()"""
-    modes = ['calc', 'units', 'currency', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'numbers', 'equation', 'stats', 'prog']
+    modes = ['calc', 'units', 'currency', 'vat', 'pct', 'loan', 'dates', 'fuel', 'energy', 'net', 'transfer', 'numbers', 'equation', 'stats', 'prog', 'hours', 'compare']
     side = """(()=>{const r=s=>$(s).getBoundingClientRect(),c=r('#calculatorCard'),a=r('#sideHistory'),b=r('#sideWork'),cs=getComputedStyle,
       t=r('.topbar');return {on:document.documentElement.classList.contains('side-panels'),frameless:document.documentElement.classList.contains('frameless'),
         h:[Math.round(a.height-c.height),Math.round(b.height-c.height)],box:[cs($('#sideHistory')).backgroundColor,cs($('#calculatorCard')).borderTopColor],
@@ -4339,6 +4363,61 @@ async def keys_and_clipboard(browser, url):
     await ctx.close()
 
 
+async def hours_and_compare(browser, url):
+    """Hours: typing and pasting times, the next day; Compare: units, the cheapest marked, History."""
+    L = '[hours] '
+    p = await new_page(browser, url, 'en')
+    await p.evaluate("switchMode('hours');setToolKind('hours','shift')")
+    typed = """keys=>{hrFrom.value='';hrFrom.dispatchEvent(new Event('input',{bubbles:true}));setActiveToolInput(hrFrom);
+      let refused=0;for(const k of keys){if(!toolKeyInput(k==='<'?'backspace':k))refused++}return hrFrom.value+(refused?' x'+refused:'')}"""
+    for keys, want in [('845', '8:45'), ('0845', '08:45'), ('8', '8:'), ('1720', '17:20'), ('17', '17:'), ('2', '2'), ('23', '23:'), ('25', '2:5'), ('2,30', '2:30'), ('0,45', '0:45'),
+                       (',30', '0:30'), ('8,,30', '8:30'), ('87', '8: x1'), ('28', '2 x1'), ('8456', '8:45 x1'), ('8<9', '9:'), ('1745<<', '17:'), ('17<<', ''), ('8-', '8: x1')]:
+        got = await p.evaluate(typed, keys)
+        check(L + f'keys {keys}', got == want, got)
+    paste = "x=>{hrFrom.value='';hrFrom.dispatchEvent(new Event('input',{bubbles:true}));pasteIntoField(hrFrom,x);return hrFrom.value}"
+    for text, want in [('8:45', '8:45'), ('08.45', '8:45'), ('5:20 pm', '17:20'), ('12:05 AM', '0:05'), ('8h45', '8:45'), (' 17:20:00 ', '17:20'), ('9 μ.μ.', '21:00'), ('9', '9:00'), ('25:00', ''), ('8:75', ''), ('abc', '')]:
+        got = await p.evaluate(paste, text)
+        check(L + f'paste {text}', got == want, got)
+    await p.click('#hrFrom')
+    await p.keyboard.press('Control+a')
+    await p.keyboard.type('2230')
+    await p.keyboard.press('Tab')
+    await p.keyboard.type('6:15')
+    await p.wait_for_timeout(50)
+    check(L + 'typed on a keyboard, over midnight', await p.evaluate("[hrFrom.value,hrTo.value,$('#result').textContent,hrTo.closest('.tool-field').querySelector('span').textContent]") == ['22:30', '6:15', '7 h 45 min', 'To (next day)'],
+          await p.evaluate("[hrFrom.value,hrTo.value,$('#result').textContent,hrTo.closest('.tool-field').querySelector('span').textContent]"))
+    await p.click('#hrFrom')
+    await p.keyboard.press('Home')
+    await p.keyboard.press('Delete')
+    await p.keyboard.type('1')
+    check(L + 'and changed in the middle', await p.evaluate("hrFrom.value") == '12:30', await p.evaluate("hrFrom.value"))
+    st = await p.evaluate("(()=>{setActiveToolInput(hrFrom);const k=$('#keypad .tool-key[data-value=\",\"]'),a=k.textContent,off=k.classList.contains('key-off');setActiveToolInput(hrBreak);const b=k.classList.contains('key-off');setActiveToolInput(hrPay);return [a,off,b,k.textContent]})()")
+    check(L + 'the , key is : in a time, dimmed for minutes, , for money', st == [':', False, True, ','], st)
+    await p.evaluate("clearToolFields();setLanguage('el')")
+    await p.wait_for_timeout(500)
+    await p.evaluate("pasteIntoField(hrFrom,'8:00');pasteIntoField(hrTo,'16:30');pasteIntoField(hrPay,'10')")
+    st = await p.evaluate("[$('#result').textContent,$('#expression').textContent]")
+    check(L + 'Greek', st == ['8 h 30 min', '8,5 ώρες · Αμοιβή: 85,00 €'], st)
+    L = '[compare] '
+    await p.evaluate("setLanguage('en')")
+    await p.wait_for_timeout(500)
+    await p.evaluate("switchMode('compare');setToolKind('compare','weight');pasteIntoField(cmpP1,'€ 2,49');pasteIntoField(cmpW1,'500 g');pasteIntoField(cmpP2,'4.20 €');pasteIntoField(cmpW2,'1 kg')")
+    det = "[$('#result').textContent,[...$$('#cmpDetails div')].map(d=>d.textContent+(d.classList.contains('best')?'*':'')).join(' ')]"
+    st = await p.evaluate(det)
+    check(L + 'grams against a kilo (its unit pasted too), the cheapest marked', st == ['4,20 €/kg', '4,98 €/kg 4,20 €/kg* –'], st)
+    await p.evaluate("(()=>{const s=$('select[data-xf=cmpW1]');s.value='kg';s.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    st = await p.evaluate("[xfUnit.cmpW1,xfUnit.cmpW2,xfUnit.cmpW3,$('#result').textContent]")
+    check(L + 'a unit picked goes to the empty amounts too; a small price gets more decimals', st == ['kg', 'kg', 'kg', '0,005 €/kg'], st)
+    await p.evaluate("(()=>{const s=$('select[data-xf=cmpW1]');s.value='g';s.dispatchEvent(new Event('change',{bubbles:true}))})();clearToolFields();switchMode('calc')")
+    await p.evaluate("restoreModeEntry(modeHistory('compare')[0])")
+    st = await p.evaluate(det)
+    check(L + 'History brings it back with its units', st == ['4,20 €/kg', '4,98 €/kg 4,20 €/kg* –'], st)
+    await p.evaluate("setToolKind('compare','volume')")
+    check(L + 'another kind starts empty', await p.evaluate("[cmpP1.value,cmpV1.value,$('#cmpDetails').textContent]") == ['', '', '–––'])
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
 async def undo_and_send(browser, url):
     """Undo after AC in every mode (undo.js) and sending a held number to another mode (send.js)."""
     for lang in ['en', 'el']:
@@ -4392,6 +4471,8 @@ async def undo_and_send(browser, url):
             ('Programmer', "switchMode('prog');toolKeyInput('9');toolKeyInput('9')", "clearToolFields()", "[progDec.value,progHex.value,$('#result').textContent]"),
             ('Transfer', "switchMode('transfer');setToolKind('transfer','time');for(const [i,v] of [['xfSize','20'],['xfSpeed','100']]){$('#'+i).value=v;$('#'+i).dispatchEvent(new Event('input',{bubbles:true}))}",
              "clearToolFields()", "[xfSize.value,xfSpeed.value,$('#result').textContent]"),
+            ('Hours', "switchMode('hours');setToolKind('hours','shift');for(const k of '845')toolKeyInput(k);setActiveToolInput(hrTo);for(const k of '1720')toolKeyInput(k)", "clearToolFields()", "[hrFrom.value,hrTo.value,$('#result').textContent]"),
+            ('Compare', "switchMode('compare');setToolKind('compare','weight');pasteIntoField(cmpP1,'2,49');pasteIntoField(cmpW1,'500 g')", "clearToolFields()", "[cmpP1.value,cmpW1.value,$('#result').textContent]"),
             ('Graph', "switchMode('graph');graph.fns=['x^2','sin(x)'];graph.active=0;graphChanged()", "clearEverything()", "[graph.fns.join('|')]"),
         ]:
             await p.evaluate(fill)
@@ -4560,7 +4641,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, hours_and_compare, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

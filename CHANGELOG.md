@@ -6,6 +6,15 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.49.0 – 2026-12-25
+
+### Added
+- **Hours:** when you start and finish a shift, less the break, past midnight too; or the hours of each day of the week added up. With € per hour it shows the pay as well.
+- **Compare:** which of two or three products is cheaper by the kilo, litre or piece, and by how much. Each can have its own unit.
+
+### Changed
+- All modes: Compare and Hours start the third row, beside Dates and Graph.
+
 ## 0.48.0 – 2026-12-25
 
 ### Added

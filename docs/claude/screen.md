@@ -45,7 +45,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   don't fit, `fitLayout` tries tighter ones (`FIT.tight`): tools get less padding and a smaller result (`fit-tight`), the footer
   goes on one line (`html.fit-small`), display and keys get smaller (tool keys down to 30px; Units' values stay readable, `--urow`), then a kind's fields share one row
   with short labels (`fit-row`), then Equations' form line and Subnet's and Statistics' details go (`fit-no-form`, `fit-no-details`; ? shows
-  them), and Dates' note under its list goes and the list scrolls in its own space (`fit-list`, at least 150px of it). If even that
+  them), then two rows of fields get lower (Hours' week and Compare, `fit-flat`, sideways too), and Dates' note under its list goes and the list scrolls in its own space (`fit-list`, at least 150px of it). If even that
   doesn't fit (Scientific's ten rows of keys at 320×568 and in Safari on an iPhone SE, 375×553) it goes back to the normal sizes and
   the page scrolls. The one-line footer (`fit-small`, sideways) drops the app's name when it would still take two lines (`fitFooter`,
   `html.fit-footer`: Greek on an iPhone SE). Anything that changes a tab's height after it was fitted calls `fitLayoutSoon()`
