@@ -15,6 +15,8 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - Calculation history, grouped by day and month; swipe an entry to the left (or press its × on a computer) to delete it
 - Results show up to 10 decimals when the screen has room (6 on a narrow phone); copying copies what you see
 - Copy and paste: press and hold a number (right-click, or Ctrl+C / Ctrl+V on a computer) to copy it or paste a number from another app
+- Send a number to another mode from the same menu: VAT, Currency, Percent, Units or the Calculator, with the result shown before you choose
+- Undo after AC, in every mode (Ctrl+Z on a computer)
 - Keyboard support
 - Works offline once opened: the app keeps a copy on the device and updates it when online
 - Step-by-step explanations of how a result was worked out (How was this calculated?): the full result, and what each symbol such as e, π or a constant is worth

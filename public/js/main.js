@@ -43,6 +43,7 @@ window.addEventListener('keydown',e=>{
  if(e.target.closest?.('.fn-search')&&e.key!=='Escape')return;// typing in the functions sheet's search
  // Alt+1…9 jumps to a mode (Alt+← / → are left alone: browsers use them for Back / Forward)
  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&/^Digit[1-9]$/.test(e.code)){const n=MODE_LABELS[+e.code.slice(5)-1];if(n){e.preventDefault();switchMode(n)}return}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='z'&&undo&&$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')){e.preventDefault();runUndo();return}// what AC cleared (undo.js)
  if(memKeydown(e))return;// Ctrl+M, P, Q, R, L: the memory keys (memory.js)
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  // A date picker handles its own keys (digits, arrows, Backspace); Esc still clears.

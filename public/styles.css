@@ -1111,14 +1111,43 @@ html.big-keys.keys-round .calculator-card:not(.graph-mode) .keypad:not(.sci){col
 html.big-keys.keys-round .calculator-card:not(.graph-mode) .keypad:not(.sci) .key{font-size:clamp(25px,calc(var(--k) * .42),36px);font-weight:400}
 html.big-keys .calculator-card .tool-keypad button{font-size:clamp(20px,calc(var(--k) * .34),28px)}/* the tools' keys grow as tall as the Calculator's (layout.js), their digits with them */
 /* Copy and Paste: the menu over a held number (clip.js) */
-.clip-menu{position:fixed;z-index:120;display:flex;padding:4px;gap:2px;background:var(--card2);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.clip-menu{position:fixed;z-index:120;padding:4px;max-width:calc(100vw - 16px);background:var(--card2);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .clip-menu.hidden{display:none}
 .clip-menu button{min-width:72px;min-height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.clip-menu button+button{box-shadow:-1px 0 0 var(--border)}
+.clip-row{display:flex;gap:2px}
+.clip-row button{flex:1}
+.clip-row button+button{box-shadow:-1px 0 0 var(--border)}
 .clip-menu button:hover,.clip-menu button:active{background:var(--key)}
 .clip-menu button:disabled{color:var(--muted);opacity:.5;cursor:default;background:transparent}
 .clip-menu button:focus{outline:none}
 .clip-menu button:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+/* under them, the modes the number can be sent to (send.js) */
+.send-list{margin-top:4px;padding-top:7px;border-top:1px solid var(--border);display:grid;min-width:min(264px,calc(100vw - 26px))}
+.send-list p{margin:0;padding:0 10px 4px;font-size:12.5px;font-weight:600;color:var(--muted);grid-column:1/-1}
+.clip-menu .send-list button{display:flex;align-items:center;gap:11px;min-height:44px;padding:0 10px;text-align:left}
+.send-list i{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 20%,var(--card2));color:var(--accent2);font-style:normal;font-size:15px;font-weight:700}
+.send-list i svg{width:16px;height:16px}
+.send-list em{margin-left:auto;padding-left:12px;font-style:normal;font-weight:500;font-size:14px;color:var(--muted)}
+.clip-menu .send-list button:hover em,.clip-menu .send-list button:active em{color:var(--text)}
+.send-list span,.send-list em{white-space:nowrap}
+.send-list.stacked button{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:11px;row-gap:1px;align-content:center}/* a long number goes under the name (openClipMenu) */
+.send-list.stacked i{grid-row:span 2}
+.send-list.stacked em{margin:0;padding:0}
+.send-list.stacked em:empty{display:none}
+.send-list.stacked em:empty,.send-list.stacked span:has(+em:empty){grid-row:span 2}
+@media (max-height:499px){.send-list{grid-template-columns:repeat(2,minmax(0,1fr))}}/* a phone on its side: two columns */
+/* Undo, after AC (undo.js) */
+.undo-button{position:absolute;left:0;bottom:8px;z-index:3;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px 0 11px;border:0;border-radius:999px;background:color-mix(in srgb,var(--accent) 18%,var(--card));color:var(--accent2);font:inherit;font-size:14px;font-weight:650;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;animation:undo-in .16s ease}
+.calculator-card:not(.fit-no-split) .display-wrap:has(.split:not(.hidden)) .undo-button{bottom:50px}/* over the bar of parts (renderSplit) */
+.undo-button svg{width:15px;height:15px}
+.undo-button::after{content:'';position:absolute;inset:-4px 0}/* a finger's hit area */
+.graph-box .undo-button{left:auto;right:8px;bottom:auto;top:8px}/* the buttons are at the bottom, the readout at the top left */
+.undo-button:hover{background:color-mix(in srgb,var(--accent) 26%,var(--card))}
+.undo-button:active{transform:scale(.95)}
+.undo-button:focus{outline:none}
+.undo-button:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+@keyframes undo-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.undo-button{animation:none}}
 .unit-value.copied,#toolPanel input.copied{color:var(--accent2);transition:color .15s}
 /* Tablets (html.tablet, layout.js: a touch screen wider than a phone, upright or sideways, narrower than where the side
    panels fit): the app takes the whole width like the iPad's calculator; the keys grow (big-keys) and the display takes the

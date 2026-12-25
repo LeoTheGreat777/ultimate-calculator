@@ -94,14 +94,14 @@ function renderGraphKeypad(){
  k.innerHTML=GRAPH_KEYS.map(([label,g])=>{const cls=/^\d$|^[.]$/.test(g)?'':['/','*','-','+'].includes(g)?' operator':['back','clear','paren'].includes(g)?' utility':' fn-key';
   const aria=g==='back'?' aria-label="'+esc(t('deleteKey'))+'"':'';return '<button class="key'+cls+'" data-g="'+esc(g)+'" type="button"'+aria+'>'+(g==='back'?BACK_ICON:esc(label))+'</button>'}).join('');
 }
-function graphChanged(){const rows=$$('#graphFns .graph-fn').length;graphTrace=null;renderGraphFns();if(rows!==graph.fns.length)fitLayout();drawGraphSoon()}// one more row: the keys may have to give way
+function graphChanged(){const rows=$$('#graphFns .graph-fn').length;graphTrace=null;renderGraphFns();syncUndo();if(rows!==graph.fns.length)fitLayout();drawGraphSoon()}// one more row: the keys may have to give way
 function graphKey(k){
  if(k==null)return;
  let s=graph.fns[graph.active]??'';const refuse=()=>refuseKey($('#graphFns .graph-fn.active .graph-fn-src'));
- const powered=graph.powered;graph.powered=k==='^2';
+ let was;const powered=graph.powered;graph.powered=k==='^2';
  if(powered&&/^[\d.]$/.test(k)&&s.endsWith('^2'))s+='*';// x² then 3 is x²×3, not x²³
  if(k==='back'){const m=s.match(/(?:asin|acos|atan|sqrt|sin|cos|tan|abs|exp|log|ln|√)\($/);s=m?s.slice(0,-m[0].length):s.slice(0,-1)}
- else if(k==='clear'){recordModeHistory();s=''}// the functions go to Graph's History first
+ else if(k==='clear'){was=undoState();recordModeHistory();s=''}// the functions go to Graph's History first
  // a function of up to 120 characters, numbers of up to 15 digits (as in the calculator)
  else if(s.length>=120||/^\d$/.test(k)&&numberFull(s)){refuse();return}
  // operators as in the Calculator: one takes the place of another (a minus may follow × ÷ ^), and × ÷ + need something before them
@@ -115,7 +115,7 @@ function graphKey(k){
  else if(k===')'&&(openParens(s)<=0||/[+\-*\/^(]$/.test(s))){refuse();return}
  else if(k==='paren'){const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;s+=open>0&&/[0-9.xπe)]$/.test(s)?')':'('}
  else s+=k;
- graph.fns[graph.active]=s;graphChanged();
+ graph.fns[graph.active]=s;graphChanged();if(k==='clear')offerUndo(was);
 }
 // Desktop keyboard in Graph mode. Returns true when the key was used.
 // Letters are also read by key position (e.code), so a Greek keyboard layout (χ, ε, σ ...) and accented letters

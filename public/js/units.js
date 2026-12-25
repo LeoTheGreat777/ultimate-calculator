@@ -150,7 +150,7 @@ const unitLoneMinus=/(?:^|[*/(])-$|(?:^|[-+*/(])−$/;
 // what can be worked out so far: operators and brackets still waiting at the end left out (5+ is 5)
 const unitSoFar=s=>String(s??'').trim().replace(/[-−+*/(.]+$/,'')||'0';
 let unitNumberClosed=false;// (5): the brackets went, but a digit after them is multiplied
-function updateUnitsDisplay(){refreshSide();
+function updateUnitsDisplay(){refreshSide();if(mode==='units')syncUndo();
  const from=$('#unitValueFrom'),to=$('#unitValueTo');
  if(!from||!to)return;
  if(mode==='units'&&$('#clearButton'))$('#clearButton').textContent=unitTyped()?'C':'AC';
@@ -247,8 +247,8 @@ function typeUnitKey(side,key){
  if(key==='positive')return unitIsNegative(side)&&typeUnitKey(side,'negate');
  let value=unitExpressions[side]||'';
  if(key==='clear'){
-   recordModeHistory();// as AC in every tool: the result is kept
-   unitError='';unitNumberClosed=false;unitExpressions={from:'0',to:'0'};unitSource=side;unitReplaceOnNextKey=true;unitSourceTyped=false;convertUnitExpression(side);return true}
+   const was=undoState();recordModeHistory();// as AC in every tool: the result is kept
+   unitError='';unitNumberClosed=false;unitExpressions={from:'0',to:'0'};unitSource=side;unitReplaceOnNextKey=true;unitSourceTyped=false;convertUnitExpression(side);offerUndo(was);return true}
  if(key==='clearEntry'){const e=unitEntry();if(!e)return typeUnitKey(side,'clear');value=value.slice(0,-e.length)||'0';unitNumberClosed=false;unitExpressions[side]=value;unitSource=side;convertUnitExpression(side);return true}
  const finished=unitReplaceOnNextKey||!unitSourceTyped,closed=unitNumberClosed&&!finished,afterValue=/[\d.%)]$/,lone=unitLoneMinus.test(value);
  if(value==='0'&&['paren','(','negate'].includes(key))value='';

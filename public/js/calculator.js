@@ -110,7 +110,7 @@ function carryText(r,digits){const abs=r.n<0n?{n:-r.n,d:r.d}:r,places=digits+Mat
 function resetHow(){memFresh=false;numberClosed=false;calcError='';howData=null;calcHowData=null;$('#howButton')?.classList.add('hidden')}
 function render(){refreshSide();
  if(mode!=='calc')return;
- renderSciBar();
+ renderSciBar();syncUndo();
  if(justCalculated){caretTail='';caretOn=false}
  const raw=typedText();if(!raw)caretOn=false;
  if(caretFlash&&(caretOn||justCalculated||calcError||caretFlash.text!==raw)){clearTimeout(caretFlash.timer);caretFlash=null}
@@ -190,7 +190,7 @@ function renderResultAlt(raw){
 const SIGNED_NUMBER=/\([-−](\d+(?:\.\d*)?%?)\)$/;// a number made negative with ±: (−15)
 let numberClosed=false;// the number being typed was closed in brackets that were dropped, (5): a digit after it is multiplied
 const LONE_MINUS=/^[-−]$/;// a minus waiting for its number: 5×−
-function clearAll(){caretTail='';caretOn=false;carry=null;resultNegated=false;expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null;lastOperation=null;resetHow();render()}
+function clearAll(){const was=undoState();caretTail='';caretOn=false;carry=null;resultNegated=false;expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null;lastOperation=null;resetHow();render();offerUndo(was)}
 // C clears the number being typed (with the cursor in it: the whole number, both sides); a second C, or C with no number, everything
 const EE_OPEN=/⋅10\^[-−]?$/;// EE with its exponent still to come (or in current)
 function clearCurrent(){resetHow();if(EE_OPEN.test(expression)){const s=expression.replace(EE_OPEN,'');expression=s.slice(0,Math.max(0,lastValueStart(s)));if(!expression&&!caretTail){clearAll();return}current='';caretTail=caretTail.replace(/^\d+/,'');currentIsPercent=false;render();return}/* 2 EE 3 is one number */const signed=!current&&expression.match(SIGNED_NUMBER);if(signed&&!FN_END.test(expression.slice(0,-signed[0].length))){expression=expression.slice(0,-signed[0].length);current=signed[1]}/* (−15): the number typed */if(current){if(/\d/.test(current))caretTail=caretTail.replace(/^[\d.]+%?/,'');current='';currentIsPercent=false;render();return}clearAll()}

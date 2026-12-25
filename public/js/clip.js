@@ -88,42 +88,49 @@ function pasteText(text){
  return pasteIntoField(firstToolField(),text);
 }
 
-// What a press on el can copy and paste: {el (flashed when copied), copy() -> text, paste(text)}, or null.
+// What a press on el can copy and paste: {el (flashed when copied), copy() -> text, paste(text),
+// value() -> the number to send to another mode (send.js) or null}, or null.
 function clipTarget(el){
  if(!el?.closest||mode==='graph'||el.closest('button,select,a,#clipMenu'))return null;
  if(mode==='units'){
   const input=el.closest('.unit-row')?.querySelector('.unit-value');if(!input)return null;
   const side=input.id==='unitValueTo'?'to':'from';
-  return {el:input,copy:()=>input.value,paste:x=>pasteUnits(side,x)};
+  return {el:input,copy:()=>input.value,paste:x=>pasteUnits(side,x),value:()=>unitError?null:sendUnitValue(side)};
  }
  const field=el.closest('#toolPanel .tool-field,#toolPanel .stat-box')?.querySelector('input[data-tool-input]');
- if(field)return field.readOnly&&!field.matches('[data-date-input]')?{el:field,copy:()=>field.value,paste:x=>pasteIntoField(field,x)}:null;
- if(el.closest('#calculatorDisplay'))return {el:$('#result'),copy:copyValue,paste:pasteText};
+ if(field)return field.readOnly&&!field.matches('[data-date-input]')?{el:field,copy:()=>field.value,paste:x=>pasteIntoField(field,x),value:()=>groupedField(field.id)&&FIELD_TYPE[field.id]!=='base'?sendValue(field.value):null}:null;
+ if(el.closest('#calculatorDisplay'))return {el:$('#result'),copy:copyValue,paste:pasteText,value:()=>sendValue(copyValue(),true)};
  return null;
 }
 
 /* ---------- The menu ---------- */
 const clipMenuOpen=()=>!!$('#clipMenu')&&!$('#clipMenu').classList.contains('hidden');
-let clipFor=null;
+let clipFor=null,clipSend=null;// what the menu is over, and its number to send
 function openClipMenu(target,x,y){
  let m=$('#clipMenu');
  if(!m){
   m=document.createElement('div');m.id='clipMenu';m.className='clip-menu hidden';m.setAttribute('role','menu');document.body.append(m);
-  m.addEventListener('click',e=>{const b=e.target.closest('button[data-clip]');if(!b||!clipFor)return;const f=clipFor;
+  m.addEventListener('click',e=>{const to=e.target.closest('button[data-send]')?.dataset.send;if(to&&clipSend){const r=clipSend;closeClipMenu();sendTo(to,r);return}
+   const b=e.target.closest('button[data-clip]');if(!b||!clipFor)return;const f=clipFor;
    if(b.dataset.clip==='copy'){const v=f.copy();if(!v)return;setTimeout(recordModeHistory,0);writeClipboard(v).then(ok=>{if(!ok)return;flashCopied(f.el);b.textContent=t('copied');setTimeout(closeClipMenu,450)});return}
    closeClipMenu();navigator.clipboard.readText().then(x=>f.paste(x),()=>refuseKey(f.el))});
  }
  clipFor=target;
- const copyOk=!!target.copy();
+ const copyOk=!!target.copy();let rows=[];
+ clipSend=target.value?.()??null;rows=sendRows(clipSend);
  m.setAttribute('aria-label',t('clipMenu'));
- m.innerHTML='<button type="button" role="menuitem" data-clip="copy"'+(copyOk?'':' disabled')+'>'+esc(t('clipCopy'))+'</button>'+(canReadClipboard()?'<button type="button" role="menuitem" data-clip="paste">'+esc(t('clipPaste'))+'</button>':'');
+ m.innerHTML='<div class="clip-row"><button type="button" role="menuitem" data-clip="copy"'+(copyOk?'':' disabled')+'>'+esc(t('clipCopy'))+'</button>'+(canReadClipboard()?'<button type="button" role="menuitem" data-clip="paste">'+esc(t('clipPaste'))+'</button>':'')+'</div>'+sendMenuHtml(clipSend,rows);
  m.classList.remove('hidden');
+ const list=m.querySelector('.send-list');// a number too long to stand beside its mode's name goes under it
+ if(list&&[...list.querySelectorAll('button')].some(b=>b.scrollWidth>b.clientWidth+1))list.classList.add('stacked');
  // above the finger (screen coordinates / the zoom on big screens), kept on the screen; below it near the top
- const Z=window.__uiZoom||1,W=innerWidth/Z,r=m.getBoundingClientRect(),w=r.width,h=r.height;
- const px=x/Z,py=y/Z,top=py-h-18<8?py+22:py-h-18;
+ const Z=window.__uiZoom||1,W=innerWidth/Z,H=innerHeight/Z,r=m.getBoundingClientRect(),w=r.width/Z,h=r.height/Z;
+ const px=x/Z,py=y/Z;let top=py-h-18<8?py+22:py-h-18;
+ // with the modes to send to it is taller: under the number if it fits there, else over it, so the number stays in view
+ if(rows.length){const n=target.el.getBoundingClientRect(),below=n.bottom/Z+6,above=n.top/Z-h-6;top=below+h<=H-8?below:above>=8?above:Math.max(8,H-h-8)}
  m.style.left=Math.max(8,Math.min(W-w-8,px-w/2))+'px';m.style.top=Math.max(8,top)+'px';
 }
-function closeClipMenu(){const m=$('#clipMenu');if(!m||m.classList.contains('hidden'))return;m.classList.add('hidden');clipFor=null}
+function closeClipMenu(){const m=$('#clipMenu');if(!m||m.classList.contains('hidden'))return;m.classList.add('hidden');clipFor=clipSend=null}
 
 /* ---------- Holding, right-click, the keyboard ---------- */
 {

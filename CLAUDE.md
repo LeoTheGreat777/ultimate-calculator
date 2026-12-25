@@ -71,6 +71,8 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `layout.js` | `fitLayout` (fits every mode to the screen), long text (`fitDisplayText`, `refuseKey`), zoom on big screens |
 | `theme.js` | themes: the ready-made ones, own themes (`deriveTheme`), Match device (`themePair`), the theme menu and the own theme editor |
 | `ui.js` | `setLanguage`/`applyLanguage`, modes and tabs (`switchMode`, `renderTool`), dialogs, hold keys, install |
+| `undo.js` | Undo after everything was cleared, in every mode (`undoState`, `offerUndo`, `syncUndo`, `runUndo`) |
+| `send.js` | sending a number to another mode from the hold menu (`SEND_TO`, `SEND_FROM`, `sendValue`, `sendRows`, `sendTo`) |
 | `clip.js` | Copy and Paste: hold a number (or right-click) for the menu (`openClipMenu`, `clipTarget`), `copyValue`/`copyResult`, `pasteCalc`/`pasteUnits`/`pasteIntoField`, Ctrl+C / Ctrl+V |
 | `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones and a popover elsewhere, which tabs the strip shows (`stripModes`) |
 | `side.js` | big screens: History (left) and the working (right) beside the card, live (`refreshSide`, `renderSide`, `html.side-panels`) |
@@ -93,7 +95,7 @@ made for that part, so don't skip it.
 
 | File | Read it before changing |
 |---|---|
-| `docs/claude/calculator.md` | the Calculator: exact maths, limits, errors, carry, brackets, C/AC, ± and holding keys, Scientific, complex numbers, Memory, the working (?), copy and paste (numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js, clip.js) |
+| `docs/claude/calculator.md` | the Calculator: exact maths, limits, errors, carry, brackets, C/AC, ± and holding keys, Scientific, complex numbers, Memory, the working (?), copy and paste (numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js, clip.js, undo.js, send.js) |
 | `docs/claude/tools.md` | the tools (VAT, Percent, Interest, Dates, Fuel, Energy, Subnet, Transfer, Numbers, Equations, Statistics, Programmer), Units, Currency, tool fields, switches, History per mode, tool charts (tools.js, units.js, currency.js, dates.js, numtools.js, stats.js, prog.js, net.js, transfer.js, history.js, charts.js) |
 | `docs/claude/screen.md` | layout and sizes: fitting the screen, long text, sideways phones, foldables, big screens (zoom), side panels, the tabs and All modes, pressing keys, dropdowns, the iPhone home-screen app (layout.js, side.js, modes.js, ui.js, styles.css) |
 | `docs/claude/look.md` | themes and own themes, round keys, the logo and icons, colours (theme.js, styles.css theme blocks, tools/make-icons.py) |

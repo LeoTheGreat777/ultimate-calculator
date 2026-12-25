@@ -31,7 +31,7 @@ function renderToolDisplay(){refreshSide();
  $('#howButton').classList.toggle('hidden',!toolResult?.how);
  $('#chartButton')?.classList.toggle('hidden',!toolChartAvailable());
  $('#chartButton')?.setAttribute('aria-label',t('chart'));
- renderDateBar();
+ renderDateBar();syncUndo();
  $('#result').textContent=toolResult?.main||'0';
  $('#result').classList.toggle('long-value',String(toolResult?.main??'').length>18);
  d.classList.toggle('tool-empty',!toolResult);
@@ -446,7 +446,7 @@ function renderToolKeypad(){
   $('#keypad').insertAdjacentHTML('beforeend','<button class="tool-key" data-value="-" type="button" aria-label="'+esc(lang==='el'?'Αλλαγή προσήμου':'Change sign')+'">±</button><button class="tool-key stat-add" data-action="stat-add" type="button">'+esc(t('statAdd'))+'</button>');fitDisplayText($('#keypad .stat-add'),9)}// Προσθήκη on a narrow phone: a little smaller
 }
 function clearToolFields(){
- recordModeHistory();// AC / Esc: what was on screen goes to History first
+ const was=undoState();recordModeHistory();// AC / Esc: what was on screen goes to History first
  if(mode==='units'){
    unitError='';unitExpressions={from:'0',to:'0'};unitSourceTyped=false;
    unitSource=unitActiveInput==='to'?'to':'from';
@@ -466,6 +466,7 @@ function clearToolFields(){
  howData=null;
  saveTools();
  if(TOOL_DEFAULTS[mode]||mode==='stats')runActiveTool();else renderToolDisplay();
+ offerUndo(was);
 }
 function toolKeyInput(key){
  if(mode==='units')return unitKeyInput(key);

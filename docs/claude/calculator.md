@@ -1,6 +1,6 @@
 # Calculator: the maths and the keys
 
-Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js.
+Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js, clip.js, undo.js, send.js.
 
 - **Exact math:** the calculator uses fractions (`rat`, `ratAdd`, ... with BigInt), never floats.
   `evalExpr` parses with operator precedence; `50+10%` = 55, `50×10%` = 5. Results show rounded to
@@ -54,6 +54,11 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
 - **C / AC:** the key shows C while anything is typed (5, 5+, 5+5), AC with nothing typed, after a result or an error.
   C clears the number being typed (with the cursor in a number, the whole number); with none (5+), everything. Same in
   Units (`unitTyped` for the label, `unitEntry` for what C clears). Delete = C, Esc = AC on a keyboard.
+- **Undo** (undo.js), in every mode: whatever clears everything takes `undoState()` first (a function that puts the screen
+  back, exact values, the working and errors included) and calls `offerUndo(it)` after. `syncUndo`, called by each mode's
+  display drawing, shows `#undoButton` at the display's bottom left (Graph: top right of the graph) and drops the offer once
+  something new is typed or the mode or kind changes. A lone number, or a single field, gets no offer. Ctrl+Z does the same.
+  A new way to clear a mode must do these two calls.
 - **The cursor** (`caretTail`, `caretOn`): a tap on the calculation being typed (`caretFromPoint`, the nearest of
   `caretStops`) or ← → Home End (`moveCaret`) puts a cursor in it (`.caret`, kept in view by `fitDisplayText`). What is before
   it stays `expression` + `current`, so every key works there as at the end; what is after it is `caretTail`, and
@@ -165,3 +170,10 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   keyboard paste would (`pasteIntoField`; Programmer and IP fields take the text as it is, Statistics several numbers).
   Text that isn't a number is refused (`refuseKey`). Ctrl+C / Ctrl+V do the same when no text box is in use (the
   `copy`/`paste` events). Without the Clipboard API (http) Copy uses a hidden text box.
+- **Sending a number to another mode** (send.js): under Copy and Paste the menu lists the modes of `SEND_TO` other than the one
+  on screen, each with what the number becomes there (`sendRows`: with VAT 24% or without it, the pair and converted amount,
+  Percent's kind). `clipTarget`'s `value()` gives the number (`sendValue`): plain numbers only, so no rows for complex results,
+  errors, percentages, times or addresses; a mode is in it only if listed in `SEND_FROM`. Modes that can't take it are left out (over 15 digits for a
+  field, a negative price). `sendTo` opens the mode and fills it: Units gets every decimal, fields up to ten; the next digit
+  starts a new number. The menu stands under the number so it stays in view, in two columns when the screen is low, and a
+  number that doesn't fit beside its mode's name goes under it (`.stacked`).

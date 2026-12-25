@@ -396,7 +396,7 @@ function applyLanguage(){
 // Holding ⌫, C or AC clears everything in every mode, as AC does (the defaults – VAT rate, /24, today – come back); in Graph
 // every function, not only the one typed in. It happens while the key is still held, so it works on a phone too, where a
 // long press may never end in a click.
-function clearEverything(){if(mode==='calc')clearAll();else if(mode==='units')toolKeyInput('clear');else if(mode==='graph'){recordModeHistory();graph.fns=[''];graph.active=0;graphChanged()}else clearToolFields()}
+function clearEverything(){if(mode==='calc')clearAll();else if(mode==='units')toolKeyInput('clear');else if(mode==='graph'){const was=undoState();recordModeHistory();graph.fns=[''];graph.active=0;graphChanged();offerUndo(was)}else clearToolFields()}
 // Holding a key for half a second: ⌫, C and AC clear everything (C turns into AC while still held, like the iPhone's
 // calculator), − changes the sign (±), + takes a minus off. A plain tap does the usual.
 const HOLD_KEYS=[
