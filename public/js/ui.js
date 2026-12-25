@@ -336,8 +336,11 @@ function calcNumberForUnits(){
  }catch{return null}
 }
 // Switch language in place, everything kept as it is (no page reload), with a short cross-fade where supported.
+let langWanted=null;// the language asked for while the change is still on its way (pressed twice quickly: back to the first)
 function setLanguage(next){
+ langWanted=next;
  const run=()=>{
+  if(langWanted===next)langWanted=null;
   try{localStorage.setItem('uc-lang',next)}catch{}
   if(!$('#howModal').classList.contains('hidden'))closeHow();
   applyLanguage();
