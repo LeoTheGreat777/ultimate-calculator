@@ -2087,7 +2087,7 @@ async def all_modes(browser, url):
     check(L + 'a change of language while it is open (in Edit) changes its text in place', got == [True, 'Καρφιτσωμένες', 'Τέλος', 'Πάτα όσες θέλεις στη γραμμή επάνω.', 'Όλες οι λειτουργίες', 'Αριθμομηχανή', 'Όλες'], got)
     await p.click('#modesEdit')
     got = await p.evaluate("[modesSearch.placeholder,modesEdit.textContent.trim(),modesEdit.getAttribute('aria-label')]")
-    check(L + 'in Greek', got == ['Αναζήτηση', 'Αλλαγές', 'Διάλεξε ποιες φαίνονται στη γραμμή επάνω'], got)
+    check(L + 'in Greek', got == ['Ψάξε ή ρώτα', 'Αλλαγές', 'Διάλεξε ποιες φαίνονται στη γραμμή επάνω'], got)
     cut = await p.evaluate("[...document.querySelectorAll('#modesList .mode-pick-name')].filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.textContent)")
     check(L + 'in Greek on a computer, no name is cut', not cut, cut)
     await p.mouse.click(5, 5)
@@ -4090,6 +4090,7 @@ PHONE_SHEETS = [
     ('theme menu', "openThemeMenu()", '#themeMenu', "closeThemeMenu()"),
     ('own theme editor', "openThemeEditor('dark')", '#themeEditor', "closeThemeEditor()"),
     ('Copy and Paste menu', "switchMode('calc');openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
+    ('All modes: an answer', "openModes();$('#modesSearch').value='1.234.567,89×12.345';renderModesList()", '#modesModal .modes-card', "closeModes()"),
     ('the menu with the modes to send to', "switchMode('calc');expression='1234567.89×12';current='';equals();openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
 ] + [('Undo after AC: ' + n, js, '#calculatorDisplay', close) for n, js, close in [
     ('Calculator', "switchMode('calc');expression='5+5';current='';clearAll()", ""),
@@ -4418,6 +4419,66 @@ async def hours_and_compare(browser, url):
     await p.context.close()
 
 
+async def search_answers(browser, url):
+    """The search in All modes answers questions and calculations (answers.js), and opens the mode with those values."""
+    ask = "q=>{const a=modeAnswer(q);return a?a.m+' '+a.r:''}"
+    for lang, cases in [('en', [
+            ('100 dollars in euros', 'currency 89,24 EUR'), ('$100 to eur', 'currency 89,24 EUR'), ('100 usd', 'currency 89,24 EUR'), ('how many km in 5 miles?', 'units 8,04672 km'), ('5 in in cm', 'units 12,7 cm'),
+            ('5 pounds to kg', 'units 2,267962 kg'), ('72 f to c', 'units 22,222222 °C'), ('-5 c in f', 'units 23 °F'), ('60 miles per hour', 'units 96,56064 km/h'), ('100 sq ft to m2', 'units 9,290304 m²'), ('500 GB to GiB', 'units 465,661287 GiB'),
+            ('15% of 80', 'pct 12'), ('20% off 80', 'pct 64,00 €'), ('10% tip on 60', 'pct 66,00 €'), ('100 with VAT', 'vat 124,00 €'), ('124 without vat', 'vat 100,00 €'), ('100 plus 13% vat', 'vat 113,00 €'),
+            ('200 GB at 1 Gbps', 'transfer 26 min 40 s'), ('50 MB at 10 MB/s', 'transfer 5 s'), ('8:45 - 17:20', 'hours 8 h 35 min'), ('from 22:00 to 6:00', 'hours 8 h'),
+            ('5 x 3', 'calc 15'), ('(2+3)^2', 'calc 25'), ('1.250,50 + 10%', 'calc 1.375,55'), ('sqrt(16)', 'calc 4'), ('what is 7-10?', 'calc −3'), ('2^3!', 'calc 64'),
+            ('100', ''), ('5+', ''), ('2/0', ''), ('192.168.1.1', ''), ('5 zzz', ''), ('5 km to kg', ''), ('60% vat 100', ''), ('vat', ''), ('tip', ''), ('-5 km', ''), ('25:00 - 8:00', '')]),
+            ('el', [
+            ('100 δολάρια σε ευρώ', 'currency 89,24 EUR'), ('100 ΔΟΛΑΡΙΑ ΣΕ ΕΥΡΩ', 'currency 89,24 EUR'), ('πόσα ευρώ είναι 100 δολάρια;', 'currency 89,24 EUR'), ('50€', 'currency 56,03 USD'), ('5 μίλια σε χλμ', 'units 8,04672 km'),
+            ('10 κιλά σε λίβρες', 'units 22,046226 lb'), ('2 στρέμματα σε τετραγωνικά μέτρα', 'units 2.000 m²'), ('100 χιλιόμετρα την ώρα σε μίλια', 'units 62,137119 mph'), ('90 λεπτά', 'units 1,5 h'), ('10 ναυτικά μίλια σε km', 'units 18,52 km'),
+            ('15% του 80', 'pct 12'), ('80 με έκπτωση 20%', 'pct 64,00 €'), ('100 με ΦΠΑ', 'vat 124,00 €'), ('124 χωρίς φπα', 'vat 100,00 €'), ('200 GB στα 100 Mbps', 'transfer 4 h 26 min 40 s'), ('από 9:00 μέχρι 17:00', 'hours 8 h'),
+            ('πόσο κάνει 5χ3', 'calc 15'), ('ρίζα του 16', 'calc 4'), ('ΦΠΑ', ''), ('5 κιλά πατάτες', '')])]:
+        L = f'[search answers {lang}] '
+        p = await new_page(browser, url, lang)
+        await p.evaluate("refreshRates(true)")
+        for q, want in cases:
+            got = await p.evaluate(ask, q)
+            check(L + q, got == want, got)
+        await p.keyboard.type('12+3')
+        before = await p.evaluate('[expression,current]')
+        await p.click('#modesButton')
+        await p.keyboard.type('100 usd')
+        check(L + 'typing shows the answer and changes nothing yet', await p.evaluate("document.querySelector('.mode-answer strong').textContent") == '89,24 EUR' and await p.evaluate('[expression,current]') == before)
+        await p.keyboard.press('ArrowDown')
+        check(L + '↓ goes to the answer', await p.evaluate("document.activeElement.className") == 'mode-answer')
+        await p.keyboard.press('ArrowUp')
+        await p.keyboard.press('Enter')
+        await p.wait_for_timeout(60)
+        st = await p.evaluate("[modesOpen(),currentTab(),unitValueFrom.value,unitValueTo.value,unitFrom.value,unitTo.value]")
+        check(L + 'Enter opens Currency with it', st == [False, 'currency', '100,00', '89,24', 'USD', 'EUR'], st)
+        for q, js, want in [('100 with vat 13%', "[mode,amount.value,vatRate.value,$('#result').textContent]", ['vat', '100', '13', '113,00 €']),
+                            ('1.234,5 - 20% discount', "[mode,toolKind.pct,pctPrice.value,pctOff.value]", ['pct', 'discount', '1.234,5', '20']),
+                            ('200 GiB at 50 MB/s', "[mode,xfSize.value,xfUnit.xfSize,xfUnit.xfSpeed,$('#result').textContent]", ['transfer', '200', 'GiB', 'MB/s', '1 h 11 min 35 s']),
+                            ('8:45 - 17:20', "[mode,hrFrom.value,hrTo.value,$('#result').textContent]", ['hours', '8:45', '17:20', '8 h 35 min']),
+                            ('5 miles in km', "[currentTab(),unitValueFrom.value,unitValueTo.value]", ['units', '5', '8,04672']),
+                            ('(2+3)*4', "[mode,$('#result').textContent,$('#expression').textContent]", ['calc', '20', '(2+3)×4'])]:
+            await p.click('#modesButton')
+            await p.fill('#modesSearch', q)
+            await p.click('.mode-answer')
+            await p.wait_for_timeout(60)
+            st = await p.evaluate(js)
+            check(L + f'pressing the answer to "{q}" opens it', st == want, st)
+        await p.click('#modesButton')
+        await p.fill('#modesSearch', 'zzz')
+        check(L + 'nothing found: it says what can be typed', await p.evaluate("!!document.querySelector('.modes-none')&&document.querySelector('.modes-ask').textContent.includes('200 GB')"))
+        await p.fill('#modesSearch', '')
+        check(L + 'empty: just the modes', await p.evaluate("!document.querySelector('.mode-answer,.modes-ask')&&document.querySelectorAll('.mode-pick').length===MODE_ORDER.length"))
+        check(L + 'no JavaScript errors', not p.errors, p.errors)
+        await p.context.close()
+    p = await new_page(browser, url, 'el', phone=True)
+    await p.evaluate("openModes();$('#modesSearch').value='100 δολάρια σε ευρώ';renderModesList();syncModesKeyboard({height:innerHeight-320,scale:1,offsetTop:0})")
+    await p.wait_for_timeout(400)
+    st = await p.evaluate("[Math.round(innerHeight-document.querySelector('.modes-card').getBoundingClientRect().bottom),document.querySelector('.modes-card').getBoundingClientRect().top>=0]")
+    check('[search answers phone] the sheet stands on top of the phone\'s keyboard', st == [320, True], st)
+    await p.context.close()
+
+
 async def undo_and_send(browser, url):
     """Undo after AC in every mode (undo.js) and sending a held number to another mode (send.js)."""
     for lang in ['en', 'el']:
@@ -4641,7 +4702,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, hours_and_compare, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

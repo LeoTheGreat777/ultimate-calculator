@@ -61,7 +61,7 @@ function refreshRates(force){
   rates={date:j.date,rates:got,checked:Date.now()};store.set(RATES_KEY,JSON.stringify(rates));ratesStatus='';
   applyRates();
   if(mode==='units'&&unitView==='currency'){populateUnits(true);window._runUnits?.()}
- }).catch(()=>{ratesStatus='offline'}).finally(()=>{ratesFetching=null;renderRateInfo()});
+ }).catch(()=>{ratesStatus='offline'}).finally(()=>{ratesFetching=null;renderRateInfo();if(answerNow?.m==='currency'&&modesOpen())renderModesList()});// an answer on screen in All modes too
  return ratesFetching;
 }
 // On a phone the closed menu is narrow: the chosen currency shows just its code (USD); the list keeps the names.

@@ -27,10 +27,10 @@ const MODE_WORDS={
  transfer:'transfer download upload speed time internet network bandwidth file size data mbps gbps bits bytes copy backup nas μεταφορα ληψη κατεβασμα ανεβασμα ταχυτητα χρονος ιντερνετ δικτυο αρχειο μεγεθος δεδομενα αντιγραφη'
 };
 function mText(k){
- const el={title:'Όλες οι λειτουργίες',search:'Αναζήτηση',none:'Δεν βρέθηκε κάτι.',close:'Κλείσιμο',
+ const el={title:'Όλες οι λειτουργίες',search:'Ψάξε ή ρώτα',none:'Δεν βρέθηκε κάτι.',hint:'Γράψε και: 100 δολάρια σε ευρώ · 15% του 80 · 5 μίλια σε km · 100 με ΦΠΑ · 200 GB στα 100 Mbps',openIn:'Άνοιγμα στη λειτουργία {m}',close:'Κλείσιμο',
   pin:'Καρφίτσωμα στη γραμμή',unpin:'Ξεκαρφίτσωμα από τη γραμμή',edit:'Αλλαγές',done:'Τέλος',editL:'Διάλεξε ποιες φαίνονται στη γραμμή επάνω',editHint:'Πάτα όσες θέλεις στη γραμμή επάνω.',
   pins:'Καρφιτσωμένες',all:'Όλες',default:'Αρχικές',nopins:'Καμία',allL:'Καρφίτσωμα όλων',defaultL:'Οι αρχικές καρφιτσωμένες',nopinsL:'Ξεκαρφίτσωμα όλων'};
- const en={title:'All modes',search:'Search',none:'Nothing found.',close:'Close',
+ const en={title:'All modes',search:'Search or ask',none:'Nothing found.',hint:'You can also type: 100 dollars in euros · 15% of 80 · 5 miles in km · 100 with VAT · 200 GB at 100 Mbps',openIn:'Open in {m}',close:'Close',
   pin:'Pin to the bar',unpin:'Unpin from the bar',edit:'Edit',done:'Done',editL:'Choose the modes in the bar at the top',editHint:'Tap the ones you want in the bar at the top.',
   pins:'Pinned modes',all:'All',default:'Default',nopins:'None',allL:'Pin all',defaultL:'Pin the default modes',nopinsL:'Unpin all'};
  return (lang==='el'?el:en)[k];
@@ -66,6 +66,7 @@ function modeMatches(m,q){
  const words=hay.split(/\s+/);
  return plainText(q).split(/\s+/).filter(Boolean).every(w=>words.some(x=>x.startsWith(w)));// the start of a word: "ip" isn't "tip"
 }
+let answerNow=null;// the answer on screen
 let modesEditing=false;// choosing what shows in the bar: a press pins or unpins instead of opening
 const modesOpen=()=>{const c=$('#modesModal').classList;return !c.contains('hidden')&&!c.contains('closing')};
 // A sheet from the bottom on phones (upright or sideways) and narrow windows; a popover on tablets and computers (styles.css has the same sizes)
@@ -78,7 +79,7 @@ function placeModes(){
 function openModes(){
  const box=$('#modesModal');if(!box)return;
  modesEditing=false;box.classList.remove('editing','closing');
- $('#modesSearch').value='';
+ $('#modesSearch').value='';syncModesKeyboard();
  const card=box.querySelector('.modes-card');card.style.transform='';card.style.transition='';
  placeModes();
  box.classList.remove('hidden');$('#modesButton').setAttribute('aria-expanded','true');
@@ -107,8 +108,11 @@ function renderModesList(){
    (modesEditing?' aria-pressed="'+pinned+'" aria-label="'+esc(mText(pinned?'unpin':'pin')+': '+modeText(m))+'"':'')+'>'+
    '<span class="mode-pick-icon" aria-hidden="true">'+modeIcon(m)+'</span><span class="mode-pick-name">'+esc(modeText(m))+'</span></button>'+
    '<span class="mode-badge" aria-hidden="true">'+PIN_ICON+'</span></div>'};
- const shown=MODE_ORDER.filter(m=>modeMatches(m,q));
- list.innerHTML=shown.length?'<div class="mode-grid">'+shown.map(tile).join('')+'</div>':'<p class="modes-none">'+esc(mText('none'))+'</p>';
+ // a question or a calculation: its answer first (answers.js), then the modes whose name matches, if any
+ const shown=MODE_ORDER.filter(m=>modeMatches(m,q)),a=answerNow=q&&!modesEditing?modeAnswer(q):null;
+ list.innerHTML=(a?'<button class="mode-answer" type="button" aria-label="'+esc(a.q+' = '+a.r+'. '+mText('openIn').replace('{m}',modeText(a.m)))+'"><span class="mode-pick-icon" aria-hidden="true">'+modeIcon(a.m)+'</span><span class="mode-answer-text"><span>'+esc(a.q)+'</span><strong>'+esc(a.r)+'</strong>'+(a.note?'<small>'+esc(a.note)+'</small>':'')+'</span><i aria-hidden="true"></i></button>':'')+
+  (shown.length?'<div class="mode-grid">'+shown.map(tile).join('')+'</div>':a?'':'<p class="modes-none">'+esc(mText('none'))+'</p>')+(a||!shown.length?'<p class="modes-ask">'+esc(mText('hint'))+'</p>':'');
+ const big=list.querySelector('.mode-answer strong');if(big)fitDisplayText(big,13);
  // the texts (also after a change of language while it is open)
  $('#modesTitle').textContent=mText(modesEditing?'pins':'title');
  const s=$('#modesSearch');s.placeholder=mText('search');s.setAttribute('aria-label',mText('search'));
@@ -127,7 +131,14 @@ function fitModeNames(){
   for(let px=base-.5;px>=9&&cut();px-=.5)n.style.fontSize=px+'px';
   if(cut())n.style.letterSpacing='-.03em'}// a narrow phone with a wide font: 9px and a little tighter
 }
+// A phone's own keyboard lies over the page: the sheet stands on top of it, so the answer stays in view
+function syncModesKeyboard(v=window.visualViewport){
+ if(!v)return;const kb=Math.round(innerHeight-v.height*v.scale-v.offsetTop);
+ $('#modesModal')?.style.setProperty('--kb',(modesSheet()&&kb>80?kb:0)+'px');
+}
+for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,()=>{if(modesOpen())syncModesKeyboard()});
 addEventListener('resize',()=>{if(modesOpen())placeModes();fitModeNames()});
+function openAnswer(){const a=answerNow;if(!a)return;closeModes(false);a.open()}
 function pickMode(m){closeModes(false);if(m!==currentTab())switchMode(m);else syncModeTabs()}
 function setupModes(){
  const box=$('#modesModal');if(!box)return;
@@ -137,6 +148,7 @@ function setupModes(){
   if(e.target.closest('#closeModes')){if(performance.now()-modesDragged>400)closeModes(true);return}// not the click that ends a drag
   if(e.target.closest('#modesEdit')){setModesEdit(!modesEditing);if(hasKeyboard())$('#modesEdit').focus({preventScroll:true});return}
   const set=e.target.closest('[data-pins]');if(set){const k=set.dataset.pins;savePins(PIN_SETS[k]());renderModesList();if(hasKeyboard())$('#modesPins [data-pins="'+k+'"]')?.focus({preventScroll:true});return}
+  if(e.target.closest('.mode-answer')){openAnswer();return}
   const pick=e.target.closest('.mode-tile')?.querySelector('.mode-pick');if(!pick)return;
   const m=pick.dataset.mode;
   if(!modesEditing){pickMode(m);return}
@@ -144,8 +156,8 @@ function setupModes(){
  });
  $('#modesSearch').addEventListener('input',renderModesList);
  $('#modesSearch').addEventListener('keydown',e=>{
-  if(e.key==='Enter'){e.preventDefault();const first=$('#modesList .mode-pick');if(first)pickMode(first.dataset.mode)}
-  else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();$('#modesList .mode-pick')?.focus()}// stopped here, or modesKeydown would move on from that icon
+  if(e.key==='Enter'){e.preventDefault();const first=$('#modesList .mode-pick');if(answerNow)openAnswer();else if(first)pickMode(first.dataset.mode)}
+  else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();$('#modesList .mode-answer,#modesList .mode-pick')?.focus()}// stopped here, or modesKeydown would move on from that icon
  });
  setupModesDrag();
 }
@@ -173,6 +185,7 @@ function modesKeydown(e){
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(modesOpen())closeModes(true);else if($('#howModal').classList.contains('hidden')&&!$('#historyPanel').classList.contains('open'))openModes();return true}
  if(!modesOpen())return false;
  if(e.key==='Escape'){e.preventDefault();closeModes(true);return true}
+ if(/^Arrow(Up|Down)$/.test(e.key)&&document.activeElement?.matches('.mode-answer')){e.preventDefault();(e.key==='ArrowUp'?$('#modesSearch'):$('#modesList .mode-pick'))?.focus();return true}
  // ← → ↑ ↓ move between the modes, a row up or down at a time; up from the first row goes to the search
  if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&document.activeElement?.matches('.mode-pick')){
   e.preventDefault();const all=[...$('#modesList').querySelectorAll('.mode-pick')],i=all.indexOf(document.activeElement);

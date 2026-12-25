@@ -44,17 +44,18 @@ function xfPickUnit(id,u){
  if(input){input.placeholder=xfExample(id);fitDisplayText(input,11,true)}// the unit's width changed: the number is fitted again
  return true;
 }
+// A unit as people write it (GB, gbps, MiB/s, mins, KG): the one of `kind` it means, or undefined.
+function xfReadUnit(kind,word){
+ if(kind==='weight'||kind==='volume')return Object.keys(XF_UNITS[kind]).find(x=>x.toLowerCase()===word.toLowerCase());
+ if(kind==='time')return {s:'s',sec:'s',secs:'s',second:'s',seconds:'s',m:'min',min:'min',mins:'min',minute:'min',minutes:'min',h:'h',hr:'h',hrs:'h',hour:'h',hours:'h',d:'day',day:'day',days:'day'}[word.toLowerCase()];
+ const p=/^([kmgt])(i?)(b)(ps|\/s|it\/s)?$/i.exec(word);if(!p||!!p[4]!==(kind==='speed'))return;
+ const big=p[1].toUpperCase(),bytes=(big==='K'&&!p[2]?'k':big)+(p[2]?'i':'')+'B';
+ return kind==='size'?bytes:p[2]||(p[3]==='B'&&!/^it/i.test(p[4]))?bytes+'/s':(big==='K'?'k':big)+'bps';
+}
 // Pasted with its unit ("200 GB", "1 Gbps", "12,5 MiB/s", "90 min"): the unit is picked too. b is bits, B bytes.
 function xfPastedUnit(id,text){
  const kind=XF_KIND[id],m=/\d\s*([a-zA-Z]+(?:\/s)?)\s*$/.exec(String(text??''));if(!kind||!m)return;
- let u;
- if(kind==='weight'||kind==='volume')u=Object.keys(XF_UNITS[kind]).find(x=>x.toLowerCase()===m[1].toLowerCase());
- else if(kind==='time')u={s:'s',sec:'s',secs:'s',second:'s',seconds:'s',m:'min',min:'min',mins:'min',minute:'min',minutes:'min',h:'h',hr:'h',hrs:'h',hour:'h',hours:'h',d:'day',day:'day',days:'day'}[m[1].toLowerCase()];
- else{
-  const p=/^([kmgt])(i?)(b)(ps|\/s|it\/s)?$/i.exec(m[1]);if(!p||!!p[4]!==(kind==='speed'))return;
-  const big=p[1].toUpperCase(),bytes=(big==='K'&&!p[2]?'k':big)+(p[2]?'i':'')+'B';
-  u=kind==='size'?bytes:p[2]||(p[3]==='B'&&!/^it/i.test(p[4]))?bytes+'/s':(big==='K'?'k':big)+'bps';
- }
+ const u=xfReadUnit(kind,m[1]);
  if(u&&u!==xfUnit[id])xfPickUnit(id,u);
 }
 $('#toolPanel').addEventListener('change',e=>{

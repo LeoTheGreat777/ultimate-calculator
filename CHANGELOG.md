@@ -6,6 +6,11 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.50.0 – 2026-12-25
+
+### Added
+- **All modes answers questions:** type "100 dollars in euros", "15% of 80", "5 miles in km", "100 with VAT", "200 GB at 100 Mbps" or a calculation in its search and the answer shows right there. Press it to open it in its mode.
+
 ## 0.49.0 – 2026-12-25
 
 ### Added

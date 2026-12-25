@@ -104,6 +104,11 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   all fit, the tabs not on screen show only their icon (`.mode-tabs.icons`; names in aria-label/title). The launcher shows no pins until **Edit** (`#modesEdit`, `setModesEdit`, `.editing`): the title "Pinned modes", the
   **All | Default | None** switch (`#modesPins`, `PIN_SETS`, `savePins`; the matching choice is lit, `pinSetNow`, none when pinned by hand) and a hint take the search's place, each icon gets a mark (`.mode-badge`, filled when pinned; unpinned ones are dimmed)
   and a press pins or unpins instead of opening (`aria-pressed`, "Pin to the bar: Fuel"). Done, or closing, goes back. A change of language re-draws it in place (`renderModesList`), Edit included.
+  The search also answers (answers.js, `modeAnswer`): conversions and currencies in Greek or English (`readUnit`, `readCurrency`; one unit alone goes to
+  its usual partner, `UNIT_OTHER`), % of, discount, tip, VAT, transfer time, from – to hours, calculations. The answer (`.mode-answer`, with the
+  rates' date for money) stands above any mode that matches; a press or Enter opens its mode with those values, the way History does
+  (`restoreModeEntry`), and nothing on screen changes before that. A new mode with a one-line question gets a pattern there. The grid is untouched until something is typed.
+  With a phone's own keyboard open the sheet stands on top of it (`syncModesKeyboard`, `--kb`).
   A new mode: also a place in `MODE_ORDER` and words in `MODE_WORDS`.
 - **Modes are tabs:** a strip of tabs at the top of the card (`MODE_LABELS`, `renderModeTabs`, `switchMode`), one tap
   each, scrolling sideways when they don't fit. They sit in one bar in the key colour (`.mode-tabs`) and share its width

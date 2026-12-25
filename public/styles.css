@@ -957,6 +957,18 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 .mode-pick:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.mode-tile:not(.on) .mode-pick:hover .mode-pick-icon{background:var(--key-hover)}}
 .modes-none{margin:6px 2px;color:var(--muted);font-size:14px}
+/* the answer to what was typed in the search (answers.js) */
+.mode-answer{display:flex;align-items:center;gap:13px;width:100%;min-height:78px;margin:0 0 12px;padding:10px 14px 10px 11px;border:0;border-radius:20px;background:color-mix(in srgb,var(--accent) 20%,var(--card));color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.mode-answer .mode-pick-icon{width:50px;height:50px;background:var(--accent);color:var(--on-accent)}
+.mode-answer-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.mode-answer-text span{font-size:13px;font-weight:550;overflow-wrap:anywhere}
+.mode-answer-text strong{font-size:26px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+.mode-answer-text small{font-size:11.5px;color:color-mix(in srgb,var(--text) 78%,transparent)}
+.mode-answer i{flex:none;width:9px;height:9px;margin-right:3px;border:solid var(--accent2);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.mode-answer:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){.mode-answer:hover{background:color-mix(in srgb,var(--accent) 28%,var(--card))}}
+.mode-answer:active{background:color-mix(in srgb,var(--accent) 28%,var(--card))}
+.modes-ask{margin:10px 4px 2px;color:var(--muted);font-size:12.5px;line-height:1.45}
 /* Edit: choosing the modes in the bar. The title and All | Default | None take the search's place, each icon shows its mark */
 .modes-seg{display:none;align-items:center;gap:2px;flex:none;background:var(--key);border:1px solid var(--border);border-radius:999px;padding:3px 3px 3px 10px}
 .modes-seg-icon{display:inline-flex;color:var(--accent);margin-right:3px}
@@ -979,13 +991,13 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 .modes-modal.editing .mode-tile:not(.pinned) .mode-pick{opacity:.55}
 /* Phones, upright or sideways, and narrow windows (modesSheet in modes.js): a sheet from the bottom, dragged down by its handle */
 @media (max-width:600px),(max-height:499px){
-  .modes-modal{display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42)}
-  .modes-card{position:static;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px);border-radius:26px 26px 0 0;border-bottom:0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .28s cubic-bezier(.2,.85,.25,1);transition:transform .22s cubic-bezier(.2,.85,.25,1)}
+  .modes-modal{display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);padding-bottom:var(--kb,0px)}
+  .modes-card{position:static;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));border-radius:26px 26px 0 0;border-bottom:0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .28s cubic-bezier(.2,.85,.25,1);transition:transform .22s cubic-bezier(.2,.85,.25,1)}
   .modes-modal.closing .modes-card{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1);animation:none}
   .modes-handle{display:block}
   .modes-head{touch-action:none}
   .mode-grid{gap:16px 0}
-  html.landscape .modes-card{width:min(760px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 10px)}
+  html.landscape .modes-card{width:min(760px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 10px - var(--kb,0px))}
 }
 @media (max-width:359px){.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}/* a very narrow phone: three a row, so Αριθμομηχανή fits */
 @media (max-height:499px){html.landscape .mode-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 0}}
