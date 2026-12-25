@@ -6,6 +6,15 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.46.1 – 2026-12-25
+
+### Fixed
+- Deleting a ( with the cursor also deletes the ) that closed it, for √( and sin( too. Before, (−36−65) could end up as
+  −36−65), which gave an Error.
+- = on a calculation with something missing inside its brackets, such as √() or (5+), waits for the rest instead of giving an Error.
+- The brackets of a negative number edited with the cursor: turning −12 or −0,5 positive again always removes them, and a
+  number already in brackets doesn't get a second pair.
+
 ## 0.46.0 – 2026-12-25
 
 ### Added

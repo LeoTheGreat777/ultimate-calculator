@@ -915,6 +915,15 @@ async def reads_right(browser, url):
         if got[1] != shown:
             bad.append([keys, got])
     check(L + 'while it is typed', not bad, bad)
+    # the cursor right after a "(" and ⌫: its ")" goes too, a function's and a nested one's as well; = never works out half a bracket
+    bad = []
+    for keys, shown, above in [('( - 3 6 - 6 5 ) home > <', '−36−65', ''), ('( - 3 6 - 6 5 ) home > < =', '−101', '−36−65'), ('( 3 6 + 6 5 ) * 2 home > <', '36+65×2', ''),
+                               ('9 sqrt + 1 home > <', '9+1', ''), ('( ( 1 + 2 ) * 3 + 4 ) home > <', '(1+2)×3+4', ''), ('( ( 1 + 2 ) * 3 + 4 ) home > > <', '(1+2×3+4)', ''),
+                               ('5 ~ left <', '(−)', ''), ('9 sqrt left < =', '√()', ''), ('5 sqrt left / =', '√(5÷)', ''), ('1 2 ~ left left ~', '12', ''), ('5 sqrt sqrt left ~', '√(−√(5))', '')]:
+        got = await p.evaluate(PRESS, keys)
+        if got[:2] != [above, shown]:
+            bad.append([keys, got])
+    check(L + 'a ( deleted takes its ) with it', not bad, bad)
     got = await p.evaluate("(()=>{clearAll();'5+15'.split('').forEach(c=>c==='+'?operator('+'):digit(c));caretTo(1);backspace();const a=$('#result').textContent;equals();const b=$('#result').textContent;clearAll();digit('5');operator('×');digit('3');caretTo(1);backspace();equals();return [a,b,justCalculated,calcError]})()")
     check(L + 'the first number deleted: +15 is 15, ×3 waits for its number', got == ['+15', '15', False, ''], got)
     # random keys: never two signs or operators side by side, () or (+ after a value
@@ -922,9 +931,10 @@ async def reads_right(browser, url):
       const K={'~':negate,P:makePositive,p:smartParen,'%':percent,'*':()=>operator('×'),'/':()=>operator('÷'),'+':()=>operator('+'),'-':()=>operator('-'),'<':()=>moveCaret(-1),'>':()=>moveCaret(1),B:backspace,'=':equals,C:clearButtonAction};
       const press=k=>/^[\\d,]$/.test(k)?digit(k):K[k]?K[k]():sciKey(k==='('?'open':k===')'?'close':k),out=[],save=saveHistory;saveHistory=()=>{};
       for(let q=0;q<500;q++){clearAll();const seq=[];for(let j=0;j<14;j++){const k=keys[rnd(keys.length)];seq.push(k);press(k);
-        const t=calcError?'':justCalculated?$('#expression').textContent:$('#result').textContent;if(/[+×÷−][+×÷−]|.\\([+×÷]|[^×÷+−(]\\(\\)/.test(t)){out.push([seq.join(' '),t]);break}}}
+        const t=justCalculated||calcError?$('#expression').textContent:$('#result').textContent;let d=0,loose=false;for(const c of t)if(c==='(')d++;else if(c===')'&&--d<0)loose=true;
+        if(loose||calcError==='MATH'&&(d||/\\(\\)|[+×÷−]\\)/.test(t))||/[+×÷−][+×÷−]|.\\([+×÷]|[\\d,)πe!%]\\(\\)/.test(t)){out.push([seq.join(' '),t]);break}}}
       saveHistory=save;clearAll();return out.slice(0,5)}""")
-    check(L + '7.000 random keys: no two signs side by side', not found, found)
+    check(L + '7.000 random keys: no two signs side by side, no ) without its (, errors included', not found, found)
     # really held: a finger or the mouse on +, and + on a keyboard; on a positive number + is a plus however long it is held
     show = "mode==='calc'?$('#result').textContent:unitValueFrom.value"
     for mode in ['calc', 'units']:

@@ -94,7 +94,8 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
 - **EE:** 2 EE 3 is one number. It is kept as `2⋅10^3` (`EE_MUL`, a × of its own) and `expandEE` (numbers.js) writes it out for the
   maths, the working and the display: `2×10^3`, in brackets after ÷, a sign or nCr, `1÷(2×10³)`. 2 × 10 xʸ 3 typed by hand stays
   a multiplication. The exponent is a whole number (`,` and % are refused), an operator right after EE takes its place, C clears the whole number, ± in an exponent changes the exponent's sign, ⌫ removes `×10` whole, the cursor doesn't go inside it.
-- **Edits in the middle:** a bracket or function isn't opened right before an operator or between a value and its `)` (`opensHere`);
+- **Edits in the middle:** a `)` never stands without its `(`: ⌫ on a `(` or function also takes the `)` after the cursor
+  that closed it (`looseCloses`), and `tidyParens` drops any other. = waits (`HALF_DONE`) while a bracket holds nothing or ends with an operator. A bracket or function isn't opened right before an operator or between a value and its `)` (`opensHere`);
   brackets around a number whose sign is taken off go too (`dropPair`); = first puts right what a deletion left (`tidyTyped`:
   (+15) → 15, 02 → 2, `5,+3` → 5+3) and refuses a calculation that starts with × ÷.
 - **± and holding keys:** holding ⌫, C or AC clears everything while still held (`HOLD_KEYS`, `clearEverything`; C turns into AC
