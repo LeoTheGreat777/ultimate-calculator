@@ -37,7 +37,8 @@ setupHoldKeys();setupPressFeedback();setupTopPress();setupSide();setupFunctions(
  document.addEventListener('click',e=>{if(themeMenuOpen()&&!eventInside(e,'#themeMenu,#themeButton'))closeThemeMenu();if(historyClearConfirm&&!eventInside(e,'#historyClearWrap'))clearHistoryConfirm()});
 $('#clearHistory').addEventListener('click',clearHistoryPress);
 window.addEventListener('keydown',e=>{
- if(e.key!=='-')keyMinusEnd(true);// a minus still waiting (held − , ui.js) goes in before the next key
+ if(keyMinus.run&&e.repeat&&e.code===keyMinus.code){e.preventDefault();return}
+ if(e.key!==keyMinus.sign)keyMinusEnd(true);// a minus still waiting (held − , ui.js) goes in before the next key
  if(themeEditorKeydown(e)||themeMenuKeydown(e)||modesKeydown(e))return;
  if(e.target.closest?.('.fn-search')&&e.key!=='Escape')return;// typing in the functions sheet's search
  // Alt+1…9 jumps to a mode (Alt+← / → are left alone: browsers use them for Back / Forward)
@@ -49,10 +50,12 @@ window.addEventListener('keydown',e=>{
  // An open (or focused) dropdown handles its own keys: arrows, Enter, typing to jump to an item.
  if(document.activeElement?.closest?.('select'))return;
  const nothingOpen=$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden');
+ if(!nothingOpen&&e.key!=='Escape')return;// Tips, the working or History is open: keys don't type behind it
  // ? opens Tips (not while typing in a field)
  if(e.key==='?'&&nothingOpen&&!document.activeElement?.matches('input,textarea')){e.preventDefault();showHelp();return}
  // − waits: held for half a second it is ± (as holding the − key on screen), else a minus (keyMinusDown, ui.js)
  if(e.key==='-'&&nothingOpen&&(mode==='calc'||mode==='units'&&!document.activeElement?.matches('select'))){keyMinusDown(e,mode==='calc'?()=>operator('-'):()=>toolKeyInput('-'));return}
+ if(e.key==='+'&&nothingOpen&&(keyMinus.run||mode==='calc'&&valueIsNegative()||mode==='units'&&unitIsNegative()&&!document.activeElement?.matches('select'))){keyMinusDown(e,mode==='calc'?()=>operator('+'):()=>toolKeyInput('+'));return}// held on a negative number: positive
  // F9 = ± (as in Windows Calculator); Shift + − (_) too, as laptops often need Fn for F9
  if((e.key==='F9'||e.key==='_')&&(mode==='calc'||mode==='units')){e.preventDefault();if(nothingOpen){if(mode==='calc')negate();else toolKeyInput('negate')}return}
  if(mode==='units'&&nothingOpen&&(e.key==='('||e.key===')')){e.preventDefault();toolKeyInput(e.key);return}
@@ -69,7 +72,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Backspace'||e.code==='Backspace'){e.preventDefault();if(mode==='calc')backspace();else toolKeyInput('backspace');return;}
  if(e.key==='%'&&mode==='units'){e.preventDefault();toolKeyInput('%');return}
  if(e.key===','||e.key==='.'||e.key==='Decimal'){e.preventDefault();if(mode==='calc')digit('.');else if(toolFieldFocused){const input=document.activeElement,end=input.value.length,a=input.selectionStart??end,b=input.selectionEnd??a;if(noDecimalField(input.id)||/,/.test(input.value.slice(0,a)+input.value.slice(b))){refuseKey(input);return}input.setRangeText(',',a,b,'end');input.dispatchEvent(new Event('input',{bubbles:true}))}else toolKeyInput('.');return}
- if(mode==='calc'&&(e.key==='('||e.key===')')){e.preventDefault();parenthesis(e.key);return}
+ if(mode==='calc'&&(e.key==='('||e.key===')')){e.preventDefault();if(!parenthesis(e.key))refuseKey();return}
  // Delete = the C key: clears the number being typed (Esc clears everything)
  if(e.key==='Delete'&&nothingOpen&&(mode==='calc'||mode==='units')){e.preventDefault();if(mode==='calc')clearButtonAction();else toolKeyInput('clearEntry');return}
  if(e.key==='Escape'){
@@ -102,7 +105,7 @@ loadTools();lang=readLanguage();bindTools();renderHistory();renderTool();renderM
 // A home-screen shortcut (manifest "shortcuts", tools/make-shortcut-icons.py) opens the app in a mode: ./?mode=vat.
 // The address then goes back to plain ./, so a reload or a bookmark opens the Calculator as usual.
 {const m=new URLSearchParams(location.search).get('mode');if(m&&m!=='calc'&&MODE_LABELS.includes(m))switchMode(m);if(location.search)history.replaceState(null,'',location.pathname+location.hash)}
-setupHistoryGestures();
+setupHistoryGestures();setupHistorySwipe($('#historyList'));setupHistorySwipe($('#sideHistoryList'));
 // The browser's own F-keys (help, search, full screen ...) stay out of the app's way; F9 is ± in the app.
 document.addEventListener('keydown',e=>{if(/^F(?:[1-8]|1[0-2])$/.test(e.key))e.stopImmediatePropagation()},true);
 // Works offline: sw.js keeps a copy of the app on the device (the page still comes from the network first).

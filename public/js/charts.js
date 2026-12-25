@@ -134,16 +134,18 @@ function drawToolChart(root){
  if(!(root instanceof Element)){if(!$('#toolChart')||$('#howModal').classList.contains('hidden'))return;root=$('#howContent')}// (rAF passes a time)
  const q=s=>root.querySelector(s),cv=q('.tc-canvas');if(!cv)return;
  const C=chColors(),num=id=>liveToolNumber(id),title=q('.tc-title'),body=q('.tc-body'),legend=q('.tc-legend'),note=q('.tc-note');
- const html=h=>{body.innerHTML=h;cv.hidden=true},both=[{color:C.series[0]},{color:C.series[1]}];
+ // Fuel's table: one font for all its amounts, smaller when the longest is wider than its column
+ const html=h=>{body.innerHTML=h;cv.hidden=true;const cells=[...body.querySelectorAll('.what-if td,.what-if th')];
+  for(let s=13;s>8&&cells.some(c=>c.scrollWidth>c.clientWidth);s-=.5)cells.forEach(c=>c.style.fontSize=(c.tagName==='TH'?Math.min(s,11.5):s)+'px')},both=[{color:C.series[0]},{color:C.series[1]}];
  body.innerHTML='';cv.hidden=false;
  if(mode==='fuel'){
   // what the trip would cost at nearby prices (columns) and consumptions (rows); the middle is the result
   const d=num('fuelD'),c=num('fuelC'),p=num('fuelP');if(d===null||c===null||p===null||d<=0||c<=0||p<=0)return;
-  const ps=p>.2?.1:p/2,cs=c>1?.5:c/2,cost=(cc,pp)=>d*cc/100*pp,cols=[p-ps,p,p+ps],rows=[c-cs,c,c+cs];
+  const ps=p>.2?.1:p/2,cs=c>1?.5:c/2,cost=(cc,pp)=>centsOf(d,cc,pp,.01),cols=[p-ps,p,p+ps],rows=[c-cs,c,c+cs];
   title.textContent=cText('fuelTitle');
   html('<table class="what-if"><tr><th>'+esc(cText('fuelCorner'))+'</th>'+cols.map(x=>'<th>'+esc(money(x))+'/L</th>').join('')+'</tr>'+
    rows.map((cc,r)=>'<tr><th>'+esc(new Intl.NumberFormat(NUMBER_LOCALE,{minimumFractionDigits:1,maximumFractionDigits:2}).format(cc))+'</th>'+cols.map((pp,k)=>'<td'+(r===1&&k===1?' class="me"':'')+'>'+esc(money(cost(cc,pp)))+'</td>').join('')+'</tr>').join('')+'</table>');
-  legend.innerHTML=chLegend([{label:cText('fuelReturn'),value:money(2*cost(c,p))},{label:cText('fuelPer100'),value:money(c*p)}]);
+  legend.innerHTML=chLegend([{label:cText('fuelReturn'),value:money(centsOf(2,d,c,p,.01))},{label:cText('fuelPer100'),value:money(c*p)}]);
   note.textContent=cText('fuelNote').replace('{s}',money(ps)).replace('{v}',money(d*c/100*ps));
  }else if(mode==='energy'){
   const P=num('energyP'),hh=num('energyH'),days=num('energyD'),r=num('energyR');if([P,hh,days,r].some(x=>x===null))return;
@@ -152,7 +154,7 @@ function drawToolChart(root){
   if(days>0&&!items.some(i=>i.hl))items.push({label:cText('days').replace('{n}',chNum(days,1)),n:days,kwh:kwhDay*days,hl:true});
   items.sort((a,b)=>a.kwh-b.kwh);
   title.textContent=cText('energyTitle');
-  html(chRows(items.map(i=>({label:i.label,parts:[i.kwh*r],value:money(i.kwh*r),sub:chNum(i.kwh,2)+' kWh',hl:i.hl}))));
+  html(chRows(items.map(i=>({label:i.label,parts:[i.kwh*r],value:money(centsOf(i.kwh,r)),sub:chNum(i.kwh,2)+' kWh',hl:i.hl}))));
   legend.innerHTML='';note.textContent=cText('energyNote').replace('{v}',chNum(kwhDay,3)+' kWh');
  }else if(mode==='vat'){
   // the same amount at the Greek rates (and the one typed, if it's another)
@@ -192,7 +194,7 @@ function historyChartData(){return historyItems().slice(0,30).reverse().map(x=>(
 function toggleHistoryChart(){
  const wrap=$('#historyChartWrap'),b=$('#historyChartButton');if(!wrap)return;
  const show=wrap.classList.contains('hidden');wrap.classList.toggle('hidden',!show);b?.setAttribute('aria-pressed',String(show));b?.classList.toggle('active',show);
- historyChartPick=null;if(show)requestAnimationFrame(drawHistoryChart);
+ historyChartPick=null;if(show){const p=$('#historyPanel');if(!p.classList.contains('hidden'))p.classList.add('expanded');requestAnimationFrame(drawHistoryChart)}// room for the list under it
 }
 function drawHistoryChart(){
  const wrap=$('#historyChartWrap'),cv=$('#historyChart'),ro=$('#historyChartReadout');if(!wrap||!cv||wrap.classList.contains('hidden'))return;

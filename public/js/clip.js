@@ -25,12 +25,26 @@ function copyResult(){
 // Paste into the Calculator: the number takes the place of the number being typed (or starts one after an operator),
 // typed in through the keys so every limit holds.
 function pasteCalc(text){
- const n=readPastedNumber(text);
- if(!n||digitCount(n.int+n.frac)>MAX_DIGITS){refuseKey();return false}
- if(current&&!justCalculated&&!calcError){if(/\d/.test(current))caretTail=caretTail.replace(/^[\d.]+%?/,'');current='';currentIsPercent=false}
+ // what the app itself copies goes back in whole: 10%, 2i and 2,43 × 10¹⁹
+ const s=String(text??'').trim(),power=s.match(/^(.*\d)\s*[×x*]\s*10\^?([⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+|[-−]?\d+)$/),end=power?'':(s.match(/^[^a-z]*\d\s*([%i])$/i)||[])[1]||'';
+ const n=readPastedNumber(power?power[1]:text);
+ if(!n||!end&&/\d\s*i$/.test(s)||digitCount(n.int+n.frac)>MAX_DIGITS){refuseKey();return false}
+ const typed=/\d/.test(current)&&!justCalculated;
+ if(!justCalculated&&inputLength()-(typed?current.length:0)+n.int.length+n.frac.length+(power?14:6)>MAX_INPUT){refuseKey();return false}
+ const minus=n.neg!==(!justCalculated&&LONE_MINUS.test(current));// a minus waiting for its number stays: 5×− and −3 is 5×3
+ if(current&&!justCalculated){if(typed)caretTail=caretTail.replace(/^[\d.]+%?/,'');current='';currentIsPercent=false}
+ if(power){
+  const exp=[...power[2]].map(c=>{const d='⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c);return d>=0?d:/[⁻−-]/.test(c)?'-':c}).join('');
+  if(!/^-?\d{1,5}$/.test(exp)){refuseKey();return false}
+  parenthesis('(');if(minus)operator('-');
+  for(const c of n.int)digit(c);if(n.frac){digit('.');for(const c of n.frac)digit(c)}
+  sciKey('ee');if(exp[0]==='-')operator('-');for(const c of exp.replace('-',''))digit(c);
+  parenthesis(')');return true;
+ }
  for(const c of n.int)digit(c);
  if(n.frac){digit('.');for(const c of n.frac)digit(c)}
- if(n.neg)negate();
+ if(minus)negate();
+ if(end==='%')percent();else if(end)sciKey('i');
  return true;
 }
 // Paste into one of Units' values: it becomes the value converted from.

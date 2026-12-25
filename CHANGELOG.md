@@ -6,6 +6,104 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.46.1 – 2026-12-25
+
+### Fixed
+- Deleting a ( with the cursor also deletes the ) that closed it, for √( and sin( too. Before, (−36−65) could end up as
+  −36−65), which gave an Error.
+- = on a calculation with something missing inside its brackets, such as √() or (5+), waits for the rest instead of giving an Error.
+- The brackets of a negative number edited with the cursor: turning −12 or −0,5 positive again always removes them, and a
+  number already in brackets doesn't get a second pair.
+
+## 0.46.0 – 2026-12-25
+
+### Added
+- Hold + to make a negative number, or a negative result, positive again. On a positive number + stays a plus.
+
+### Changed
+- EE makes one number, as on scientific calculators: 1 ÷ 2 EE 3 shows 1÷(2×10³) and gives 0,0005 (it gave 500).
+- Two signs or operators never stand side by side: 7+(−ln(3)), 5×(−(2+3)).
+- Graph: an operator takes the place of the one before it, x×(−3) has its brackets, and x² then 3 is x²×3.
+- Units and Currency show the same long minus as the Calculator.
+
+### Fixed
+- With the cursor in the middle, a bracket no longer lands before an operator, 5×(+, or empty, (−5×().
+- After deleting the first number of (5+15), = reads (+15) as 15. 5, then + is 5+.
+- A power of a power reads right: 10^(2⁴), not 10²⁴.
+
+## 0.45.7 – 2026-12-24
+
+### Changed
+- Holding − (±) is simpler. Held twice it takes the sign off again, and pressing − after it no longer piles up signs and
+  brackets, (−(−. 5 × (hold −) 3 + 2 is now 5×(−3)+2, however you make the −3.
+- ± also works on a bracket, a function or π: (5+3) becomes (−(5+3)). On a result, ± twice gives back the calculation as it was.
+- % works on a result (50 becomes 50%) and on a number made negative.
+- Units and Currency follow the same rules as the Calculator, and the other value follows every key (5+ shows 5).
+- A key that can't do anything there gives a small shake.
+
+### Fixed
+- sin and cos of many negative angles in degrees had the wrong sign: sin(−200) is 0,342.
+- 2^π, 1,05^0,0833333333 and other powers with a long exponent gave an error.
+- A digit after x² was added to the power: 7² then 3 is 7²×3. After (5), a 6 is 5×6, not 56.
+- = pressed again after 5 × 10⁻³ subtracted 3 each time.
+- Memory keeps very small and very large numbers, and MR replaces the whole number the cursor is in.
+- A number with two decimal commas can no longer be made by deleting the operator between two numbers.
+- A pasted number keeps the minus typed before it; 10%, 2i and 2,43 × 10¹⁹ paste as they were copied.
+- Units: AC with a temperature shows 32 °F for 0 °C, long results no longer spill 24 digits when you go on from them, very small
+  results keep their digits, and holding C keeps the result in History.
+- Keys no longer type behind an open Tips, History or working window, and 2nd, hyp or Deg no longer hide the working of a result.
+- Graph: roots where a curve only touches the axis are found, and flat or equal functions no longer fill the graph with points.
+  With two or three functions the rows no longer slip under the keys on small screens.
+- Dates: AC clears the picked date, a holiday that falls on another one is counted once, and 31/01 to 01/03 is 1 month, 1 day.
+- Interest works at 0%. Fuel and Energy round to the right cent (20,48 €, not 20,47 €).
+- Equations: small roots next to very large numbers are right, and a system with no answer says so.
+- Ctrl+V in a field takes "€ 1.234,50" or a number copied with a line break, Programmer reads 0B1F as hexadecimal, and Statistics takes ,5.
+- Subnet, Dates, Numbers and Interest say why there is no answer instead of showing nothing.
+- Making the window taller no longer cuts long results, and the keypad no longer moves while you type a long number.
+- Short laptop windows: Scientific fits without scrolling. An iPad Pro 13" or a large Android tablet held sideways fills the screen to the bottom.
+- Fuel's price table no longer overlaps with large amounts, and the History chart leaves room for the list on phones.
+
+## 0.45.6 – 2026-12-19
+
+### Fixed
+- Graph on phones and tablets looks like the other modes: no frame around it, and the footer on one line.
+
+## 0.45.5 – 2026-11-21
+
+### Fixed
+- Dragging the mode highlight past the first or last tab no longer cuts off its round corners or slides it off the bar.
+  It stays on the tab and just gets a little smaller, then springs back when you let go.
+
+## 0.45.4 – 2026-11-21
+
+### Fixed
+- On iPhone, tapping a mode sometimes left the highlight covering only its icon and first letter. It now always ends
+  on the whole tab, and checks itself once the tabs stop moving.
+
+## 0.45.3 – 2026-11-20
+
+### Changed
+- Dragging in the mode bar opens each mode as the highlight reaches it: the old name folds to its icon and the new one unfolds while your finger is still moving. Let go and the highlight springs onto the mode.
+
+### Fixed
+- After switching modes, the highlight sometimes covered only part of the mode's tab.
+
+## 0.45.2 – 2026-11-16
+
+### Changed
+- Dragging in the mode bar: the highlight follows your finger or mouse exactly, even for a tiny move. Let go and it springs back to its mode, or, if it is nearer the next mode, opens that one.
+- When you switch modes, the mode's name fades in as a whole word instead of appearing letter by letter from the left.
+
+## 0.45.1 – 2026-11-16
+
+### Changed
+- Dragging in the mode bar now switches mode as you go: every mode your finger reaches opens at once with its full name, as fast as your finger moves, and letting go always leaves a whole mode. Before, the highlight could be left between two modes.
+
+## 0.45.0 – 2026-11-16
+
+### Added
+- Drag the highlight in the mode bar, with a finger or the mouse, from the mode on screen to another one: it follows, and letting go opens that mode. A tap works as before.
+
 ## 0.44.3 – 2026-11-16
 
 ### Changed

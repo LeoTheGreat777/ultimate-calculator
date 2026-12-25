@@ -139,8 +139,11 @@ the language switch, and that nothing is cut off at phone sizes, in both languag
 for what you add or fix. `phone_sizes` (part of the run) opens every tab, sheet and popup on the popular phones in `PHONES`
 (iPhone SE to Pro Max, iPhone Duo, Pixel, Galaxy S/A, Fold, Flip, upright and sideways) in both languages and checks them with
 `tests/layout_probe.js`: no text over text, nothing cut or off screen, keys and buttons big enough. After any change to
-the layout, text lengths or a new tab/sheet, run `python3 tests/test_app.py --phones` (about 2 minutes) before the full run;
-a new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`, a new popular phone into `PHONES`.
+the layout, text lengths or a new tab/sheet, run `python3 tests/test_app.py --phones` (about 4 minutes) before the full run;
+a new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`, a new popular phone into `PHONES`
+(`COMPUTERS` holds the sizes of computer windows it also checks). `tool_answers` holds the tools' numbers and messages, with one table of every unit's size.
+`--only desktop,limits` runs just those test functions, `--times` shows how long each takes. `odd_keys` holds key orders nobody
+plans (± twice, operators after a lone minus …) for the Calculator and Units, `random_keys` a fixed set of random ones, `reads_right` how calculations read (EE, signs, holding +, the cursor, Graph): add a sequence there when a key misbehaves.
 GitHub runs the same tests on the built site before every deploy; to do that yourself
 (after changing the build, or if something only breaks once deployed): `npm ci && node tools/build.mjs && python3 tests/test_app.py --site build`.
 

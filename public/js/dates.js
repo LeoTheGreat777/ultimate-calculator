@@ -38,16 +38,17 @@ function workingDays(a,b){
  const total=b-a+1,full=Math.floor(total/7);let weekdays=full*5;
  for(let n=a+full*7;n<=b;n++)if(isWeekday(n))weekdays++;
  const off=[];
- for(let y=dayParts(a).y;y<=dayParts(b).y;y++)greekHolidays(y).forEach(([n,name])=>{if(n>=a&&n<=b&&isWeekday(n))off.push([n,name])});
+ for(let y=dayParts(a).y;y<=dayParts(b).y;y++)greekHolidays(y).forEach(([n,name])=>{if(n<a||n>b||!isWeekday(n))return;const same=off.find(o=>o[0]===n);if(same)same[1]+=' '+name;else off.push([n,name])});// 1 May can be Easter Monday too: one day off
  off.sort((x,y)=>x[0]-y[0]);
  return {days:weekdays-off.length,weekdays,weekend:total-weekdays,off};
 }
-// Years, months and days from a to b (a <= b), the way people count them.
+// Years, months and days from a to b (a <= b), the way people count them: whole months first (from the 31st, a month
+// later is the last day of a shorter month), then the days left: 31/01 to 01/03 is 1 month, 1 day.
 function ymd(a,b){
- const A=dayParts(a),B=dayParts(b);let y=B.y-A.y,m=B.m-A.m,d=B.d-A.d;
- if(d<0){m--;d+=dayParts(dayNumber(B.y,B.m,1)-1).d}
- if(m<0){y--;m+=12}
- return {y,m,d};
+ const A=dayParts(a),B=dayParts(b);
+ const after=k=>{const m=A.m-1+k,y=A.y+Math.floor(m/12),mm=m%12;return Math.min(dayNumber(y,mm+1,A.d),dayNumber(y,mm+2,1)-1)};
+ let k=(B.y-A.y)*12+B.m-A.m;if(after(k)>b)k--;
+ return {y:Math.floor(k/12),m:k%12,d:b-after(k)};
 }
 function dText(k,n){
  const w={el:{day:['ημέρα','ημέρες'],work:['εργάσιμη','εργάσιμες'],week:['εβδομάδα','εβδομάδες'],month:['μήνας','μήνες'],year:['χρόνος','χρόνια']},
@@ -58,7 +59,7 @@ const ymdText=v=>[v.y&&dText('year',v.y),v.m&&dText('month',v.m),(v.d||(!v.y&&!v
 const weeksText=n=>[n>=7&&dText('week',Math.floor(n/7)),(n%7||n<7)&&dText('day',n%7)].filter(Boolean).join(', ');
 const HOLIDAY_NAMES={el:{newYear:'Πρωτοχρονιά',epiphany:'Θεοφάνια',cleanMonday:'Καθαρά Δευτέρα',mar25:'25η Μαρτίου',goodFriday:'Μεγάλη Παρασκευή',easterMonday:'Δευτέρα του Πάσχα',may1:'Πρωτομαγιά',whitMonday:'Αγίου Πνεύματος',aug15:'15 Αυγούστου',oct28:'28η Οκτωβρίου',christmas:'Χριστούγεννα',dec26:'Σύναξη της Θεοτόκου'},
  en:{newYear:'New Year',epiphany:'Epiphany',cleanMonday:'Clean Monday',mar25:'25 March',goodFriday:'Good Friday',easterMonday:'Easter Monday',may1:'May Day',whitMonday:'Whit Monday',aug15:'15 August',oct28:'28 October',christmas:'Christmas',dec26:'Boxing Day'}};
-const holidayList=(off,max,dates=true)=>off.slice(0,max).map(([n,name])=>(dates?dateText(n).slice(0,5)+' ':'')+HOLIDAY_NAMES[lang==='el'?'el':'en'][name]).join(', ')+(off.length>max?', …':'');
+const holidayList=(off,max,dates=true)=>off.slice(0,max).map(([n,name])=>(dates?dateText(n).slice(0,5)+' ':'')+name.split(' ').map(k=>HOLIDAY_NAMES[lang==='el'?'el':'en'][k]).join(' / ')).join(', ')+(off.length>max?', …':'');
 // Steps working days from a: n of them forward (or back, if n is negative). The start day itself isn't counted.
 function addWorkingDays(a,n){let d=a,k=Math.abs(n);const s=Math.sign(n);while(k>0){d+=s;if(d<DATE_MIN||d>DATE_MAX)return null;if(isWorkingDay(d))k--}return d}
 // The details under "between" (in the keypad's space), as label/value rows.
@@ -88,8 +89,9 @@ function datesCalculate(){
  }
  const a=dateField('dateStart'),raw=normalizeNumericInput(fieldValue('dateDays'));
  if(a===null||!/^-?\d+$/.test(raw))return none();
- const n=Number(raw);if(!Number.isSafeInteger(n)||(work&&Math.abs(n)>50000))return none();
- const b=work?addWorkingDays(a,n):a+n;if(b===null||b<DATE_MIN||b>DATE_MAX)return none();
+ const n=Number(raw),why=text=>{setToolResult('—',text,null);renderDateDetails(null)};
+ if(work&&Math.abs(n)>50000)return why(el?'Έως 50.000 εργάσιμες ημέρες':'Up to 50.000 working days');
+ const b=work?addWorkingDays(a,n):a+n;if(b===null||!(b>=DATE_MIN&&b<=DATE_MAX))return why(el?'Μόνο έτη 1000 έως 9999':'Only years 1000 to 9999');
  // working days: which days were skipped on the way (weekends, and public holidays by name)
  const lo=Math.min(a,b)+(n<0?0:1),hi=Math.max(a,b)-(n<0?1:0),w=work&&n&&hi>=lo?workingDays(lo,hi):null;
  const skipped=w?[w.weekend&&fmt(w.weekend)+' '+(el?(w.weekend===1?'ημέρα Σαββατοκύριακου':'ημέρες Σαββατοκύριακου'):(w.weekend===1?'weekend day':'weekend days')),

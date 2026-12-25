@@ -8,7 +8,7 @@ const statValues=()=>String(toolState.stats?.inputs?.statList||'').split(';').fi
 function setStatValues(list){const inp=toolState.stats.inputs;if(list.length)inp.statList=list.join(';');else delete inp.statList}
 // a typed or pasted number as kept in the list (-12,5); null if it isn't one
 function statNumber(s){
- s=String(s??'').replace(/\./g,'').replace(/,$/,'');
+ s=String(s??'').replace(/\./g,'').replace(/,$/,'').replace(/^(-?),/,(m,g)=>g+'0,');// ,5 is 0,5
  if(!/^-?\d+(,\d+)?$/.test(s)||digitCount(s)>MAX_DIGITS)return null;
  s=s.replace(/^(-?)0+(?=\d)/,'$1');return /^-0(,0+)?$/.test(s)?'0':s;
 }

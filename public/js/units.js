@@ -33,7 +33,9 @@ function unitValueFormat(value){
 function formatUnitDisplayValue(value){
  const s=String(value??'').trim();
  if(!s)return '0';
- return formatInputDisplay(s);
+ // a number longer than can be typed is a finished value carried on (1 ÷ 3 =, then +): rounded, as it was shown
+ const kept=[],text=s.replace(/[\d.]+/g,m=>digitCount(m)>MAX_DIGITS&&kept.push(formatUnitResult(m))?'\u0005':m);
+ return formatInputDisplay(text).replace(/([×÷+\-])[-−]$/,'$1(−').replace(/^−$/,'(−').replace(/\u0005/g,()=>kept.shift());// a minus waiting for its number: 5×(−, as in the Calculator
 }
 function renderUnitsDisplay(){
  const d=$('#calculatorDisplay');
@@ -87,7 +89,7 @@ function renderUnitsDisplay(){
    const source=unitExpressions[unitSource]?.trim()?unitSource:unitExpressions[changed]?.trim()?changed:(unitExpressions.from?.trim()?'from':unitExpressions.to?.trim()?'to':changed);
    unitSource=source;
    unitActiveInput=source;
-   unitReplaceOnNextKey=false;
+   unitReplaceOnNextKey=unitReplaceOnNextKey||!unitSourceTyped;// a finished value stays one: the next digit starts a new number
    convertUnitExpression(source);
  };
  // After picking from a menu, the keyboard goes straight back to typing numbers.
@@ -103,7 +105,7 @@ function renderUnitsDisplay(){
    unitExpressions={from:to,to:from};
    unitSource=unitSource==='from'?'to':'from';
    unitActiveInput=unitSource;
-   unitReplaceOnNextKey=false;unitSourceTyped=false;
+   unitReplaceOnNextKey=true;unitSourceTyped=false;
    convertUnitExpression(unitSource);
  });
  updateUnitsDisplay();
@@ -118,6 +120,7 @@ function formatUnitResult(s){
  if(intDigits>MAX_SHOWN_DIGITS)return ratScientific(r);
  const abs=Math.abs(Number(raw)),dec=abs<1?Math.min(12,Math.max(6,Math.ceil(-Math.log10(abs))+5)):Math.min(6,MAX_SHOWN_DIGITS-intDigits);
  const rounded=ratToRoundedDecimal(r,dec);
+ if(abs<1e-7&&!ratEq(ratFromString(rounded),r))return ratScientific(r);// too small for 6 digits in 12 decimals
  return rounded==='0'||rounded.replace(/^-/,'').split('.')[0].length>MAX_SHOWN_DIGITS?ratScientific(r):formatGroupedNumber(rounded);
 }
 // Only what you are typing shows exactly as typed; every other value (converted, finished with =, brought from
@@ -126,7 +129,7 @@ let unitSourceTyped=false;
 function unitSideText(side){
  const expr=unitExpressions[side]??'0';
  if(unitError&&side!==unitSource)return t(ERROR_TEXT[unitError]);
- return side===unitSource&&unitSourceTyped&&!unitReplaceOnNextKey?formatUnitDisplayValue(expr):formatUnitResult(expr);
+ return minusSign(side===unitSource&&unitSourceTyped&&!unitReplaceOnNextKey?formatUnitDisplayValue(expr):formatUnitResult(expr));// the long −, as in the Calculator
 }
 // The number being typed at the end of the Units value, which C clears (like the calculator's C); null when there is
 // none (then C clears both values). The key shows C while anything is typed (5+ too), AC for a finished value, one
@@ -136,11 +139,17 @@ function unitEntry(){
  if(!unitSourceTyped||unitReplaceOnNextKey)return null;
  const v=unitExpressions[unitActiveInput==='to'?'to':'from']||'';
  if(v==='0')return null;
- if(/(^|[*/(])-$/.test(v))return '-';
+ if(unitLoneMinus.test(v))return v.slice(-1);
+ const signed=v.match(SIGNED_NUMBER);if(signed)return signed[0];// (−5)
  const m=v.match(/([-−]?)([\d.]+%?)$/);if(!m)return null;
  const before=v.slice(0,-m[0].length);// the minus is the number's own at the start or after × ÷ (, otherwise it is subtraction
- return (m[1]&&(before===''||/[*/(]$/.test(before))?m[1]:'')+m[2];
+ return (m[1]&&(before===''||/[-+*/(]$/.test(before))?m[1]:'')+m[2];
 }
+// a minus waiting for its number, typed (after × ÷ or a bracket) or made with ± (− , after any operator)
+const unitLoneMinus=/(?:^|[*/(])-$|(?:^|[-+*/(])−$/;
+// what can be worked out so far: operators and brackets still waiting at the end left out (5+ is 5)
+const unitSoFar=s=>String(s??'').trim().replace(/[-−+*/(.]+$/,'')||'0';
+let unitNumberClosed=false;// (5): the brackets went, but a digit after them is multiplied
 function updateUnitsDisplay(){refreshSide();
  const from=$('#unitValueFrom'),to=$('#unitValueTo');
  if(!from||!to)return;
@@ -182,14 +191,8 @@ function unitConvertValue(category,value,from,to){
 function convertUnitExpression(source='from'){
  const cc=$('#unitCategory')?.value,fu=$('#unitFrom')?.value,tu=$('#unitTo')?.value;
  if(!cc||!fu||!tu)return;
- const expr=String(unitExpressions[source]??'').trim();
- if(!expr){
-   unitExpressions[source]='0';
-   unitExpressions[source==='from'?'to':'from']='0';
-   updateUnitsDisplay();
-   return;
- }
- const value=unitEvaluate(expr);
+ const value=unitEvaluate(unitSoFar(unitExpressions[source]));
+ if(!String(unitExpressions[source]??'').trim())unitExpressions[source]='0';
  if(value===null){
    updateUnitsDisplay();
    return;
@@ -202,9 +205,9 @@ function equalsUnits(){
  setTimeout(recordModeHistory,0);
  const source=unitSource||unitActiveInput||'from';
  const other=source==='from'?'to':'from';
- const expr=tidyParens(String(unitExpressions[source]??'').trim());// brackets left open at the end are dropped, as in the calculator
+ const expr=tidyParens(String(unitExpressions[source]??'').trim().replace(/\.$/,''));// brackets left open at the end are dropped, as in the calculator
  const value=unitEvaluate(expr);
- if(value===null)return;
+ if(value===null){if(!unitError)refuseKey(unitValueEl(source));return}
  const cc=$('#unitCategory')?.value,fu=$('#unitFrom')?.value,tu=$('#unitTo')?.value;
  if(!cc||!fu||!tu)return;
  unitExpressions[source]=unitValueFormat(value);unitSourceTyped=false;
@@ -225,65 +228,94 @@ function populateUnits(preserve=true){
  from.innerHTML=unitOptions(category,preserve&&keys.includes(previousFrom)?previousFrom:pick?.from??keys[0]);
  to.innerHTML=unitOptions(category,preserve&&keys.includes(previousTo)?previousTo:pick?.to??(keys[1]||keys[0]));
 }
-// Keys typed into the Units value (keypad and keyboard). Called through toolKeyInput.
+// Keys typed into the Units value (keypad and keyboard). Called through toolKeyInput. The keys do what they do in the
+// Calculator (calculator.js: operator, negate, parenthesis, digit); a key that can't do anything shakes the value.
 function unitKeyInput(key){
- const side=unitActiveInput||'from';
+ const side=unitActiveInput||'from',ok=typeUnitKey(side,key);
+ if(!ok)refuseKey(unitValueEl(side));
+ return ok;
+}
+// is the value typed last (or the finished one) negative? Holding + makes it positive (as makePositive in the Calculator)
+function unitIsNegative(side=unitActiveInput||'from'){
+ const v=unitExpressions[side]||'';
+ if(unitReplaceOnNextKey||!unitSourceTyped)return /^[-−]/.test(v);
+ if(unitLoneMinus.test(v)||SIGNED_NUMBER.test(v)||/(?:^|[-+*/(])[-−][\d.]+%?$/.test(v))return true;
+ let d=0,i=v.length-1;if(v[i]!==')')return false;for(;i>=0;i--){if(v[i]===')')d++;else if(v[i]==='('&&--d===0)break}
+ return /^\([-−]\(.*\)\)$/.test(v.slice(i));
+}
+function typeUnitKey(side,key){
+ if(key==='positive')return unitIsNegative(side)&&typeUnitKey(side,'negate');
  let value=unitExpressions[side]||'';
- if(key==='clear'){unitError='';unitExpressions={from:'0',to:'0'};unitSource=side;unitReplaceOnNextKey=true;unitSourceTyped=false;updateUnitsDisplay();return true}
- if(key==='clearEntry'){const e=unitEntry();if(!e)return unitKeyInput('clear');value=value.slice(0,-e.length)||'0';unitExpressions[side]=value;unitSource=side;convertUnitExpression(side);return true}
- const afterValue=/[\d.%)]$/,opener=/(^|[+*/(])$/;
- if(key==='backspace'){unitReplaceOnNextKey=false;value=value.slice(0,-1)||'0'}
+ if(key==='clear'){
+   recordModeHistory();// as AC in every tool: the result is kept
+   unitError='';unitNumberClosed=false;unitExpressions={from:'0',to:'0'};unitSource=side;unitReplaceOnNextKey=true;unitSourceTyped=false;convertUnitExpression(side);return true}
+ if(key==='clearEntry'){const e=unitEntry();if(!e)return typeUnitKey(side,'clear');value=value.slice(0,-e.length)||'0';unitNumberClosed=false;unitExpressions[side]=value;unitSource=side;convertUnitExpression(side);return true}
+ const finished=unitReplaceOnNextKey||!unitSourceTyped,closed=unitNumberClosed&&!finished,afterValue=/[\d.%)]$/,lone=unitLoneMinus.test(value);
+ if(value==='0'&&['paren','(','negate'].includes(key))value='';
+ if(['+','-','*','/','%','paren',')'].includes(key))value=value.replace(/\.$/,'');// 5, and an operator: 5+
+ if(key==='backspace'){
+   if(finished||digitCount(value)>MAX_DIGITS&&/^-?[\d.]+$/.test(value)){// a finished value: its digits as shown
+     const shown=formatUnitResult(value);value=shown.includes('×')?'0':shown.replace(/\./g,'').replace(',','.')}
+   value=value.slice(0,-1)||'0';if(value==='-')value='0';
+ }
  else if(key==='negate'){
-   // ±: flip the sign of the last number, or start a negative one (works on a carried or finished value too)
-   if(value==='0')value='';
-   const m=value.match(/(^|[+*/(-])([-−]?)([\d.]+%?)$/);// a minus made with ± is "−" (shown in brackets)
-   if(m)value=value.slice(0,value.length-m[0].length)+m[1]+(m[2]?'':'−')+m[3];
-   else if(/-$/.test(value)&&opener.test(value.slice(0,-1)))value=value.slice(0,-1);
-   else if(value===''||/[+*/(-]$/.test(value))value+='-';
-   else return false;
-   unitReplaceOnNextKey=false;
-   if(!unitSourceTyped){unitExpressions[side]=value||'0';unitSource=side;convertUnitExpression(side);return true}
+   if(finished&&/\d/.test(value)){// a finished value just changes its sign, and the next digit still starts a new number
+     unitExpressions[side]=/^[-−]/.test(value)?value.slice(1):'-'+value;unitSource=side;unitReplaceOnNextKey=true;unitSourceTyped=false;convertUnitExpression(side);return true}
+   const signed=value.match(SIGNED_NUMBER),m=value.match(/([\d.]+%?)$/);
+   if(lone)value=value.slice(0,-1);
+   else if(signed)value=value.slice(0,-signed[0].length)+signed[1];
+   else if(m){
+     const before=value.slice(0,-m[0].length);
+     if(/(?:^|[*/(])-$|(?:^|[-+*/(])−$/.test(before))value=before.slice(0,-1)+m[0];// it has a sign: off
+     else value=before+(before.endsWith('(')?'−'+m[0]:'(−'+m[0]+')');
+   }
+   else if(/\)$/.test(value)){
+     let d=0,i=value.length-1;for(;i>=0;i--){if(value[i]===')')d++;else if(value[i]==='('&&--d===0)break}
+     const v=value.slice(i),head=value.slice(0,i);
+     value=/^\([-−]\(.*\)\)$/.test(v)&&closeParen('('+v.slice(2,-1))===v.slice(2,-1)?head+v.slice(2,-1):head+'(−'+v+')';// (5+3) → (−(5+3)) and back
+   }
+   else value+='−';
  }
  else{
-   if(unitReplaceOnNextKey&&['+','-','*','/'].includes(key))unitReplaceOnNextKey=false;
-   else if(unitReplaceOnNextKey&&key!=='%'){value='';unitReplaceOnNextKey=false}
-   if(value==='0'&&(key==='paren'||key==='('))value='';
+   if(unitReplaceOnNextKey&&!['+','-','*','/','%'].includes(key))value='';
    const open=(value.match(/\(/g)||[]).length-(value.match(/\)/g)||[]).length;
    if(key==='paren'||key==='('||key===')'){
      // the same smart ( ) as the calculator: closes when one is open after a number; after a calculation with none open, puts the brackets around it; otherwise opens (× first after a number)
      const close=key===')'||(key==='paren'&&open>0&&afterValue.test(value));
      if(open<=0&&afterValue.test(value)&&key!=='('&&topOperator(value))value='('+value+')';// nothing open: around everything, 5+5 → (5+5)
-     else if(close){if(open<=0||!afterValue.test(value))return false;value=closeParen(value)}// (5) and ((…)) lose the brackets
+     else if(close){if(open<=0||!afterValue.test(value))return false;value=closeParen(value);unitNumberClosed=!/\)$/.test(value);unitExpressions[side]=value;unitReplaceOnNextKey=false;unitSource=side;unitSourceTyped=true;convertUnitExpression(side);return true}// (5) and ((…)) lose the brackets
      else value+=afterValue.test(value)?'*(':'(';
    }else if(key==='.'||key===','){
-     const tail=value.split(/[+*/()-]/).pop();
-     if(!tail.includes('.'))value+=afterValue.test(value)&&!/[)%]$/.test(value)?'.':/[)%]$/.test(value)?'*0.':'0.';
+     if(closed||/[)%]$/.test(value))value+='*0.';
+     else{const tail=value.split(/[-−+*/()]/).pop();if(tail.includes('.'))return false;value+=tail?'.':'0.'}
    }else if(key==='%'){
-     if(!afterValue.test(value)||value.endsWith('%'))return false;
-     value+='%';
+     const signed=value.match(SIGNED_NUMBER);
+     if(signed&&!signed[0].includes('%'))value=value.slice(0,-1)+'%)';// (−5) → (−5%)
+     else if(/[\d.]$/.test(value))value+='%';
+     else return false;
    }else if(key==='-'){
-     // like the calculator: − after × ÷ ( starts a negative number; after + or − it replaces / toggles
-     if(value===''||value==='0')value='-';
-     else if(/[*/(]$/.test(value))value+='-';
-     else if(/[+-]$/.test(value)){
-       if(value.endsWith('-'))value=value.slice(0,-1);
-       else value=value.slice(0,-1)+'-';
-     }else value+='-';
+     // like the calculator: − after × ÷ ( starts a negative number; after + or − it takes its place
+     if(lone)return false;
+     if(value==='0'||value==='')value='-';
+     else if(/[+-]$/.test(value))value=value.slice(0,-1)+'-';
+     else value+='-';
    }else if(/^[0-9]$/.test(key)){
      if(value==='0')value=key;
-     else if(/(?:^|[+*/(-])0$/.test(value))value=value.slice(0,-1)+key;
-     else if(numberFull(value)){refuseKey(unitValueEl(side));return false}// 15 digits a number
-     else if(/\)$/.test(value))value+='*'+key;
+     else if(closed||/[)%]$/.test(value))value+='*'+key;// after a bracket or a percent: multiplied
+     else if(/(?:^|[-−+*/(])0$/.test(value))value=value.slice(0,-1)+key;
+     else if(numberFull(value))return false;// 15 digits a number
      else value+=key;
    }
    else if(['+','*','/'].includes(key)){
-     if(!value||/\($/.test(value))return false;
-     if(/[*/(]-$/.test(value))value=value.slice(0,-2)+key;
-     else if(/[+*/-]$/.test(value))value=value.slice(0,-1)+key;
+     if(lone)value=value.slice(0,-1)||'0';// the minus waiting for its number goes, and the operator takes its place
+     if(lone&&(value==='0'||/\($/.test(value)));
+     else if(!value||/\($/.test(value))return false;
+     else if(/[-+*/]$/.test(value))value=value.slice(0,-1)+key;
      else value+=key;
    }else return false;
  }
- if(value.length>MAX_INPUT&&value.length>(unitExpressions[side]||'').length){refuseKey(unitValueEl(side));return false}// 150 characters
- unitExpressions[side]=value;unitSource=side;unitSourceTyped=true;convertUnitExpression(side);return true;
+ if(value.length>MAX_INPUT&&value.length>(unitExpressions[side]||'').length)return false;// 150 characters
+ unitNumberClosed=false;unitReplaceOnNextKey=false;
+ unitExpressions[side]=value||'0';unitSource=side;unitSourceTyped=true;convertUnitExpression(side);return true;
 }
 const unitValueEl=side=>$(side==='to'?'#unitValueTo':'#unitValueFrom');

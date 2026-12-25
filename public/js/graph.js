@@ -13,8 +13,11 @@ function gTokens(src){
  }
  return out;
 }
-// x^(1/3) of a negative x is a real cube root, not NaN.
-function gPow(b,e){if(b<0&&e!==0){const inv=1/e,n=Math.round(inv);if(Math.abs(inv-n)<1e-9&&Math.abs(n)%2===1)return -Math.pow(-b,e)}return Math.pow(b,e)}
+// A negative x to a power with an odd root is real, as in the Calculator: (−8)^(1/3) = −2, (−8)^(2/3) = 4.
+function gPow(b,e){
+ if(b<0&&!Number.isInteger(e))for(let n=3;n<=99;n+=2){const m=Math.round(e*n);if(m&&Math.abs(e*n-m)<1e-9)return (m%2?-1:1)*Math.pow(-b,e)}
+ return Math.pow(b,e);
+}
 // Returns a function of x, or null if the text is empty or not a valid formula.
 // Supports + − × ÷ ^, parentheses (missing ")" are closed at the end), x, π, e, sin cos tan asin acos atan √ sqrt ln log abs exp,
 // and implied multiplication: 2x, 3(x+1), 2sin(x), xπ. "sin x^2" means sin(x²); "-x^2" means −(x²).
@@ -39,8 +42,8 @@ function gParse(src){
 }
 const G_SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
 function gPretty(src){
- return String(src).replace(/sqrt/g,'√').replace(/pi/g,'π').replace(/\^(\d+)(?![\d.])/g,(m,d)=>[...d].map(c=>G_SUP[c]).join(''))
-  .replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',');
+ return bracketSigns(String(src).replace(/pi/g,'π')).replace(/sqrt/g,'√').replace(/pi/g,'π').replace(/\^(\d+)(?![\d.])/g,(m,d)=>[...d].map(c=>G_SUP[c]).join(''))
+  .replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',').replace(/([×÷^])−$/,'$1(−');// a minus waiting for its number, as in the Calculator
 }
 
 /* ---------- Graph mode: state ---------- */
@@ -91,14 +94,25 @@ function renderGraphKeypad(){
  k.innerHTML=GRAPH_KEYS.map(([label,g])=>{const cls=/^\d$|^[.]$/.test(g)?'':['/','*','-','+'].includes(g)?' operator':['back','clear','paren'].includes(g)?' utility':' fn-key';
   const aria=g==='back'?' aria-label="'+esc(t('deleteKey'))+'"':'';return '<button class="key'+cls+'" data-g="'+esc(g)+'" type="button"'+aria+'>'+(g==='back'?BACK_ICON:esc(label))+'</button>'}).join('');
 }
-function graphChanged(){graphTrace=null;renderGraphFns();drawGraphSoon()}
+function graphChanged(){const rows=$$('#graphFns .graph-fn').length;graphTrace=null;renderGraphFns();if(rows!==graph.fns.length)fitLayout();drawGraphSoon()}// one more row: the keys may have to give way
 function graphKey(k){
  if(k==null)return;
- let s=graph.fns[graph.active]??'';
+ let s=graph.fns[graph.active]??'';const refuse=()=>refuseKey($('#graphFns .graph-fn.active .graph-fn-src'));
+ const powered=graph.powered;graph.powered=k==='^2';
+ if(powered&&/^[\d.]$/.test(k)&&s.endsWith('^2'))s+='*';// x² then 3 is x²×3, not x²³
  if(k==='back'){const m=s.match(/(?:asin|acos|atan|sqrt|sin|cos|tan|abs|exp|log|ln|√)\($/);s=m?s.slice(0,-m[0].length):s.slice(0,-1)}
  else if(k==='clear'){recordModeHistory();s=''}// the functions go to Graph's History first
  // a function of up to 120 characters, numbers of up to 15 digits (as in the calculator)
- else if(s.length>=120||/^\d$/.test(k)&&numberFull(s)){refuseKey($('#graphFns .graph-fn.active .graph-fn-src'));return}
+ else if(s.length>=120||/^\d$/.test(k)&&numberFull(s)){refuse();return}
+ // operators as in the Calculator: one takes the place of another (a minus may follow × ÷ ^), and × ÷ + need something before them
+ else if(/^[+\-*\/^]/.test(k)&&/(?:^|[+\-*\/^(])$/.test(s)){
+  const minus=k==='-',neg=/(?:^|[*\/^(])-$/.test(s),base=neg?s.slice(0,-1):s;
+  if(minus?neg:!base||/\($/.test(base)){refuse();return}
+  s=minus&&/(?:^|[*\/^(])$/.test(s)?s+k:base.replace(/[+\-*\/^]$/,'')+k;
+ }
+ else if(k[0]==='^'){const m=s.match(/(?:[\d.]+|x|π|e|\([^()]*\))\^[\d.]+$/);s=(m?s.slice(0,m.index)+'('+m[0]+')':s)+k}// (x²)², not x²²
+ else if(k==='.'){const tail=s.match(/[\d.]*$/)[0];if(tail.includes('.')){refuse();return}s+=tail?'.':'0.'}
+ else if(k===')'&&(openParens(s)<=0||/[+\-*\/^(]$/.test(s))){refuse();return}
  else if(k==='paren'){const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;s+=open>0&&/[0-9.xπe)]$/.test(s)?')':'('}
  else s+=k;
  graph.fns[graph.active]=s;graphChanged();
@@ -194,23 +208,34 @@ function gGolden(f,a,b,wantMax){const g=(Math.sqrt(5)-1)/2,s=wantMax?-1:1;let c=
 function graphKeyPoints(fs,x0,x1,n){
  const pts=[],xs=[];for(let i=0;i<=n;i++)xs.push(x0+(x1-x0)*i/n);
  const ys=fs.map(f=>f?xs.map(x=>{const y=f(x);return Number.isFinite(y)?y:NaN}):null);
- const add=(i,type,x,y,j)=>{const loose=type==='min'||type==='max';x=gSnap(x,loose?1e-6:1e-9);y=gSnap(y,loose?1e-9:1e-9);if(!Number.isFinite(x)||!Number.isFinite(y))return;const tol=(x1-x0)*1e-6;if(pts.some(p=>p.i===i&&(p.type===type||type==='yint')&&Math.abs(p.x-x)<tol&&Math.abs(p.y-y)<tol*1e3+1e-9))return;if(pts.length<80)pts.push({i,type,x,y,j})};
+ const add=(i,type,x,y,j)=>{const loose=type==='min'||type==='max';x=gSnap(x,loose?1e-6:1e-9);y=gSnap(y,loose?1e-9:1e-9);if(!Number.isFinite(x)||!Number.isFinite(y))return;const tol=(x1-x0)*1e-6;if(pts.some(p=>p.i===i&&p.j===j&&(p.type===type||type==='yint')&&Math.abs(p.x-x)<tol&&Math.abs(p.y-y)<tol*1e3+1e-9))return;if(pts.length<80)pts.push({i,type,x,y,j})};
+ // The zeros of d sampled as y (a function, or the difference of two): sign changes, samples at 0 (but not a stretch of
+ // them: the same curve, or the x axis itself), where it only touches 0, and where it starts or stops at 0 (√(x − 2)).
+ const zeros=(d,y,found)=>{
+  for(let k=0;k<=n;k++){const a=y[k],b=y[k+1];
+   if(a===0){if(y[k-1]!==0&&b!==0)found(xs[k]);continue}
+   if(k===n)break;
+   if(Number.isNaN(a)!==Number.isNaN(b)){// the edge of where it is defined
+    let u=Number.isNaN(a)?xs[k]:xs[k+1],v=Number.isNaN(a)?xs[k+1]:xs[k];for(let q=0;q<80;q++){const m=(u+v)/2;if(Number.isFinite(d(m)))v=m;else u=m}
+    const e=gSnap(v);if(d(e)===0||Math.abs(d(v))<1e-6*Math.min(1,Math.abs(d(Number.isNaN(a)?xs[k+1]:xs[k]))))found(Number.isFinite(d(e))?e:v);continue}
+   if(a*b<0){const r=gBisect(d,xs[k],xs[k+1]);if(r!==null&&Math.abs(d(r))<=1e-7*Math.max(1,Math.abs(a),Math.abs(b)))found(r)}}
+ };
+ // Where the slope of f changes sign (flat steps skipped, so two equal samples around the peak still count; a step no
+ // bigger than rounding, as in sin²x + cos²x, is flat).
+ const turns=(f,y,found)=>{let pd=0,pk=-1;
+  for(let k=0;k<n;k++){const a=y[k],b=y[k+1];if(Number.isNaN(a)||Number.isNaN(b)){pd=0;continue}const d=b-a;if(Math.abs(d)<=1e-14*Math.max(Math.abs(a),Math.abs(b)))continue;
+   if(pd&&pd*d<0){const mx=pd>0,x=gGolden(f,xs[pk],xs[k+1],mx),v=f(x);if(Number.isFinite(v)&&Math.abs(v-a)<=Math.abs(pd)+Math.abs(d))found(x,v,mx)}
+   pd=d;pk=k}};
  fs.forEach((f,i)=>{
   if(!f)return;const y=ys[i];
-  for(let k=0;k<n;k++){const a=y[k],b=y[k+1];if(Number.isNaN(a)||Number.isNaN(b))continue;
-   if(a===0){add(i,'root',xs[k],0);continue}
-   if(a*b<0){const r=gBisect(f,xs[k],xs[k+1]);if(r!==null&&Math.abs(f(r))<=1e-7*Math.max(1,Math.abs(a),Math.abs(b)))add(i,'root',r,0)}}
-  // Extremum where the slope changes sign (flat steps skipped, so two equal samples around the peak still count).
-  let pd=0,pk=-1;
-  for(let k=0;k<n;k++){const a=y[k],b=y[k+1];if(Number.isNaN(a)||Number.isNaN(b)){pd=0;continue}const d=b-a;if(d===0)continue;
-   if(pd&&pd*d<0){const mx=pd>0,x=gGolden(f,xs[pk],xs[k+1],mx),v=f(x);if(Number.isFinite(v)&&Math.abs(v-a)<=Math.abs(pd)+Math.abs(d))add(i,mx?'max':'min',x,v)}
-   pd=d;pk=k}
+  zeros(f,y,x=>add(i,'root',x,0));
+  turns(f,y,(x,v,mx)=>{if(gSnap(v)===0)add(i,'root',gSnap(x,1e-6),0);add(i,mx?'max':'min',x,v)});
   if(x0<=0&&x1>=0){const v=f(0);if(Number.isFinite(v))add(i,'yint',0,v)}
  });
  for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){
-  const f=fs[i],g=fs[j];if(!f||!g)continue;const d=x=>f(x)-g(x);
-  for(let k=0;k<n;k++){const a=ys[i][k]-ys[j][k],b=ys[i][k+1]-ys[j][k+1];if(!Number.isFinite(a)||!Number.isFinite(b))continue;
-   if(a===0||a*b<0){const r=a===0?xs[k]:gBisect(d,xs[k],xs[k+1]);if(r!==null&&Math.abs(d(r))<=1e-7*Math.max(1,Math.abs(a),Math.abs(b),Math.abs(f(r))))add(i,'cross',r,f(r),j)}}
+  const f=fs[i],g=fs[j];if(!f||!g)continue;const d=x=>f(x)-g(x),y=xs.map((_,k)=>ys[i][k]-ys[j][k]);
+  zeros(d,y,x=>add(i,'cross',x,f(x),j));
+  turns(d,y,(x,v)=>{if(Math.abs(v)<1e-10){x=gSnap(x,1e-6);add(i,'cross',x,f(x),j)}});
  }
  return pts;
 }

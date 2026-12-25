@@ -80,6 +80,15 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   handler (tools.js) calls it once the number has been taken, with the text as it was pasted (`pasteIntoField` hands it over
   as `pastedText` on its input event; a paste typed into the field is read from the field), so a paste that is refused
   leaves the unit alone. No chart, no details grid.
+- **Fields are tiles** (`.tool-field`, styles.css): the name is at the top of the tile, the input fills it whole, so a tap anywhere picks the
+  field. The one being typed in is tinted (`--field-on`), not framed. Two to a row; with an odd number the first has the whole row (not
+  sideways or in `fit-row`). Sizes come from the variables on `.tool-panel` (`--th` height, `--tt` `--tb` `--tf` `--tx`), changed for small
+  screens in one place. A new kind of field (dates, Statistics' list, Transfer's units) keeps the same tile.
+- **The bar of parts** (`SPLITS`, `renderSplit`, `.split`): under the result of the kinds where it is made of two parts (VAT, discount,
+  tip, loan, payoff, savings), what each is and how much. `setToolResult`'s fourth argument gives them: `{title, parts: [[name, number], [name, number]]}`;
+  the line above the result is then the title. It is there, grey, before there is a result, so nothing moves while typing. Long amounts go
+  under their names (`fitSplit`, `.two`). It takes `SPLIT_H` (44px): `fitLayout` leaves it out (`.fit-no-split`) where the keys would get
+  under `SPLIT_KEYS` (50px), or smaller at all on a computer or sideways; the line above the result then says it in words (`detail`), so always give both.
 - **Switches** (VAT add/remove, the kinds of Percent, Interest and Dates) are one generic segmented control: `TOGGLES`, `toggleHtml`
   (a button that doesn't fit even at 9,5px uses its `SWITCH_SHORT` text: Greek «Φιλοδ.», «Μεταβ.», «Έκπτ.» on a 320px phone; GitHub's wider font needs both),
   `renderToggles`, `setupToggleSlide` (tap, drag, swipe, ← →), `.seg-toggle` in styles.css (`--n` options, `--i` chosen).
@@ -102,8 +111,12 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   by when they were made (`historyGroupKey`: an entry's `t`, or its id, which is `Date.now()` plus a fraction): Today, Yesterday,
   Previous 7 days (2–7 days ago), Previous 30 days (8–30), then each calendar month (`MONTHS` from dates.js; another year's
   gets the year, `historyGroupTitle`). Texts `histToday`, `histYesterday`, `hist7`, `hist30`. The sheet and the PC panel both use it.
-- **Glass sheet** (styles.css, after the History sheet rules): the sheet's own background is transparent; `#historyPanel::before`
-  (z-index -1) is the glass (`--glass`, blur and saturate). A blur on the sheet itself would make it the bar's backdrop root, and
+- **An entry is one line** (`.history-main`, a wrapping flex row): the calculation on the left, the result at the right edge, or under it when they don't
+  fit side by side. With a mouse a small × deletes it; on a touch screen a swipe to the left does (`setupHistorySwipe`, for the sheet's list and
+  the PC panel's): it uncovers Delete (`--sx`, 88px), past 60% of the width it deletes on letting go. One entry is open at a time and a
+  press elsewhere in the list only closes it. `historySwiping` keeps the sheet's own drag out of it. The button's text is its `data-label` (× with a mouse).
+- **The sheet** (styles.css, after the History sheet rules): the sheet's own background is transparent; `#historyPanel::before`
+  (z-index -1) is solid (`--card`), so nothing behind it shows through. A colour or blur on the sheet itself would make it the bar's backdrop root, and
   the bar and titles would then show as lighter stripes. `.history-bar` (handle, title, buttons) lies over the list
   (`position:absolute`), with only a blur, so at rest it looks like the rest of the sheet; once the list scrolls,
   `markHistoryStuck` sets `.scrolled` on the sheet and `.stuck` on the title under the bar, which get `--glass-edge` colour.
@@ -147,4 +160,16 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   Energy cost and kWh per hour, day, month, year (the days typed highlighted); a loan or payoff year by year
   (`loanYears`: interest per year, rounded so the years add up to the result's interest, and what's left). Bar rows
   are `chRows` (`.chart-body` grid, `.crow`). Savings keeps its canvas line chart (`chLineChart`).
+- **Money from a product** (Fuel, Energy, their charts): `centsOf(...factors)` multiplies exactly and rounds half up, so 20,475 is
+  20,48 (floats gave 20,47).
+- **A reason instead of a blank or "—":** what has no answer says why in the line under it: too many hosts or a prefix over 32
+  (Subnet), a payoff over 100 years, a date past the years 1000–9999 or over 50.000 working days (Dates), 0 in GCD and factors,
+  an impossible system (Equations: No solution).
+- **Pasting with Ctrl+V** into a tool field: plain digits go in as typed; anything else ("€ 1.234,50", a cell with its line
+  break) goes through `pasteIntoField` (the `paste` listener in tools.js), so it is read or refused with a shake. Statistics'
+  field takes several numbers and has its own listener.
+- **Graph's keys** (`graphKey`): one operator takes the place of another (a minus may follow × ÷ ^), × ÷ + need something before
+  them, a number has one comma, and the x² key ends a power (x² then 3 is x²×3, x² twice (x²)²).
+- **Graph's key points** (`graphKeyPoints`): `zeros` and `turns` look for sign changes and for touching points (x² − 2x + 1), at the
+  edge of where a function exists too (√(x − 2)); a function that is 0 over a stretch, or two equal ones, gives none.
 - **No fuel log:** Fuel has no save/saved-entries buttons; don't add them.

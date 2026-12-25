@@ -62,9 +62,9 @@ function symbolsStep(input){
 function exprTree(input){
  const tokens=tokenize(input);let pos=0;const peek=()=>tokens[pos];
  function primary(){const at=pos,tok=tokens[pos++];if(!tok)throw Error('INCOMPLETE');
-  if(tok.type==='('){const c=additive();if(peek()?.type!==')')throw Error('PAREN');pos++;return{k:'group',c,at}}
+  if(tok.type==='('){const own=signedPercent(tokens,pos),c=additive();if(peek()?.type!==')')throw Error('PAREN');pos++;return own?c:{k:'group',c,at}}
   if(tok.type==='number'){if(tok.raw==='⟪⟫')return{k:'num',v:tok.value,shown:fmtCx(tok.value,'rect'),lit:true,at};// a complex result carried on
-   const carried=carry&&tok.raw===carry.text;return{k:'num',v:tok.value,pct:tok.percent,raw:tok.raw,orig:true,carried,at}}
+   const carried=carry&&tok.raw.replace(/%$/,'')===carry.text;return{k:'num',v:tok.value,pct:tok.percent,raw:tok.raw,orig:true,carried,at}}
   if(tok.type==='fn'){const c=peek()?.type==='('?primary():postfix();return{k:'fn',name:tok.name,c,at}}
   throw Error('SYNTAX')}
  function postfix(){let v=primary();while(peek()?.type==='!'){v={k:'fact',c:v,at:pos++}}return v}
@@ -84,6 +84,7 @@ function exprText(n,lead=true,o={}){
   const neg=!isCx(n.v)&&n.v.n<0n;let s;
   if(n.shown)s=n.shown;// a complex number as written: 3 + 2i
   else if(n.orig&&!n.carried){s=formatInputDisplay(n.raw);if(n.neg)s='−'+s}
+  else if(n.pct&&n.carried)s=ratShown(ratMul(n.v,rat(100n)))+'%';// a result with %
   else s=ratShown(n.v);
   if(neg&&!lead||isCx(n.v)&&!n.orig&&n.v.re.n!==0n&&!o.whole)s='('+s+')';// 3 + 2i inside a calculation in brackets: (3 + 2i) × 2
   return n.hl&&!o.plain?HL_ON+s+HL_OFF:s;
@@ -98,7 +99,7 @@ function exprText(n,lead=true,o={}){
   return b+'^'+(e.k==='num'&&isCx(e.v)?'('+exprText(e,true,{...o,whole:true})+')':exprText(e,false,o));// e^(πi)
  }
  if(n.k==='fact')return exprText(n.c,lead,o)+'!';
- if(n.k==='neg')return '−'+exprText(n.c,false,o);
+ if(n.k==='neg'){const s='−'+exprText(n.c,false,o);return lead?s:'('+s+')'}// 7 + (−ln(3)): never two signs side by side
  return exprText(n.l,lead,o)+' '+OP_SIGN[n.op]+' '+exprText(n.r,false,o);
 }
 function explanationForExpression(input,result){
@@ -228,7 +229,7 @@ function unitsHow(){
  if(mode!=='units')return null;
  const el=lang==='el',L=(g,e)=>el?g:e,cc=$('#unitCategory')?.value,src=unitSource||unitActiveInput||'from';
  const su=src==='from'?$('#unitFrom')?.value:$('#unitTo')?.value,du=src==='from'?$('#unitTo')?.value:$('#unitFrom')?.value;
- const expr=String(unitExpressions[src]??'').trim();if(!cc||!su||!du||!expr||expr==='0')return null;
+ const expr=unitSoFar(unitExpressions[src]);if(!cc||!su||!du||!expr||expr==='0')return null;
  const kept=unitError,value=unitEvaluate(expr);unitError=kept;if(value===null)return null;// only reading: the error on screen stays
  const cur=cc==='currency',N=v=>cur?formatRatLong(v,HOW_DECIMALS):formatUnitResult(ratToDecimal(v,30)),V=v=>cur?formatMoneyValue(v):N(v).replace(/^-/,'−'),R=formatRateValue,u=x=>' '+x;
  const out=unitConvertValue(cc,value,su,du),steps=[];

@@ -28,7 +28,6 @@ function renderToolDisplay(){refreshSide();
  const d=$('#calculatorDisplay');
  d.classList.add('tool-display');
  d.classList.remove('calculated');
- $('#expression').textContent=toolResult?.detail??'';
  $('#howButton').classList.toggle('hidden',!toolResult?.how);
  $('#chartButton')?.classList.toggle('hidden',!toolChartAvailable());
  $('#chartButton')?.setAttribute('aria-label',t('chart'));
@@ -36,7 +35,31 @@ function renderToolDisplay(){refreshSide();
  $('#result').textContent=toolResult?.main||'0';
  $('#result').classList.toggle('long-value',String(toolResult?.main??'').length>18);
  d.classList.toggle('tool-empty',!toolResult);
+ renderSplit();
  fitDisplayText($('#result'),24);
+}
+// The line above the result, and the bar under it showing what the result is made of (net + VAT, loan + interest). The kinds
+// in SPLITS have the bar, empty until there is a result, so nothing moves while typing; where it would make the keys small
+// fitLayout leaves it out (.fit-no-split) and the line says it in words. A result's split: {title, parts: [[name, number], …]}.
+const SPLITS={vat:['noVat','vatWord'],'pct:discount':['youPay','youSave'],'pct:tip':['bill','tipAmount'],'loan:loan':['loanWord','interestTotal'],'loan:payoff':['loanWord','interestTotal'],'loan:savings':['deposits','interestTotal']};
+const splitNames=()=>SPLITS[mode]||SPLITS[mode+':'+toolKind[mode]];
+function renderSplit(){
+ const d=$('#calculatorDisplay'),names=splitNames(),shown=!!names&&!$('#calculatorCard').classList.contains('fit-no-split'),split=shown?toolResult?.split:null;
+ $('#expression').textContent=split?split.title:toolResult?.detail??'';
+ let box=d.querySelector('.split');
+ if(!box){if(!names)return;$('#result').insertAdjacentHTML('afterend','<div class="split"><div class="split-bar" aria-hidden="true"><i></i><i></i></div><div class="split-key"></div></div>');box=d.querySelector('.split')}
+ box.classList.toggle('hidden',!names);box.classList.toggle('empty',!split);if(!names)return;
+ const parts=split?split.parts:names.map(k=>[t(k)]),sum=parts.reduce((a,p)=>a+Math.abs(p[1]||0),0);
+ box.querySelectorAll('.split-bar i').forEach((el,i)=>{el.style.flexGrow=sum?Math.abs(parts[i][1])/sum:1;el.style.display=sum&&!parts[i][1]?'none':''});// a part of 0 has no bar
+ box.querySelector('.split-key').innerHTML=parts.map(p=>'<span>'+esc(p[0])+(p.length>1?' <b>'+esc(money(p[1]))+'</b>':'')+'</span>').join('');
+ fitSplit(box);
+}
+// Long amounts: a smaller font, then each amount under its name
+function fitSplit(box){
+ const key=box.querySelector('.split-key'),cut=()=>key.scrollWidth>key.clientWidth;
+ key.style.fontSize='';box.classList.remove('two');if(!key.clientWidth)return;
+ for(let px=12.5;px>=11.5&&cut();px-=.5)key.style.fontSize=px+'px';
+ if(cut()){key.style.fontSize='';box.classList.add('two')}
 }
 const FIELD_EXAMPLES={fuelD:'250',fuelC:'7,2',fuelP:'1,85',energyP:'100',energyH:'8',energyD:'30',energyR:'0,20',energyK:'250',amount:'100',vatRate:'24%',pctOfRate:'12%',pctOfNum:'540',pctPrice:'80',pctOff:'25%',pctFrom:'80',pctTo:'100',tipBill:'60',tipRate:'10%',tipPeople:'1',loanAmount:'10.000',payAmount:'10.000',payRate:'4%',payMonthly:'300',loanRate:'4%',loanYears:'5',saveStart:'1.000',saveMonthly:'100',saveRate:'3%',saveYears:'10',dateDays:'30',netIp:'192.168.1.10',netPrefix:'24',netHosts:'50',value:'10',
  numA:'48',numB:'18',numC:'',numN:'360',eqA:'1',eqB:'-3',eqC:'2',sxA1:'2',sxB1:'1',sxC1:'5',sxA2:'1',sxB2:'-1',sxC2:'1',statX:'12,5',progDec:'255',progHex:'FF',progBin:'1111 1111',progOct:'377',
@@ -52,7 +75,7 @@ function setActiveToolInput(input){toolActiveInput=input||null;$$('#toolPanel in
  const k=$('#keypad .tool-key[data-value=","]'),type=toolActiveInput&&FIELD_TYPE[toolActiveInput.id];
  if(mode==='prog')progDimKeys(toolActiveInput);// Programmer: the digits this base hasn't got
  if(k){k.textContent=type==='int'?'±':type==='ip'||type==='mask'?'.':',';k.classList.toggle('key-off',!!type&&type!=='int'&&type!=='ip'&&type!=='mask')}}
-function setToolResult(main,detail='',how=null){toolResult={main,detail,how};if(toolState[mode])toolState[mode].result=toolResult;howData=how;renderToolDisplay();}
+function setToolResult(main,detail='',how=null,split=null){toolResult={main,detail,how,split};if(toolState[mode])toolState[mode].result=toolResult;howData=how;renderToolDisplay();}
 // Tools with kinds on a switch above their fields (Percent, Interest): each kind has its own fields.
 // Tip has defaults like the VAT rate. People is a whole number. The tip's three short fields share one row.
 const KIND_FIELDS={pct:{of:['pctOfRate','pctOfNum'],discount:['pctPrice','pctOff'],change:['pctFrom','pctTo'],tip:['tipBill','tipRate','tipPeople']},
@@ -76,7 +99,7 @@ const TOOL_DEFAULTS={net:{netPrefix:'24'},vat:{vatRate:'24'},dates:{dateFrom:()=
 const FIELD_TYPE={progDec:'base',progHex:'base',progBin:'base',progOct:'base',numA:'count',numB:'count',numC:'count',numN:'count',tipPeople:'count',dateDays:'int',dateFrom:'date',dateTo:'date',dateStart:'date',netIp:'ip',netPrefix:'mask',netHosts:'count'};
 const dottedField=id=>FIELD_TYPE[id]==='ip'||FIELD_TYPE[id]==='mask';
 // A shorter label for when the long one doesn't fit on its line (sideways, the fields share one row): fitShortLabels.
-const FIELD_SHORT={progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
+const FIELD_SHORT={saveRate:['Τόκος %','Rate %'],loanRate:['Τόκος %','Rate %'],payRate:['Τόκος %','Rate %'],xfLoss:['Απώλ. %','Loss %'],progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
  energyH:['Ώρες/ημ.','Hours/day'],energyD:['Ημέρες','Days'],energyR:['€/kWh','€/kWh'],energyK:['kWh','kWh'],payMonthly:['Δόση/μήνα','Per month'],
  pctPrice:['Τιμή','Price'],tipRate:['Φιλοδ. %','Tip %'],saveMonthly:['Τον μήνα','Monthly'],loanAmount:['Δάνειο','Loan'],payAmount:['Δάνειο','Loan']};
 // Each label shows its long text, or its short one if the long one is cut (only one-line labels can be cut: sideways).
@@ -218,6 +241,8 @@ function ratField(id){
  if(!/^-?\d*\.?\d+$/.test(r)&&!/^-?\d+\.?$/.test(r))return null;
  return ratFromString(r.replace(/\.$/,''));
 }
+// numbers multiplied exactly and rounded to the cent (a float's 20,474999 would round down)
+const centsOf=(...v)=>ratToNumber(ratCents(v.map(ratFromFloat).reduce(ratMul)));
 const ratCents=x=>ratFromString(ratToRoundedDecimal(x,2));
 // Rounded up to the cent, so the shares always cover the bill.
 const ratCentsUp=x=>{const n=x.n*100n;let q=n/x.d;if(n%x.d!==0n&&n>0n)q++;return rat(q,100n)};
@@ -248,7 +273,7 @@ function loanNumbers(){
  const cents=x=>Math.round(x*100)/100;
  if(kind==='loan'){
   const P=n('loanAmount');if(P===null||P<=0)return null;
-  const pay=cents(i?P*i/(1-Math.pow(1+i,-months)):P/months),total=cents(pay*months);
+  const pay=cents(i?P*i/(1-Math.pow(1+i,-months)):P/months),total=i?Math.max(P,cents(pay*months)):P;// at 0% nothing is added
   return {kind,P,R,Y,months,i,pay,total,interest:cents(total-P)};
  }
  const S=n('saveStart')??0,D=n('saveMonthly')??0;
@@ -265,7 +290,7 @@ function payoffNumbers(){
  const i=R/100/12,cents=x=>Math.round(x*100)/100;
  if(i&&M<=P*i)return {kind:'payoff',never:true,P,R,M,i};
  const exact=i?-Math.log(1-P*i/M)/Math.log(1+i):P/M,months=Math.max(1,Math.ceil(exact-1e-9));
- if(months>1200)return {kind:'payoff',never:true,P,R,M,i};
+ if(months>1200)return {kind:'payoff',never:true,long:true,P,R,M,i};
  const g=Math.pow(1+i,months-1),left=i?P*g-M*(g-1)/i:P-M*(months-1),last=cents(left*(1+i));
  const total=cents(M*(months-1)+last);
  return {kind:'payoff',P,R,M,i,exact,months,last,total,interest:cents(total-P)};
@@ -283,7 +308,7 @@ function bindTools(){
  const fuelCalculate=()=>{
   const d=liveToolNumber('fuelD'),c=liveToolNumber('fuelC'),p=liveToolNumber('fuelP');
   if(d===null||c===null||p===null||d===0){setToolResult('','',null);return}
-  const used=d*c/100,cost=used*p;
+  const used=d*c/100,cost=centsOf(d,c,p,.01);
   const how={formula:fmt(d)+' km × '+fmt(c)+' L/100 km × '+fmt(p)+' €/L',steps:[
    {title:lang==='el'?'Υπολόγισε τα λίτρα':'Calculate fuel used',text:fmt(d)+' × '+fmt(c)+' ÷ 100 = '+L(used)+' L'},
    {title:lang==='el'?'Υπολόγισε το κόστος':'Calculate cost',text:L(used)+' L × '+fmt(p)+' €/L = '+money(cost)},
@@ -296,13 +321,13 @@ function bindTools(){
    // kWh you already know × the price, exact like Percent; money in cents
    const K=ratField('energyK'),R=ratField('energyR');
    if(!K||!R){setToolResult('','',null);return}
-   const cost=ratToNumber(ratMul(K,R)),line=fmt(K)+' kWh × '+fmt(R)+' €/kWh';
+   const cost=ratToNumber(ratCents(ratMul(K,R))),line=fmt(K)+' kWh × '+fmt(R)+' €/kWh';
    const how={formula:line,steps:[{title:lang==='el'?'Υπολόγισε το κόστος':'Calculate cost',text:line+' = '+money(cost)}],result:money(cost)};
    setToolResult(money(cost),line,how);return;
   }
   const p=liveToolNumber('energyP'),hh=liveToolNumber('energyH'),d=liveToolNumber('energyD'),r=liveToolNumber('energyR');
   if([p,hh,d,r].some(x=>x===null)){setToolResult('','',null);return}
-  const kwh=p/1000*hh*d,cost=kwh*r;
+  const kwh=p/1000*hh*d,cost=centsOf(p,hh,d,r,.001);
   const how={formula:fmt(p)+' W ÷ 1000 × '+fmt(hh)+(lang==='el'?' ώρες/ημέρα × ':' h/day × ')+fmt(d)+(lang==='el'?' ημέρες':' days'),steps:[
    {title:lang==='el'?'Μετέτρεψε W σε kW':'Convert W to kW',text:fmt(p)+' W ÷ 1000 = '+fmt(p/1000)+' kW'},
    {title:lang==='el'?'Υπολόγισε την ενέργεια':'Calculate energy',text:fmt(p/1000)+' kW × '+fmt(hh)+' × '+fmt(d)+' = '+kWh(kwh)+' kWh'},
@@ -319,8 +344,9 @@ function bindTools(){
    {title:lang==='el'?'Υπολόγισε τον ΦΠΑ':'Calculate VAT',text:fmt(aa)+' × '+fmt(r)+' ÷ 100 = '+money(tax)},
    {title:lang==='el'?'Πρόσθεσε τον ΦΠΑ':'Add VAT',text:money(aa)+' + '+money(tax)+' = '+money(total)}]:[
    {title:lang==='el'?'Αφαίρεσε τον ΦΠΑ':'Remove VAT',text:fmt(aa)+' ÷ (1 + '+fmt(r)+' ÷ 100) = '+money(net)},
-   {title:lang==='el'?'Ποσό ΦΠΑ':'VAT amount',text:money(aa)+' − '+money(net)+' = '+money(Math.abs(tax))}],result:money(add?total:net)};
-  setToolResult(money(add?total:net),t('vatAmount')+': '+money(Math.abs(tax)),how)
+   {title:lang==='el'?'Ποσό ΦΠΑ':'VAT amount',text:money(aa)+' − '+(net<0?'('+money(net)+')':money(net))+' = '+money(tax)}],result:money(add?total:net)};
+  setToolResult(money(add?total:net),t('vatAmount')+': '+money(Math.abs(tax)),how,
+   {title:t(add?'finalAmount':'noVat'),parts:[[t('noVat'),net],[t('vatWord')+' '+fmt(r)+'%',tax]]})
  };
  window._runVat=vat;
  // Percent: % of a number, discount, % change and tip, in exact fractions; money is rounded to cents as in VAT.
@@ -345,15 +371,15 @@ function bindTools(){
    const how={formula:money(n(P))+' − '+fmt(D)+'%',steps:[
     {title:el?'Υπολόγισε την έκπτωση':'Calculate the discount',text:fmt(P)+' × '+fmt(D)+' ÷ 100 = '+money(n(off))},
     {title:el?'Αφαίρεσέ την από την τιμή':'Take it off the price',text:money(n(P))+' − '+money(n(off))+' = '+money(n(final))}],result:money(n(final))};
-   setToolResult(money(n(final)),t('youSave')+': '+money(n(off)),how);return;
+   setToolResult(money(n(final)),t('youSave')+': '+money(n(off)),how,{title:t('finalPrice'),parts:[[t('youPay'),n(final)],[t('youSave'),n(off)]]});return;
   }
   if(toolKind.pct==='change'){
    const A=ratField('pctFrom'),B=ratField('pctTo');
    if(!A||!B||A.n===0n){setToolResult('','',null);return}
-   const diff=ratSub(B,A),change=n(ratDiv(ratMul(diff,H),A.n<0n?rat(-A.n,A.d):A)),shown=signed(pct2(change),change)+'%';
-   const how={formula:'('+fmt(B)+' − '+fmt(A)+') ÷ '+fmt(A)+' × 100',steps:[
+   const diff=ratSub(B,A),change=n(ratDiv(ratMul(diff,H),A.n<0n?rat(-A.n,A.d):A)),small=change&&pct2(change).replace('-','')==='0',shown=signed(small?fmt(ratFromFloat(change)):pct2(change),change)+'%',absA=fmt(A.n<0n?rat(-A.n,A.d):A);
+   const how={formula:'('+fmt(B)+' − '+fmt(A)+') ÷ '+absA+' × 100',steps:[
     {title:el?'Η διαφορά':'The difference',text:fmt(B)+' − '+fmt(A)+' = '+fmt(diff)},
-    {title:el?'Σε ποσοστό του αρχικού':'As a percentage of the first',text:fmt(diff)+' ÷ '+fmt(A)+' × 100 = '+shown}],result:shown};
+    {title:el?'Σε ποσοστό του αρχικού':'As a percentage of the first',text:fmt(diff)+' ÷ '+absA+' × 100 = '+shown}],result:shown};
    setToolResult(shown,t('difference')+': '+signed(fmt(diff),diff.n>0n?1:0),how);return;
   }
   // nothing is filled in: People left empty means one person (its grey hint says 1)
@@ -367,7 +393,7 @@ function bindTools(){
   const how={formula:money(n(B))+' + '+fmt(R)+'%'+(people>1?' ÷ '+people:''),steps,result:money(n(each))};
   // Split: each person's share, with the total and the tip in it kept short so it fits one line on a phone.
   const detail=people>1?t('perPerson')+' · '+t('tipTotal')+': '+money(n(total))+' (+'+money(n(tip))+')':t('tipAmount')+': '+money(n(tip));
-  setToolResult(money(n(each)),detail,how);
+  setToolResult(money(n(each)),detail,how,{title:people>1?t('perPerson')+' · '+t('tipTotal')+': '+money(n(total)):t('tipTotal'),parts:[[t('bill'),n(B)],[t('tipAmount'),n(tip)]]});
  };
  window._runPct=pct;
  // Interest: a loan's monthly payment, or what savings grow to (interest added monthly).
@@ -376,28 +402,29 @@ function bindTools(){
   if(!v){setToolResult('','',null);return}
   const rateStep={title:el?'Μηνιαίο επιτόκιο (i)':'Monthly rate (i)',text:fmt(v.R)+'% ÷ 12 = '+pc(v.R/12)+'% →\uFE0E i = '+num(8)(v.i)};
   if(v.kind==='payoff'){
-   if(v.never){setToolResult('—',t('payTooLow')+(v.i?' ('+money(v.P*v.i)+')':''),null);return}
+   if(v.never){setToolResult('—',v.long?(el?'Πάνω από 100 χρόνια':'More than 100 years'):t('payTooLow')+' ('+money(v.P*v.i)+')',null);return}
    const how={formula:money(v.P)+(el?' με ':' at ')+fmt(v.R)+'%, '+money(v.M)+(el?' τον μήνα':' a month'),steps:[rateStep,
     {title:el?'Μήνες':'Months',text:(v.i?'−ln(1 − '+money(v.P)+' × i ÷ '+money(v.M)+') ÷ ln(1 + i)':money(v.P)+' ÷ '+money(v.M))+' = '+pc(v.exact)+' →\uFE0E '+v.months},
     {title:el?'Η τελευταία δόση':'The last payment',text:money(v.last)},
     {title:el?'Σύνολο που πληρώνεις':'Total you pay',text:money(v.M)+' × '+(v.months-1)+' + '+money(v.last)+' = '+money(v.total)},
     {title:el?'Τόκοι':'Interest',text:money(v.total)+' − '+money(v.P)+' = '+money(v.interest)}],result:monthsText(v.months)};
-   setToolResult(monthsText(v.months),t('paymentsN').replace('{n}',fmt(v.months))+' · '+t('interestTotal')+': '+money(v.interest),how);return;
+   setToolResult(monthsText(v.months),(v.months===1?(el?'1 δόση':'1 payment'):t('paymentsN').replace('{n}',fmt(v.months)))+' · '+t('interestTotal')+': '+money(v.interest),how,
+    {title:v.months===1?(el?'1 δόση':'1 payment'):t('paymentsN').replace('{n}',fmt(v.months)),parts:[[t('loanWord'),v.P],[t('interestTotal'),v.interest]]});return;
   }
   const monthsStep={title:el?'Μήνες':'Months',text:fmt(v.Y)+' × 12 = '+v.months};
   if(v.kind==='loan'){
    const how={formula:money(v.P)+(el?' με ':' at ')+fmt(v.R)+'% '+(el?'για ':'for ')+fmt(v.Y)+(el?' χρόνια':' years'),steps:[rateStep,monthsStep,
-    {title:el?'Μηνιαία δόση':'Monthly payment',text:money(v.P)+' × i ÷ (1 − (1 + i)'+supText('-'+v.months)+') = '+money(v.pay)},
-    {title:el?'Σύνολο που πληρώνεις':'Total you pay',text:money(v.pay)+' × '+v.months+' = '+money(v.total)},
+    {title:el?'Μηνιαία δόση':'Monthly payment',text:money(v.P)+(v.i?' × i ÷ (1 − (1 + i)'+supText('-'+v.months)+')':' ÷ '+v.months)+' = '+money(v.pay)},
+    {title:el?'Σύνολο που πληρώνεις':'Total you pay',text:(v.i?money(v.pay)+' × '+v.months+' = ':'')+money(v.total)},
     {title:el?'Τόκοι':'Interest',text:money(v.total)+' − '+money(v.P)+' = '+money(v.interest)}],result:money(v.pay)};
-   setToolResult(money(v.pay),t('perMonth')+' · '+t('interestTotal')+': '+money(v.interest),how);return;
+   setToolResult(money(v.pay),t('perMonth')+' · '+t('interestTotal')+': '+money(v.interest),how,{title:t('perMonth'),parts:[[t('loanWord'),v.P],[t('interestTotal'),v.interest]]});return;
   }
   const how={formula:money(v.S)+' + '+money(v.D)+(el?' τον μήνα, ':' a month, ')+fmt(v.R)+'%, '+fmt(v.Y)+(el?' χρόνια':' years'),steps:[rateStep,monthsStep,
    {title:el?'Το αρχικό ποσό με τους τόκους':'The starting amount with interest',text:money(v.S)+' × (1 + i)'+supText(v.months)+' = '+money(v.fromStart)},
-   {title:el?'Οι μηνιαίες καταθέσεις με τους τόκους':'The monthly deposits with interest',text:money(v.D)+' × ((1 + i)'+supText(v.months)+' − 1) ÷ i = '+money(v.fromDeposits)},
+   {title:el?'Οι μηνιαίες καταθέσεις με τους τόκους':'The monthly deposits with interest',text:money(v.D)+(v.i?' × ((1 + i)'+supText(v.months)+' − 1) ÷ i':' × '+v.months)+' = '+money(v.fromDeposits)},
    {title:el?'Σύνολο':'Total',text:money(v.fromStart)+' + '+money(v.fromDeposits)+' = '+money(v.final)},
    {title:el?'Από αυτά, τόκοι':'Of which interest',text:money(v.final)+' − '+money(v.deposited)+' = '+money(v.interest)}],result:money(v.final)};
-  setToolResult(money(v.final),t('ofWhichInterest')+': '+money(v.interest),how);// deposits: in ? and the chart (one line on a phone)
+  setToolResult(money(v.final),t('ofWhichInterest')+': '+money(v.interest),how,{title:t('finalAmount'),parts:[[t('deposits'),v.deposited],[t('interestTotal'),v.interest]]});// deposits: in ? and the chart (one line on a phone)
  };
  window._runLoan=loan;
  populateUnits();
@@ -416,7 +443,7 @@ function renderToolKeypad(){
    (mode==='equation'?'<button class="tool-key" data-value="-" type="button" aria-label="'+esc(lang==='el'?'Αλλαγή προσήμου':'Change sign')+'">±</button><button class="tool-key" data-value="0" type="button">0</button>':'<button class="tool-key tool-key-wide" data-value="0" type="button">0</button>')+'<button class="tool-key" data-value="," type="button">,</button>';
  // Statistics: a fourth column like a numeric keypad, ± at the top and a tall Add key (Enter) beside the digits
  if(mode==='stats'){$('#keypad').classList.add('stat-keypad');
-  $('#keypad').insertAdjacentHTML('beforeend','<button class="tool-key" data-value="-" type="button" aria-label="'+esc(lang==='el'?'Αλλαγή προσήμου':'Change sign')+'">±</button><button class="tool-key stat-add" data-action="stat-add" type="button">'+esc(t('statAdd'))+'</button>');fitDisplayText($('#keypad .stat-add'),11)}// Προσθήκη on a narrow phone: a little smaller
+  $('#keypad').insertAdjacentHTML('beforeend','<button class="tool-key" data-value="-" type="button" aria-label="'+esc(lang==='el'?'Αλλαγή προσήμου':'Change sign')+'">±</button><button class="tool-key stat-add" data-action="stat-add" type="button">'+esc(t('statAdd'))+'</button>');fitDisplayText($('#keypad .stat-add'),9)}// Προσθήκη on a narrow phone: a little smaller
 }
 function clearToolFields(){
  recordModeHistory();// AC / Esc: what was on screen goes to History first
@@ -433,6 +460,7 @@ function clearToolFields(){
  if(KIND_FIELDS[mode]){const inp=toolState[mode].inputs;kindFields().forEach(id=>delete inp[id])}else toolState[mode].inputs={};
  fillToolDefaults(mode);
  $$('#toolPanel input[data-tool-input]').forEach(input=>input.value=toolState[mode].inputs[input.id]??'');
+ if(mode==='dates')renderKindFields();// the dates picked too, back to today or empty
  setActiveToolInput($('#toolPanel input[data-tool-input]'));
  toolResult=null;
  howData=null;
@@ -483,16 +511,24 @@ $('#toolPanel').addEventListener('click',e=>{
 });
 $('#toolPanel').addEventListener('focusin',e=>{if(e.target.matches('input[data-tool-input]'))setActiveToolInput(e.target)});
 $('#toolPanel').addEventListener('click',e=>{const input=e.target.closest('.tool-field')?.querySelector('input[data-tool-input]');if(input)setActiveToolInput(input)});
+// Ctrl+V of anything but plain digits ("€ 1.234,50", "200 GB", a cell copied with its line break): read like the app's own
+// Paste (clip.js), so it fills the field or is refused with a shake, never ignored.
+$('#toolPanel').addEventListener('paste',e=>{
+ const i=e.target,text=e.clipboardData?.getData('text');
+ if(!text||!i.matches?.('input[data-tool-input]')||i.id==='statX'||i.readOnly)return;// Statistics takes several numbers (stats.js)
+ if((progBase(i.id)?/^[0-9A-F]+$/i:dottedField(i.id)?/^[0-9.]+$/:/^-?[0-9.,]+$/).test(text))return;
+ e.preventDefault();pasteIntoField(i,text);
+});
 $('#toolPanel').addEventListener('beforeinput',e=>{
  if(!e.target.matches('input[data-tool-input]'))return;
  // Backspace or Delete next to a thousands dot removes the digit beyond it (the dots come back by themselves)
  const i=e.target,a=i.selectionStart,back=e.inputType==='deleteContentBackward';
- if(groupedField(i.id)&&(back||e.inputType==='deleteContentForward')&&a!=null&&a===i.selectionEnd&&i.value[back?a-1:a]==='.'){
+ if((groupedField(i.id)||progBase(i.id))&&(back||e.inputType==='deleteContentForward')&&a!=null&&a===i.selectionEnd&&/[. ]/.test(i.value[back?a-1:a]||'')){// (a space in Programmer's groups)
   e.preventDefault();const d=back?a-2:a+1;if(d<0||d>=i.value.length)return;
   i.setRangeText('',d,d+1,'start');i.dispatchEvent(new Event('input',{bubbles:true}));return;
  }
  if(e.inputType?.startsWith('delete'))return;
- if(e.data&&progBase(e.target.id)){if(!progValid(progRaw(e.data),progBase(e.target.id)))e.preventDefault();return}// Programmer: the digits of the field's base
+ if(e.data&&progBase(e.target.id)){if(!progValid(progRaw(e.data,progBase(e.target.id)),progBase(e.target.id)))e.preventDefault();return}// Programmer: the digits of the field's base
  if(e.data&&dottedField(e.target.id)){if(!/^[0-9.\/]+$/.test(e.data))e.preventDefault();return}
  if(e.data&&!new RegExp('^[0-9'+(noDecimalField(e.target.id)?'':'.,')+(noSignField(e.target.id)?'':'-')+']+$').test(e.data))e.preventDefault();
 });
@@ -515,7 +551,10 @@ $('#toolPanel').addEventListener('keydown',e=>{
  if(e.key==='/'&&e.target.id==='netIp'){e.preventDefault();const n=$('#netPrefix');if(n){n.focus();n.select();setActiveToolInput(n)}return}// 192.168.1.10/24
  if((noDecimalField(e.target.id)&&/^[.,]$/.test(e.key))||(noSignField(e.target.id)&&e.key==='-')){e.preventDefault();refuseKey(e.target);return}
  // − changes the sign, as on the keypad (typed into the middle it would make the number unreadable)
- if(e.key==='-'){e.preventDefault();setActiveToolInput(e.target);toolKeyInput('-');return}
+ if(e.key==='-'){
+  e.preventDefault();const i=e.target,all=i.value&&i.selectionStart===0&&i.selectionEnd===i.value.length,fromEnd=i.value.length-(i.selectionEnd??i.value.length);
+  if(all)i.value='';// everything selected: a new negative number
+  setActiveToolInput(i);toolKeyInput('-');const k=Math.max(0,i.value.length-fromEnd);i.setSelectionRange(k,k);return}
  if(!/^[0-9.,-]$/.test(e.key)&&!['Backspace','Delete','ArrowLeft','ArrowRight','Home','End','Tab','Enter','Escape'].includes(e.key))e.preventDefault();
 });
 $('#toolPanel').addEventListener('input',e=>{
@@ -529,7 +568,8 @@ $('#toolPanel').addEventListener('input',e=>{
  if(progBase(key)){progInput(input);return}// Programmer (prog.js)
  if(dottedField(key)){
    // typed or pasted on a keyboard: "192.168.1.10/24" fills both fields; anything that isn't an address is refused
-   if(key==='netIp'&&raw.includes('/')){const [a,b]=raw.split('/');raw=a;const n=$('#netPrefix');if(n&&b){n.value=b.replace(/\D/g,'').slice(0,2);toolState[mode].inputs.netPrefix=n.value}}
+   if(key==='netIp'&&raw.includes('/')){const [a,b]=raw.split('/');raw=a;const n=$('#netPrefix');if(parseIp(a)===null&&/\/\S/.test(input.value)){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
+    const pre=b.trim();if(n&&parsePrefix(pre)!==null){n.value=pre;toolState[mode].inputs.netPrefix=n.value;fitDisplayText(n,12,true)}else if(pre)refuseKey(n)}
    const ok=/^(\d{1,3}(\.\d{0,3}){0,3})?$/.test(raw)&&raw.split('.').every(p=>p===''||(+p<=255&&!(p.length>1&&p[0]==='0')));
    if(!ok){input.value=toolState[mode]?.inputs?.[key]??'';refuseKey(input);return}
    input.value=raw;toolState[mode].inputs[key]=raw;fitDisplayText(input,12,true);runActiveTool();return;
@@ -540,7 +580,8 @@ $('#toolPanel').addEventListener('input',e=>{
  const pasted=e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop',withUnit=pasted&&XF_KIND[key]?e.pastedText??raw:'';// the text as it was pasted (the app's own Paste hands it over, clip.js)
  if(groupedField(key))raw=pasted?pastedNumber(raw):raw.replace(/\./g,'');
  if(digitCount(raw)>MAX_DIGITS){input.value=prev;refuseKey(input);return}// typed or pasted on a keyboard: 15 digits at most
- if(/^0\d/.test(raw))raw=raw.replace(/^0+(?=\d)/,'');
+ if(/.-/.test(raw)){input.value=prev;refuseKey(input);return}// a minus only in front
+ raw=raw.replace(/^(-?)0+(?=\d)/,'$1');
  if(FIELD_MAX[key]&&Number(normalizeNumericInput(raw))>FIELD_MAX[key][0]){input.value=prev;refuseLimit(input,FIELD_MAX[key]);return}
  if(groupedField(key))raw=groupDigits(raw);
  if(raw!==input.value){

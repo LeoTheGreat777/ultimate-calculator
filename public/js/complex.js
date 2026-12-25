@@ -94,7 +94,7 @@ function sciFunctionV(name,a){
 // shown: 3 + 2i, 3 − 2i, 2i, −i; or r ∠ θ (with ° in degrees). Each part as the display shows numbers (formatRat).
 function fmtCx(v,form='rect'){
  if(form==='polar'){const r=vAbs(v),t=vArg(v);return formatRat(r)+' ∠ '+formatRat(t)+(angleUnit==='deg'?'°':'')}
- const re=v.re,im=v.im,neg=im.n<0n,abs=neg?rat(-im.n,im.d):im,one=abs.n===abs.d,ims=(one?'':formatRat(abs))+'i';
+ const re=v.re,im=v.im,neg=im.n<0n,abs=neg?rat(-im.n,im.d):im,ims=formatRat(abs).replace(/^1$/,'')+'i';
  if(re.n===0n)return (neg?'-':'')+ims;
  return formatRat(re)+(neg?' − ':' + ')+ims;
 }

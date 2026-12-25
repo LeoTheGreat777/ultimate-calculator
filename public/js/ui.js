@@ -78,7 +78,7 @@ const MODE_LABELS=['calc','units','currency','graph','vat','pct','loan','dates',
 function renderModeTabs(){
  const track=$('#modeTabs .mode-tabs-track');if(!track)return;
  const pins=typeof pinnedModes!=='undefined'?pinnedModes:MODE_LABELS;
- track.innerHTML=stripModes().map(m=>'<button class="mode-tab" role="tab" type="button" data-mode="'+m+'" aria-label="'+esc(modeText(m))+'" title="'+esc(modeText(m))+'"><span class="mode-tab-icon" aria-hidden="true">'+modeIcon(m)+'</span><span class="mode-tab-label">'+esc(modeText(m))+'</span></button>').join('');
+ track.innerHTML='<span class="tabs-pill" aria-hidden="true"></span>'+stripModes().map(m=>'<button class="mode-tab" role="tab" type="button" data-mode="'+m+'" aria-label="'+esc(modeText(m))+'" title="'+esc(modeText(m))+'"><span class="mode-tab-icon" aria-hidden="true">'+modeIcon(m)+'</span><span class="mode-tab-label">'+esc(modeText(m))+'</span></button>').join('');
  track.querySelectorAll('.mode-tab').forEach(b=>b.classList.toggle('unpinned',!pins.includes(b.dataset.mode)));
  tabsDrawn=true;syncModeTabs(true);tabsDrawn=false;
 }
@@ -86,7 +86,11 @@ function renderModeTabs(){
 function syncModeTabs(instant){
  const track=$('#modeTabs .mode-tabs-track');if(!track)return;
  // the mode on screen joins the strip while it isn't pinned (and leaves it after)
- if(!track.children.length||[...track.children].map(b=>b.dataset.mode).join()!==stripModes().join()){renderModeTabs();return}
+ // (not while the pill is held: the tabs stay put under the finger, and the strip changes once it lets go)
+ const tabsNow=[...track.querySelectorAll('.mode-tab')].map(b=>b.dataset.mode);
+ if(!tabsNow.length||tabsNow.join()!==stripModes().join()&&!(pillHeld&&tabsNow.includes(currentTab()))){renderModeTabs();return}
+ // a resize in the middle of a slide (iOS sends them while its bars move) measures the tabs where they end up
+ if(instant)track.querySelectorAll('.mode-tab,.mode-tab-label').forEach(e=>e.getAnimations().forEach(a=>a.finish()));
  const before=instant?null:tabsBefore(track);
  // when the tabs don't all fit, the ones not on screen show only their icon (their name is in aria-label and title)
  const nav=$('#modeTabs');nav.classList.remove('icons');track.querySelectorAll('.mode-tab-label').forEach(l=>l.style.fontSize='');
@@ -97,13 +101,13 @@ function syncModeTabs(instant){
   for(let px=12.5;lab&&px>=11&&track.scrollWidth>track.clientWidth+1;px-=.5)lab.style.fontSize=px+'px';
  }
  let active=null;
- [...track.children].forEach(b=>{const on=b.dataset.mode===currentTab();b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on)active=b});
+ track.querySelectorAll('.mode-tab').forEach(b=>{const on=b.dataset.mode===currentTab();b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;if(on)active=b});
  if(active){
   const pad=24,left=Math.min(Math.max(track.scrollLeft,active.offsetLeft+active.offsetWidth-track.clientWidth+pad),active.offsetLeft-pad);
   track.scrollTo({left:Math.max(0,left),behavior:instant||reducedMotion()?'auto':'smooth'});
  }
  syncTabEdges();
- syncTabPill(active,instant&&!tabsDrawn);
+ pillChecks=0;syncTabPill(active,instant&&!tabsDrawn);
  tabsSlide(before);
 }
 // When only the tab on screen shows its name (a phone), a press moves that name: the old one folds away and the new one
@@ -114,37 +118,62 @@ const TAB_SLIDE={duration:240,easing:'cubic-bezier(.32,.72,0,1)'};
 function tabsBefore(track){
  if(reducedMotion()||!Element.prototype.animate)return null;
  const list=[...track.querySelectorAll('.mode-tab')].map(b=>{const l=b.querySelector('.mode-tab-label'),shown=!!l.offsetParent,ls=getComputedStyle(l);
-  return {b,l,w:shown?l.getBoundingClientRect().width/(window.__uiZoom||1):0,ml:shown?ls.marginLeft:null,op:shown?ls.opacity:'0',pad:getComputedStyle(b).paddingLeft}});
+  return {b,l,w:shown?l.offsetWidth:0,ml:shown?ls.marginLeft:null,op:shown?+ls.opacity:0,pad:getComputedStyle(b).paddingLeft}});
  list.forEach(o=>{o.b.getAnimations().forEach(a=>a.cancel());o.l.getAnimations().forEach(a=>a.cancel());tabLabelPlain(o.l)});
  return list;
 }
-function tabLabelPlain(l){l.style.overflow=l.style.display=''}
+// while it moves, a name is centred on its room and may stand out of it (flex, min-width 0), so the whole word shows at
+// once, fading and growing in (or shrinking and fading out) rather than being uncovered letter by letter
+function tabLabelPlain(l){l.style.display=l.style.justifyContent=l.style.minWidth=''}
 function tabsSlide(list){
  if(!list)return;let moved=false;
  for(const o of list){
-  const {b,l}=o,shown=!!l.offsetParent,bs=getComputedStyle(b),gap=(parseFloat(bs.columnGap)||0)+'px',w=shown?l.getBoundingClientRect().width/(window.__uiZoom||1):0;
+  const {b,l}=o,shown=!!l.offsetParent,bs=getComputedStyle(b),gap=(parseFloat(bs.columnGap)||0)+'px';
+  l.style.display='flex';const w=shown?l.offsetWidth:0;// measured as a flex box too, so the end matches
   if(Math.abs(w-o.w)>.5){
-   l.style.overflow='hidden';if(!shown)l.style.display='block';// a name that goes stays until it has folded away
-   const a=l.animate([{maxWidth:o.w+'px',marginLeft:o.ml??'-'+gap,opacity:o.op},{maxWidth:w+'px',marginLeft:shown?'0px':'-'+gap,opacity:shown?1:0}],TAB_SLIDE);
+   l.style.justifyContent='center';l.style.minWidth='0';
+   const a=l.animate([{maxWidth:o.w+'px',marginLeft:o.ml??'-'+gap},{maxWidth:w+'px',marginLeft:shown?'0px':'-'+gap}],TAB_SLIDE);
+   l.animate(shown?[{opacity:o.op,transform:'scale(.9)'},{opacity:o.op,offset:.2},{opacity:1,transform:'scale(1)'}]
+                  :[{opacity:o.op,transform:'scale(1)'},{opacity:0,transform:'scale(.9)',offset:.2},{opacity:0,transform:'scale(.9)'}],{duration:TAB_SLIDE.duration,easing:'ease-out'});
    a.onfinish=()=>tabLabelPlain(l);moved=true;
-  }
+  }else tabLabelPlain(l);
   if(o.pad!==bs.paddingLeft)moved=!!b.animate([{paddingLeft:o.pad,paddingRight:o.pad},{paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight}],TAB_SLIDE);
  }
- if(moved)tabsSlideEnd=performance.now()+TAB_SLIDE.duration+50;
+ if(moved)pillCheck();
 }
-// One pill marks the tab on screen and slides to it (.mode-tabs-track::before, placed by --pill-x and --pill-w). It slides
-// too when the tabs were drawn again (another language, a mode that joins the bar); a resize moves it at once.
-let tabsDrawn=false,tabPill=null,tabPillWatch=null,tabPillTab=null,tabsSlideEnd=0;// tabsSlideEnd: while tabsSlide runs, the pill is already on its way to where its tab ends up
+// One pill marks the tab on screen and slides to it (.tabs-pill, the track's first child, placed by its own transform and
+// width: a real element, as iPhone didn't always redraw a ::before placed by custom properties). It slides too when the
+// tabs were drawn again (another language, a mode that joins the bar); a resize moves it at once.
+let tabsDrawn=false,tabPill=null,tabPillWatch=null,tabPillTab=null,pillHeld=false,pillChecks=0;
+function tabPillEl(track){return track?.querySelector('.tabs-pill')}
+function setPill(p,x,w){p.style.transform='translateX('+x+'px)';p.style.width=w+'px'}
 function syncTabPill(active,instant){
- const track=$('#modeTabs .mode-tabs-track');if(!track||!active)return;
+ const track=$('#modeTabs .mode-tabs-track'),p=tabPillEl(track);if(!p||!active||pillHeld)return;// a held pill is under the finger (setupPillDrag)
  const now=instant||tabPill===null||reducedMotion();
  if(now)track.classList.add('pill-now');
- track.style.setProperty('--pill-x',active.offsetLeft+'px');track.style.setProperty('--pill-w',active.offsetWidth+'px');
- if(now){void track.offsetWidth;track.classList.remove('pill-now')}
+ setPill(p,active.offsetLeft,active.offsetWidth);
+ if(now){void getComputedStyle(p).transform;track.classList.remove('pill-now')}
  tabPill=active.offsetLeft+'|'+active.offsetWidth;
- // a tab that changes size later (the font arrives, its name gets smaller) takes the pill along
+ pillCheck();
+ // a tab that changes size later (the font arrives, its name gets smaller) takes the pill along; not while the names
+ // slide (the pill is already on its way to where its tab ends up, and pillCheck looks once they stop)
  if(window.ResizeObserver&&tabPillTab!==active){tabPillWatch?.disconnect();tabPillTab=active;
-  tabPillWatch=new ResizeObserver(()=>{if(performance.now()<tabsSlideEnd)return;const a=$('#modeTabs .mode-tab.active');if(a&&a.offsetLeft+'|'+a.offsetWidth!==tabPill)syncTabPill(a,true)});tabPillWatch.observe(active)}
+  tabPillWatch=new ResizeObserver(()=>{if(pillHeld||tabsMoving().length)return;const a=$('#modeTabs .mode-tab.active');if(a&&a.offsetLeft+'|'+a.offsetWidth!==tabPill)syncTabPill(a,true)});tabPillWatch.observe(active)}
+}
+// the slides running in the bar: the names folding and unfolding, and the pill's own
+function tabsMoving(){return [...document.querySelectorAll('#modeTabs .mode-tab,#modeTabs .mode-tab-label,#modeTabs .tabs-pill')].flatMap(e=>e.getAnimations())}
+// Once everything in the bar has stopped moving, the pill is checked where it is drawn: not covering the tab on screen
+// (a slow phone drew the slide's first frame late, a resize came in the middle), it goes there, sliding the first time
+// and at once if it is still off after that.
+let pillCheckT=0;
+function pillCheck(){clearTimeout(pillCheckT);pillCheckT=setTimeout(pillVerify,0)}
+function pillVerify(){
+ const track=$('#modeTabs .mode-tabs-track'),p=tabPillEl(track),a=track?.querySelector('.mode-tab.active');if(!p||!a||pillHeld)return;
+ const run=tabsMoving();
+ if(run.length){Promise.all(run.map(x=>x.finished.catch(()=>{}))).then(pillCheck);return}
+ const r=p.getBoundingClientRect(),q=a.getBoundingClientRect(),z=window.__uiZoom||1;
+ if(Math.abs(r.left-q.left)<=1.5*z&&Math.abs(r.width-q.width)<=1.5*z||pillChecks>=2)return;
+ syncTabPill(a,pillChecks++>0);
 }
 // soft edges show that there are more tabs to scroll to
 function syncTabEdges(){
@@ -163,12 +192,68 @@ function syncTabEdges(){
 // The bar can be grabbed, with a mouse or a finger: drag the thumb, or press the bar elsewhere to jump there.
 // With a mouse the tabs themselves can be dragged sideways too. On a phone the tabs bounce past their ends (the
 // phone's own overscroll) and the thumb shrinks against that end while they do.
+// Dragging the pill: press the tab on screen and slide sideways, with a finger or a mouse. The pill follows the pointer
+// one to one from the first pixel (between two tabs it takes a width between theirs; pushed past the first or last tab or the
+// edge of the view it stays put, whole and round, and only gets a little smaller, like a rubber band), and as soon as its middle is nearer another tab, that tab's mode opens
+// (switchMode): the old name folds to its icon and the new one unfolds while the finger moves on. It is redrawn every
+// frame while held (pillHeld; the tabs move as names fold), and the strip keeps its tabs until it lets go. Letting go, it
+// settles with a small spring (.pill-snap) on the tab on screen. Under 6px it is a tap; more up or down than sideways
+// springs back and changes nothing. The tab on screen has touch-action:none (styles.css) and touchmoves are cancelled
+// while held, so the strip doesn't scroll under the finger. Every way a press can end lets go.
+function setupPillDrag(){
+ const nav=$('#modeTabs'),track=nav?.querySelector('.mode-tabs-track');if(!track)return;
+ let d=null,suppress=false,snapT=0;const Z=()=>window.__uiZoom||1;
+ const mid=t=>t.offsetLeft+t.offsetWidth/2;
+ const place=()=>{
+  const tabs=[...track.querySelectorAll('.mode-tab')];if(!tabs.length)return;const first=mid(tabs[0]),last=mid(tabs[tabs.length-1]);
+  let c=d.mid+(d.cx-d.x)/Z()+track.scrollLeft-d.sl;// under the finger, also when the strip scrolls to a new tab
+  let i=0;while(i<tabs.length-2&&mid(tabs[i+1])<c)i++;
+  const a=tabs[i],b=tabs[i+1]||a,k=b===a?0:Math.min(1,Math.max(0,(c-mid(a))/(mid(b)-mid(a)))),w=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*k;
+  // pushed against an end (the first or last tab, or the edge of the view, inside its fade), the pill stays whole and
+  // round and only gets smaller, from both sides, less and less the further it is pushed: a rubber band
+  const lt=tabs[tabs.length-1],fade=18,
+   wl=Math.max(tabs[0].offsetLeft,track.scrollLeft+(track.classList.contains('at-start')?0:fade)),
+   wr=Math.min(lt.offsetLeft+lt.offsetWidth,track.scrollLeft+track.clientWidth-(track.classList.contains('at-end')?0:fade)),
+   over=Math.max(wl-(c-w/2),(c+w/2)-wr,0),most=Math.min(18,w*.3),s=most*(1-Math.exp(-over*.6/most));
+  const x=over<=0?c-w/2:wl-(c-w/2)>0?wl:wr-w;
+  setPill(tabPillEl(track),x+s/2,w-s);
+  const near=c<=first?tabs[0]:c>=last?tabs[tabs.length-1]:k<.5?a:b;
+  if(d.on&&near.dataset.mode!==currentTab())switchMode(near.dataset.mode);
+ };
+ const frame=()=>{if(!d)return;place();d.raf=requestAnimationFrame(frame)};
+ track.addEventListener('pointerdown',e=>{
+  if(e.button>0||d)return;const t=e.target.closest?.('.mode-tab.active');if(!t)return;
+  // the pill's middle starts where it is now (a slide may still be on its way)
+  const cs=getComputedStyle(tabPillEl(track)),px=new DOMMatrixReadOnly(cs.transform).m41,pw=parseFloat(cs.width)||t.offsetWidth;
+  d={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,mid:px+pw/2,w:t.offsetWidth,sl:track.scrollLeft,on:false};
+  try{track.setPointerCapture(e.pointerId)}catch{}
+  pillHeld=true;track.classList.remove('pill-snap');track.classList.add('pill-now');nav.classList.add('pill-drag');frame();
+ });
+ track.addEventListener('pointermove',e=>{
+  if(!d||e.pointerId!==d.id)return;d.cx=e.clientX;
+  const dx=Math.abs(e.clientX-d.x)/Z(),dy=Math.abs(e.clientY-d.y)/Z();
+  if(!d.on&&(dx>=6||dy>=6)){if(dy>dx){end(e,false);return}d.on=true}// past 6px it is a drag, not a tap
+ });
+ track.addEventListener('touchmove',e=>{if(d)e.preventDefault()},{passive:false});
+ function end(e){
+  if(!d||e.pointerId!==undefined&&e.pointerId!==d.id)return;const was=d;d=null;cancelAnimationFrame(was.raf);
+  pillHeld=false;nav.classList.remove('pill-drag');track.classList.remove('pill-now');
+  if(was.on){suppress=true;setTimeout(()=>suppress=false,0)}// the click that ends a drag is not a tap
+  if(!reducedMotion()){track.classList.add('pill-snap');clearTimeout(snapT);snapT=setTimeout(()=>track.classList.remove('pill-snap'),400)}
+  syncModeTabs();// the strip as it should be now, the pill springing onto the tab on screen
+ }
+ track.addEventListener('pointerup',end);track.addEventListener('pointercancel',end);
+ track.addEventListener('lostpointercapture',e=>{if(e.target===track)end(e)});// not the tab's (a finger's press starts captured by it)
+ addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
+ addEventListener('touchend',e=>{if(d&&!e.touches.length)end({pointerId:d.id})},true);addEventListener('touchcancel',e=>{if(d)end({pointerId:d.id})},true);
+ track.addEventListener('click',e=>{if(suppress){e.stopPropagation();e.preventDefault()}},true);
+}
 let tabsPull=0;
 function setupTabsBar(){
  const nav=$('#modeTabs'),bar=nav?.querySelector('.tabs-scrollbar'),track=nav?.querySelector('.mode-tabs-track');if(!bar||!track)return;
  let drag=null,touch=null,grab=null,suppress=false;
  // a finger pulling past an end
- track.addEventListener('touchstart',e=>{const t=e.touches[0];touch={x:t.clientX,left:track.scrollLeft};nav.classList.remove('bar-release')},{passive:true});
+ track.addEventListener('touchstart',e=>{if(e.target.closest?.('.mode-tab.active')){touch=null;return}const t=e.touches[0];touch={x:t.clientX,left:track.scrollLeft};nav.classList.remove('bar-release')},{passive:true});
  track.addEventListener('touchmove',e=>{
   if(!touch)return;const dx=(e.touches[0].clientX-touch.x)/(window.__uiZoom||1),m=track.scrollWidth-track.clientWidth;
   const pull=track.scrollLeft<=1&&dx>0?dx-touch.left:track.scrollLeft>=m-1&&dx<0?-dx-(m-touch.left):0;
@@ -177,7 +262,8 @@ function setupTabsBar(){
  const letGo=()=>{touch=null;if(!tabsPull)return;tabsPull=0;nav.classList.add('bar-release');syncTabEdges();setTimeout(()=>nav.classList.remove('bar-release'),400)};
  track.addEventListener('touchend',letGo);track.addEventListener('touchcancel',letGo);
  // dragging the tabs with a mouse (a click that doesn't move still picks the tab)
- track.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button>0||nav.classList.contains('all-fit'))return;grab={id:e.pointerId,x:e.clientX,left:track.scrollLeft,moved:false}});
+ track.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button>0||nav.classList.contains('all-fit')||e.target.closest?.('.mode-tab.active'))return;// the tab on screen drags the pill (setupPillDrag)
+ grab={id:e.pointerId,x:e.clientX,left:track.scrollLeft,moved:false}});
  track.addEventListener('pointermove',e=>{
   if(!grab||e.pointerId!==grab.id)return;const dx=e.clientX-grab.x;
   if(!grab.moved&&Math.abs(dx)<5)return;
@@ -257,7 +343,8 @@ function setLanguage(next){
   applyLanguage();
   renderHistory();
  };
- if(document.startViewTransition&&!reducedMotion()){try{document.documentElement.classList.add('vt-lang');const vt=document.startViewTransition(run);vt.finished.finally(()=>document.documentElement.classList.remove('vt-lang'));return}catch{document.documentElement.classList.remove('vt-lang')}}
+ if(document.startViewTransition&&!reducedMotion()){try{document.documentElement.classList.add('vt-lang');const vt=document.startViewTransition(run);vt.ready.catch(()=>{});// pressed again before it ended: skipped, not an error
+  vt.finished.catch(()=>{}).finally(()=>document.documentElement.classList.remove('vt-lang'));return}catch{document.documentElement.classList.remove('vt-lang')}}
  run();
 }
 // The calculator's step-by-step explanation, in the current language.
@@ -308,10 +395,12 @@ function applyLanguage(){
 // long press may never end in a click.
 function clearEverything(){if(mode==='calc')clearAll();else if(mode==='units')toolKeyInput('clear');else if(mode==='graph'){recordModeHistory();graph.fns=[''];graph.active=0;graphChanged()}else clearToolFields()}
 // Holding a key for half a second: ⌫, C and AC clear everything (C turns into AC while still held, like the iPhone's
-// calculator), − changes the sign (±). A plain tap does the usual.
+// calculator), − changes the sign (±), + takes a minus off. A plain tap does the usual.
 const HOLD_KEYS=[
  {sel:'[data-action="backspace"],[data-g="back"],[data-action="clear"],[data-action="clear-all"],[data-g="clear"]',run:()=>clearEverything()},
- {sel:'.key[data-value="-"]',when:()=>mode==='calc'||mode==='units',run:()=>{if(mode==='calc')negate();else toolKeyInput('negate')}}
+ {sel:'.key[data-value="-"]',when:()=>mode==='calc'||mode==='units',run:()=>{if(mode==='calc')negate();else toolKeyInput('negate')}},
+ // a negative number back to positive; on a positive one + is only a plus, however long it is held
+ {sel:'.key[data-value="+"]',when:()=>mode==='calc'?valueIsNegative():mode==='units'&&unitIsNegative(),run:()=>{if(mode==='calc')makePositive();else toolKeyInput('positive')}}
 ];
 // Pressing a key: it lights up the moment it's touched, grows a little if held a moment (styles.css) and fades as it's
 // let go (.pressed, the same with a mouse and a finger), and on a phone it ticks. Android: navigator.vibrate.
@@ -396,37 +485,38 @@ function setupPressFeedback(){
 const SELECTABLE='textarea,select,input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])';
 document.addEventListener('selectstart',e=>{const el=e.target.nodeType===1?e.target:e.target.parentElement;if(!el?.closest?.(SELECTABLE)||el.closest('.key-tick'))e.preventDefault()});
 function setupHoldKeys(){
- const pad=$('#keypad');let timer=0,fired=false,key=null;
+ const pad=$('#keypad');let timer=0,fired=null,key=null;// fired: what the last hold did
  const holdKey=t=>{for(const h of HOLD_KEYS){const b=t?.closest?.(h.sel);if(b&&pad.contains(b)&&(!h.when||h.when()))return{b,h}}return null};
  const cancel=()=>{clearTimeout(timer);timer=0;key?.classList.remove('holding');key=null};
  pad.addEventListener('pointerdown',e=>{
   const k=holdKey(e.target);if(!k||e.button>0)return;
-  cancel();fired=false;key=k.b;k.b.classList.add('holding');
-  timer=setTimeout(()=>{timer=0;fired=true;k.b.classList.remove('holding');k.h.run();if(e.pointerType!=='mouse')keyTick(KEY_TICK_MS*2);
+  cancel();fired=null;key=k.b;k.b.classList.add('holding');
+  timer=setTimeout(()=>{timer=0;fired=k.h;k.b.classList.remove('holding');k.h.run();if(e.pointerType!=='mouse')keyTick(KEY_TICK_MS*2);
    const now=holdKey(document.elementFromPoint(e.clientX,e.clientY))?.b||k.b;now.classList.add('held');setTimeout(()=>now.classList.remove('held'),300)},500);
  });
  pad.addEventListener('pointerup',cancel);pad.addEventListener('pointercancel',cancel);
  pad.addEventListener('pointerleave',e=>{if(key&&e.target===key)cancel()},true);
  // the click that ends a long press must not also do the key's normal action
- pad.addEventListener('click',e=>{if(fired&&holdKey(e.target)){fired=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+ pad.addEventListener('click',e=>{if(fired&&e.target.closest?.(fired.sel)){fired=null;e.stopImmediatePropagation();e.preventDefault()}},true);
  pad.addEventListener('contextmenu',e=>{if(holdKey(e.target))e.preventDefault()});
 }
 // Holding − on a keyboard does what holding the − key on screen does: after half a second it changes the sign (±).
-// So a press of − waits for the key to come up (or for the next key, when typing fast) before it types a minus.
-const keyMinus={timer:0,fired:false,run:null};
-function keyMinusKey(){return $('#keypad .key[data-value="-"]')}
+// So a press of − waits for the key to come up (or for the next key, when typing fast) before it types a minus. + the same,
+// only when there is a minus to take off.
+const keyMinus={timer:0,fired:false,run:null,sign:'-'};
+function keyMinusKey(){return $('#keypad .key[data-value="'+keyMinus.sign+'"]')}
 function keyMinusEnd(type){// type: true types the waiting minus, false only stops waiting
  if(!keyMinus.run)return;const run=keyMinus.run,minus=type&&!keyMinus.fired;
  clearTimeout(keyMinus.timer);keyMinus.timer=0;keyMinus.run=null;keyMinusKey()?.classList.remove('holding');
  if(minus)run();
 }
-function keyMinusDown(e,minus){// minus: what a plain − does in this mode
- e.preventDefault();if(e.repeat||keyMinus.run)return;
+function keyMinusDown(e,minus){// minus: what a plain − (or +) does in this mode
+ e.preventDefault();if(e.repeat||keyMinus.run)return;keyMinus.sign=e.key;keyMinus.code=e.code;
  keyMinus.fired=false;keyMinus.run=minus;keyMinusKey()?.classList.add('holding');
  keyMinus.timer=setTimeout(()=>{keyMinus.timer=0;keyMinus.fired=true;const b=keyMinusKey();b?.classList.remove('holding');
-  if(mode==='calc')negate();else toolKeyInput('negate');if(b){b.classList.add('held');setTimeout(()=>b.classList.remove('held'),300)}},500);
+  if(e.key==='+'){if(mode==='calc')makePositive();else toolKeyInput('positive')}else if(mode==='calc')negate();else toolKeyInput('negate');if(b){b.classList.add('held');setTimeout(()=>b.classList.remove('held'),300)}},500);
 }
-window.addEventListener('keyup',e=>{if(e.key==='-')keyMinusEnd(true)});
+window.addEventListener('keyup',e=>{if(e.key===keyMinus.sign||e.code&&e.code===keyMinus.code)keyMinusEnd(true)});// the same key, also when Shift was let go first
 window.addEventListener('blur',()=>keyMinusEnd(true));
 // A button pressed with a mouse or finger lets go of the focus, so typing on a keyboard afterwards doesn't light up its
 // keyboard ring (the browser shows the ring once keys are typed while a button has the focus). Tabs keep it: ← → move along them.
@@ -469,7 +559,7 @@ $('#modeTabs .mode-tabs-track').addEventListener('scroll',()=>{syncTabEdges();fl
 $$('#modeTabs .tabs-arrow').forEach(b=>b.addEventListener('click',()=>{const t=$('#modeTabs .mode-tabs-track');t.scrollBy({left:(b.classList.contains('tabs-prev')?-1:1)*t.clientWidth*.7,behavior:reducedMotion()?'auto':'smooth'})}));
 addEventListener('load',()=>setTimeout(()=>{syncTabEdges();flashTabsBar(1800)},400));
 addEventListener('resize',()=>syncTabEdges());
-setupTabsBar();
+setupTabsBar();setupPillDrag();
 // a mouse wheel over the tabs scrolls them sideways (when they don't all fit)
 $('#modeTabs').addEventListener('wheel',e=>{const t=$('#modeTabs .mode-tabs-track');if(t.scrollWidth<=t.clientWidth)return;e.preventDefault();t.scrollLeft+=Math.abs(e.deltaY)>Math.abs(e.deltaX)?e.deltaY:e.deltaX},{passive:false});
 // arrow keys move between tabs when one has keyboard focus

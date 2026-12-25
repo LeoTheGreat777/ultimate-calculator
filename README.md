@@ -10,9 +10,9 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - Standard arithmetic with operator precedence and brackets
 - The result shows while you type, before pressing =
 - Calculator-style percentages
-- Change sign (±): hold − on the keypad, or hold −, F9 or Shift + − on a keyboard
+- Change sign (±): hold − on the keypad, or hold −, F9 or Shift + − on a keyboard; hold + to make a negative number positive again
 - Decimal and negative number support
-- Calculation history, grouped by day and month
+- Calculation history, grouped by day and month; swipe an entry to the left (or press its × on a computer) to delete it
 - Results show up to 10 decimals when the screen has room (6 on a narrow phone); copying copies what you see
 - Copy and paste: press and hold a number (right-click, or Ctrl+C / Ctrl+V on a computer) to copy it or paste a number from another app
 - Keyboard support
@@ -59,6 +59,7 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - Programmer: a whole number (up to 64 bits) in decimal, hexadecimal, binary and octal at once, with the working
 - Statistics: average, median, standard deviation (sample s and population σ), min, max and sum of a list of numbers, typed one at a time or pasted
 - Charts and step-by-step explanations for every tool
+- A bar under the result shows what it is made of (net and VAT, loan and interest, bill and tip) where the screen has room
 - Each mode keeps its own History; AC clears the values
 
 ### Interface
@@ -67,7 +68,7 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - English and Greek language support
 - Installable on phones: an install button opens the install dialog on Android, and shows a short Add to Home Screen guide on iPhone
 - Mobile-friendly calculator controls
-- One-tap mode tabs for the pinned modes; every mode (Calculator, Units, Currency, Graph, VAT, Percent, Interest, Dates, Fuel, Energy, Subnet, Transfer, Programmer, Numbers, Equations, Statistics) is in All modes (⊞, at the top): a launcher of round icons with a search (a sheet from the bottom on phones, a popover on tablets and computers); its Edit button picks the pinned modes, with an All | Default | None switch to pin every mode, the starting four or none at once; Alt+1–9 for the first nine on a keyboard
+- One-tap mode tabs for the pinned modes (or drag the highlight from the mode on screen to another one); every mode (Calculator, Units, Currency, Graph, VAT, Percent, Interest, Dates, Fuel, Energy, Subnet, Transfer, Programmer, Numbers, Equations, Statistics) is in All modes (⊞, at the top): a launcher of round icons with a search (a sheet from the bottom on phones, a popover on tablets and computers); its Edit button picks the pinned modes, with an All | Default | None switch to pin every mode, the starting four or none at once; Alt+1–9 for the first nine on a keyboard
 - On big screens History sits on the left and the working on the right, beside the calculator, updating live
 - Calculation explanations presented in a readable step-by-step view
 - Tips for every mode, with keyboard shortcuts on computers, from the footer (or ? on a keyboard)

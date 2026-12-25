@@ -72,13 +72,17 @@ function deriveTheme(group,bgHex,accentHex){
  const onFor=c=>{const d=mixRgb(K,c,.1);return contrastRatio(c,d)>contrastRatio(c,W)?d:W};
  for(let i=0;i<30&&contrastRatio(accent,onFor(accent))<4.7;i++)accent=mixRgb(accent,dark?W:K,.05);
  const onAccent=onFor(accent);
+ // the operator keys, the grey function keys, the field being typed in, the chosen side of a switch; one colour for what is written on the tints
+ const muted=readable(mixRgb(card,text,dark?.55:.62),[card],4.7),accent2=mixRgb(accent,dark?W:K,dark?.18:.15);
+ const keyOp=mixRgb(key,accent,.2),fieldOn=mixRgb(card,accent,dark?.22:.18),op=readable(accent2,[keyOp,fieldOn],4.6);
  const series=deg=>{const [h,s,l]=rgbHsl(accent);return rgbHex(readable(hslRgb([h+deg,Math.max(s,.45),l]),[card],3.2))};
  return {
   'color-scheme':dark?'dark':'light','--bg':rgbHex(B),'--card':rgbHex(card),'--card2':rgbHex(card2),'--key':rgbHex(key),
-  '--key-hover':rgbHex(keyHover),'--text':rgbHex(readable(text,[key],7.2)),'--muted':rgbHex(readable(mixRgb(card,text,dark?.55:.62),[card],4.7)),
-  '--accent':rgbHex(accent),'--accent2':rgbHex(mixRgb(accent,dark?W:K,dark?.18:.15)),
-  '--border':dark?'rgba(255,255,255,.1)':'rgba(17,23,34,.1)','--danger':dark?'#ff6b6b':'#c43c3c',
-  '--on-accent':rgbHex(onAccent),
+  '--key-hover':rgbHex(keyHover),'--text':rgbHex(readable(text,[key],7.2)),'--muted':rgbHex(muted),
+  '--accent':rgbHex(accent),'--accent2':rgbHex(accent2),
+  '--border':dark?'rgba(255,255,255,.1)':'rgba(17,23,34,.1)','--danger':dark?'#ff6b6b':'#c43c3c','--on-danger':dark?'#1a0808':'#ffffff',
+  '--on-accent':rgbHex(onAccent),'--key-fn':rgbHex(mixRgb(key,muted,.34)),'--key-op':rgbHex(keyOp),'--op':rgbHex(op),
+  '--field-on':rgbHex(fieldOn),'--thumb':rgbHex(dark?mixRgb(key,text,.16):card),
   '--unit-result':rgbHex(mixRgb(card,text,.35)),'--series1':rgbHex(accent),'--series2':series(150),'--series3':series(250)
  };
 }
@@ -127,7 +131,7 @@ function transitionTheme(nextShown,run){
  try{
   const vt=document.startViewTransition(run);
   vt.ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:560,easing:'cubic-bezier(.4,0,.2,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
-  vt.finished.finally(()=>root.classList.remove('vt-theme'));
+  vt.finished.catch(()=>{}).finally(()=>root.classList.remove('vt-theme'));
  }catch{root.classList.remove('vt-theme');run()}
 }
 function setTheme(next){

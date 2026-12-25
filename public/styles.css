@@ -8,13 +8,13 @@
    by the <head> script, and by applyTheme in ui.js; "auto" becomes light or dark from the device setting).
    [data-theme-preview] gives an element a theme's colours of its own (the swatches in the theme menu).
    A new theme is one more block here plus its name in THEMES (ui.js) and in the texts. */
-:root,[data-theme-preview="dark"]{color-scheme:dark;--bg:#070a0f;--card:#10151d;--card2:#171d26;--key:#1d2530;--key-hover:#293442;--text:#f5f7fa;--muted:#8f9bab;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.08);--danger:#ff6666;--on-accent:#07101c;--unit-result:#596575;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a}
+:root,[data-theme-preview="dark"]{color-scheme:dark;--bg:#070a0f;--card:#10151d;--card2:#171d26;--key:#1d2530;--key-hover:#293442;--text:#f5f7fa;--muted:#8f9bab;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.08);--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--unit-result:#596575;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a;--key-fn:#444d5a;--key-op:#2d3f59;--op:#8bb9ff;--field-on:#25354f;--thumb:#404750}
 :root{--rainbow:conic-gradient(#ff4d4d,#ffd23f,#5fd35f,#3fd6e0,#4d7cff,#c04dff,#ff4d4d)}/* the "any colour" swatches (own themes) */
-html[data-theme="light"],[data-theme-preview="light"]{color-scheme:light;--bg:#f2f4f7;--card:#fff;--card2:#f5f7fa;--key:#e9edf2;--key-hover:#dde3ea;--text:#111722;--muted:#687384;--border:rgba(17,23,34,.1);--accent:#3478e5;--accent2:#2866c7;--danger:#ff6666;--on-accent:#07101c;--unit-result:#a3acb9;--series1:#3478e5;--series2:#e07b1a;--series3:#1f9d5a}
+html[data-theme="light"],[data-theme-preview="light"]{color-scheme:light;--bg:#f2f4f7;--card:#fff;--card2:#f5f7fa;--key:#e9edf2;--key-hover:#dde3ea;--text:#111722;--muted:#687384;--border:rgba(17,23,34,.1);--accent:#3478e5;--accent2:#2866c7;--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--unit-result:#a3acb9;--series1:#3478e5;--series2:#e07b1a;--series3:#1f9d5a;--key-fn:#bdc4cd;--key-op:#c5d6ef;--op:#2358ac;--field-on:#dae7fa;--thumb:#ffffff}
 /* Black: true black for OLED screens (black pixels are off), neutral greys, the same blue */
-html[data-theme="black"],[data-theme-preview="black"]{color-scheme:dark;--bg:#000;--card:#000;--card2:#0c0c0d;--key:#1a1a1c;--key-hover:#262629;--text:#f5f5f7;--muted:#8e8e93;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.12);--danger:#ff6666;--on-accent:#07101c;--unit-result:#5c5c62;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a}
+html[data-theme="black"],[data-theme-preview="black"]{color-scheme:dark;--bg:#000;--card:#000;--card2:#0c0c0d;--key:#1a1a1c;--key-hover:#262629;--text:#f5f5f7;--muted:#8e8e93;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.12);--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--unit-result:#5c5c62;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a;--key-fn:#414144;--key-op:#2b3649;--op:#8bb9ff;--field-on:#182538;--thumb:#3d3d3f}
 /* Paper: warm cream and brown, terracotta accent; easy on the eyes in daylight */
-html[data-theme="paper"],[data-theme-preview="paper"]{color-scheme:light;--bg:#f3ede3;--card:#fbf8f2;--card2:#f3ece1;--key:#ebe2d4;--key-hover:#e1d6c5;--text:#2b2118;--muted:#76685a;--accent:#a8521f;--accent2:#8f4416;--border:rgba(60,40,20,.12);--danger:#c43c3c;--on-accent:#fff;--unit-result:#b0a290;--series1:#a8521f;--series2:#2f7d6d;--series3:#5a5fb0}
+html[data-theme="paper"],[data-theme-preview="paper"]{color-scheme:light;--bg:#f3ede3;--card:#fbf8f2;--card2:#f3ece1;--key:#ebe2d4;--key-hover:#e1d6c5;--text:#2b2118;--muted:#76685a;--accent:#a8521f;--accent2:#8f4416;--border:rgba(60,40,20,.12);--danger:#c43c3c;--on-danger:#fff;--on-accent:#fff;--unit-result:#b0a290;--series1:#a8521f;--series2:#2f7d6d;--series3:#5a5fb0;--key-fn:#c3b9ab;--key-op:#dec5b0;--op:#853f14;--field-on:#ecdacc;--thumb:#fbf8f2}
 /* Rose: soft pink and white, raspberry accent */
 /* Sky: pale blue, petrol-blue accent */
 /* Ocean: deep navy, turquoise accent */
@@ -30,13 +30,14 @@ input[type=checkbox],input[type=radio],input[type=color],input[readonly],.key-ti
 .app-shell{width:min(680px,100%);min-height:calc(100dvh / var(--z,1));margin:0 auto;padding:10px 14px 12px;overflow:hidden;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px;flex:0 0 auto}
 .topbar h1{font-size:23px;line-height:1.15;margin:4px 0;font-weight:700}
-.top-actions{display:flex;align-items:center;gap:7px}
+.top-actions{display:flex;align-items:center;flex:0 0 auto;border-radius:999px;background:var(--key)}
 .version{font-size:10px;font-weight:650;color:var(--muted);vertical-align:middle;margin-left:5px}
-.icon-button,.language-button{height:40px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);cursor:pointer}
+/* the top buttons share one round bar in the key colour; a button is lit as a circle inside it (the padding keeps the circle off the edge) */
+.icon-button,.language-button{height:40px;border:0;border-radius:999px;padding:3px;background:transparent content-box;color:var(--text);cursor:pointer}
 .icon-button{width:40px}
-#themeButton{display:grid;place-items:center;padding:0}
+#themeButton{display:grid;place-items:center}
 #themeButton svg{display:block}
-.language-button{width:42px;font-size:11px;font-weight:800}
+.language-button{width:40px;font-size:11px;font-weight:800}
 .calculator-card{background:var(--card);border:1px solid var(--border);border-radius:25px;padding:10px;overflow:visible;box-shadow:0 18px 60px rgba(0,0,0,.28);flex:0 0 auto}
 .calculator-toolbar{height:44px;display:flex;align-items:flex-start;justify-content:space-between;position:relative;z-index:30}
 .toolbar-button{height:40px;border:1px solid var(--border);border-radius:13px;background:var(--card2);color:var(--text);padding:0 13px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;cursor:pointer}
@@ -97,10 +98,11 @@ input[type=checkbox],input[type=radio],input[type=color],input[readonly],.key-ti
 .key{border:0;border-radius:14px;height:68px;min-height:68px;background:var(--key);color:var(--text);font-size:22px;font-weight:450;cursor:pointer;transition:background .1s}
 .key:focus{outline:none;box-shadow:none}
 .key:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
-.key.utility,.key.operator{color:var(--accent2)}
+.key.utility,.tool-keypad .tool-utility,.tool-keypad [data-value="-"]{background:var(--key-fn)}
+.key.operator{background:var(--key-op);color:var(--op)}
 .key.equals{background:var(--accent);color:var(--on-accent);font-weight:800}
 .key.wide{grid-column:span 2}
-.tool-panel{background:var(--card2);border:1px solid var(--border);border-radius:17px;padding:13px;margin:0 0 8px;height:auto;overflow:visible}
+.tool-panel{margin:0 0 8px;height:auto;overflow:visible}
 .calculator-card.tool-mode .display-wrap{display:flex}
 .calculator-card.tool-mode .tool-panel{margin-top:0}
 .tool-mode{padding-bottom:10px}
@@ -117,18 +119,15 @@ input[type=checkbox],input[type=radio],input[type=color],input[readonly],.key-ti
 .date-rows dt{color:var(--muted);font-size:14px;flex:0 0 auto}
 .date-rows dd{margin:0;color:var(--text);font-size:15px;font-weight:600;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date-note{margin:0;color:var(--muted);font-size:12.5px;line-height:1.4;padding:0 4px}
-.tool-field input[type=date]{min-height:44px;-webkit-appearance:none;appearance:none;text-align:left;font:inherit}
+.tool-field input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;font-size:min(18px,var(--tf));letter-spacing:0}
 .tool-field input[type=date]::-webkit-date-and-time-value{text-align:left}
 html.landscape .date-rows div{padding:6px 4px}
 html.landscape .date-rows dt{font-size:13px}
 html.landscape .date-rows dd{font-size:14px}
 .date-rows dd{white-space:normal;overflow-wrap:anywhere;line-height:1.3}/* a long line (the holidays) wraps instead of being cut */
-html.landscape .calculator-card.mobile-tool .tool-field input[type=date]{min-height:0}
 /* sideways on a very short screen (fitLandscape, after hiding the copy button): a little less padding in the tools */
-.calculator-card.fit-tight .tool-panel{padding-top:5px;padding-bottom:5px}
 html.landscape .calculator-card.fit-tight .seg-toggle button{min-height:24px}
 html:not(.landscape) .calculator-card.fit-tight .seg-toggle button{min-height:30px}
-.calculator-card.fit-tight .tool-field input{padding-top:4px;padding-bottom:4px}
 .calculator-card.fit-tight .date-rows div{padding:4px}
 .calculator-card.fit-list .date-details{overflow-y:auto;overscroll-behavior:contain}/* a short screen: the list scrolls in its own space (fitLayout) */
 .calculator-card.fit-tight .expression-row{height:28px}
@@ -138,22 +137,24 @@ html:not(.landscape) .calculator-card.fit-tight .seg-toggle button{min-height:30
 html.landscape .date-rows ~ .date-note,.calculator-card.fit-no-details .date-rows ~ .date-note{display:none}/* the working days note; "Pick two dates." still shows */
 .date-details > .date-note:only-child{margin:auto;text-align:center;font-size:14px}
 html.landscape .tool-grid.kind-grid{grid-template-columns:repeat(var(--f,2),minmax(0,1fr))}
-/* one line per label there, so a long one can't make the row taller */
-html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.landscape .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):not(:only-child),.calculator-card.fit-row .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):not(:only-child){grid-column:auto}
 /* a small phone upright does the same when nothing else fits (fit-row, fitLayout) */
 .calculator-card.fit-row .tool-grid.kind-grid{grid-template-columns:repeat(var(--f,2),minmax(0,1fr))}
-.calculator-card.fit-row .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tool-field{display:flex;flex-direction:column;gap:6px}
-.tool-field span{font-size:12px;color:var(--muted)}
-.tool-field span.limit-hint{color:var(--danger);font-weight:700}
-.tool-field input,.tool-field select,.unit-select{width:100%;border:1px solid var(--border);border-radius:11px;background:var(--card);color:var(--text);padding:11px 12px;outline:none}
-.tool-field{position:relative;min-width:0}
-.tool-field input:focus,.tool-field select:focus{border-color:var(--accent)}
+/* A field is a tile: its name on top, the number large under it. The input fills the whole tile (its padding leaves the name's
+   room), so a press anywhere on the tile is a press on the field; the tile has the colours, as the input's edges may fade.
+   --tt room above the number, --tb below, --tf the number's size, --tx the sides. */
+.tool-panel{--tt:23px;--tb:7px;--tf:23px;--tx:14px;--th:calc(var(--tt) + var(--tb) + var(--tf) * 1.2)}
+.tool-field{position:relative;min-width:0;height:var(--th);border:1px solid var(--border);border-radius:16px;background:var(--card2)}
+.tool-field:has(.tool-active,input:focus,.date-pick.open){border-color:transparent;background:var(--field-on)}
+.tool-field>span{position:absolute;z-index:1;top:calc(var(--tt) - 16px);left:calc(var(--tx) - 1px);right:8px;font-size:12px;line-height:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.tool-field:has(.tool-active,input:focus,.date-pick.open)>span{color:var(--op)}
+.tool-grid:not(.cols-3):not(.prog-grid)>.tool-field:first-child:nth-last-child(odd){grid-column:1/-1}/* an odd number of fields: the first has the whole row */
+.tool-field>span.limit-hint,.tool-field:has(.tool-active,input:focus)>span.limit-hint{color:var(--danger);font-weight:700}
+.tool-field input,.tool-field .date-pick{display:block;width:calc(100% + 2px);height:var(--th);margin:-1px;padding:var(--tt) var(--tx) var(--tb);border:0;border-radius:16px;background:transparent;color:var(--text);font-size:var(--tf);line-height:1.2;letter-spacing:-.02em;outline:none}
 .tool-field input::placeholder{color:var(--muted);opacity:.42}
 .tool-keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:56px;gap:6px;margin-top:7px;padding-top:7px;border-top:1px solid var(--border)}
 .tool-keypad button{width:100%;height:56px;min-width:0;border:0;border-radius:14px;background:var(--key);color:var(--text);font-size:20px;font-weight:450;cursor:pointer;transition:background .1s}
 .tool-keypad .tool-key-wide{grid-column:span 2}
-.tool-keypad .tool-utility{color:var(--accent2)}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin:10px 10px 0;flex:0 0 auto}
 .app-footer{text-align:center;color:var(--muted);font-size:10px;line-height:1.6;margin-top:8px;opacity:.7;flex:0 0 auto}
 .sheet-backdrop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.16);opacity:0;transition:opacity .2s ease;pointer-events:none}
@@ -181,12 +182,25 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
 .history-list.is-scrolling::-webkit-scrollbar{display:block;width:6px}
 .history-list.is-scrolling::-webkit-scrollbar-track{background:transparent}
 .history-list.is-scrolling::-webkit-scrollbar-thumb{background:rgba(143,155,171,.65);border-radius:999px}
-.history-item{padding:9px 2px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex:0 0 auto}
-.history-main{flex:1;text-align:left;border:0;background:transparent;color:inherit;padding:4px 0;cursor:pointer}
-.history-expression{color:var(--muted);font-size:13px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
-.history-result{font-size:19px;margin-top:3px;overflow-wrap:anywhere}
-.history-delete{border:0;background:transparent;color:var(--muted);font-size:24px;padding:4px 8px;cursor:pointer}
-.history-delete:hover{color:var(--danger)}
+/* One line per entry: the calculation, and its result at the right edge; when they don't fit side by side the result goes
+   under it, still at the right. Delete: a swipe to the left on a touch screen (setupHistorySwipe), a small × with a mouse. */
+.history-item{position:relative;border-top:1px solid var(--border);display:flex;align-items:stretch;flex:0 0 auto;overflow:hidden}
+.history-main{flex:1 0 100%;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;column-gap:14px;text-align:left;border:0;background:transparent;color:inherit;padding:11px 2px;cursor:pointer}
+.history-expression{color:var(--muted);font-size:15.5px;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.history-result{font-size:20.5px;line-height:1.25;font-weight:500;margin-left:auto;text-align:right;overflow-wrap:anywhere}
+.history-delete{flex:0 0 88px;border:0;border-radius:12px;background:var(--danger);color:var(--on-danger);font:inherit;font-size:14.5px;font-weight:700;padding:0 6px;cursor:pointer}
+.history-delete::before{content:attr(data-label)}
+.history-item{transition:none}
+.history-item>*{transform:translateX(var(--sx,0px));transition:transform .26s cubic-bezier(.32,.72,0,1)}
+.history-item.swiping>*{transition:none}
+@media (hover:hover) and (pointer:fine){
+  .history-main{flex:1 1 0;padding-right:6px}
+  .history-delete{flex:0 0 26px;border-radius:999px;background:transparent;color:var(--muted);font-size:20px;font-weight:400;padding:0;opacity:.45}
+  .history-delete::before{content:'×'}
+  .history-item:hover .history-delete,.history-delete:focus-visible{opacity:1}
+  .history-delete:hover{color:var(--danger)}
+}
+@media (prefers-reduced-motion:reduce){.history-item>*{transition:none}}
 .empty{color:var(--muted);font-size:14px;padding:18px 2px}
 .modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(7px)}
 .modal.hidden{display:none}
@@ -224,7 +238,6 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
   .app-shell{padding:8px 8px 10px}
   .topbar{margin-bottom:7px}
   .topbar h1{font-size:21px}
-  .top-actions{gap:5px}
   .calculator-card{border-radius:21px;padding:8px}
   .calculator-toolbar{height:43px}
   .toolbar-button{height:38px;padding:0 11px;font-size:13px}
@@ -235,7 +248,6 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
   .expression.near-limit{font-size:17px}
   .key,.tool-keypad button{min-height:68px;border-radius:14px}
   .key{font-size:25px}
-  .tool-panel{margin-top:0;padding:10px}
   .tool-grid{gap:8px}
   .hint{display:none}
   .app-footer{margin-top:6px}
@@ -253,12 +265,14 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
 .unit-unit{min-width:70px;font-size:15px;transform:translateY(7px)}
 @media (hover:hover) and (pointer:fine){
   .key:hover,.tool-keypad button:hover{background:var(--key-hover)}
+  .key.utility:hover,.tool-keypad .tool-utility:hover,.tool-keypad [data-value="-"]:hover{background:color-mix(in srgb,var(--key-fn) 88%,var(--text))}
+  .key.operator:hover{background:color-mix(in srgb,var(--key-op) 88%,var(--accent))}
 }
 @media (hover:none) and (pointer:coarse){
   .key,.tool-keypad button{-webkit-tap-highlight-color:transparent}
 }
-.seg-toggle{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:5px;margin-top:10px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:13px}
-.seg-toggle button{min-width:0;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;padding-left:2px;padding-right:2px}
+.seg-toggle{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:5px;margin-top:10px;padding:4px;background:var(--key);border-radius:999px}
+.seg-toggle button{min-width:0;min-height:36px;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:12.5px;font-weight:700;cursor:pointer;padding-left:2px;padding-right:2px}
 .seg-toggle button.active{color:var(--text)}
 .conversion-category{flex:1;min-height:42px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--text);padding:9px 12px;outline:none;font-weight:650}
 .conversion-swap{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--border);border-radius:13px;background:var(--card);color:var(--accent2);font-size:20px;cursor:pointer}
@@ -322,7 +336,6 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
   .unit-unit{min-width:70px!important;font-size:15px!important}
 }
 /* Tools on phones: the app keypad replaces the native keyboard, so make room for it */
-.tool-field input.tool-active{border-color:var(--accent)}
 .calculator-card.mobile-tool .display-wrap.tool-display{height:108px!important}
 .calculator-card.mobile-tool .how-button{position:static;flex:0 0 30px;width:30px;height:30px;font-size:15px}
 .calculator-card.mobile-tool .tool-keypad{grid-auto-rows:48px}
@@ -334,7 +347,7 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
 /* VAT add/remove: sliding thumb (tap, drag or swipe) */
 .seg-toggle{--seg-x:calc((100% + 5px) * var(--i,0));position:relative;touch-action:none;-webkit-user-select:none;user-select:none}
 .seg-toggle button{position:relative;z-index:1;transition:color .2s}
-.seg-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n,2) - 1) * 5px) / var(--n,2));border-radius:9px;background:var(--card2);box-shadow:0 1px 5px rgba(0,0,0,.16);transform:translateX(var(--seg-x));transition:transform .24s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.seg-thumb{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc((100% - 8px - (var(--n,2) - 1) * 5px) / var(--n,2));border-radius:999px;background:var(--thumb);box-shadow:0 1px 4px rgba(0,0,0,.12);transform:translateX(var(--seg-x));transition:transform .24s cubic-bezier(.2,.8,.2,1);pointer-events:none}
 /* --i is the chosen option (set by renderToggles); the % in --seg-x resolves against the thumb's own width.
    An inline --seg-x (set while dragging) wins. A switch above the fields (Percent) has its gap below instead. */
 .seg-toggle.seg-top{margin:0 0 10px}
@@ -365,7 +378,7 @@ html.landscape .tool-grid.kind-grid .tool-field span{white-space:nowrap;overflow
 body.graph-on .app-shell{height:calc(100dvh / var(--z,1))}
 .calculator-card.graph-mode{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;--gk:clamp(30px,calc((calc(100dvh / var(--z,1)) - 470px) / 6),50px)}
 .calculator-card.graph-mode #calculatorDisplay{height:auto;flex:1 1 auto;min-height:150px;padding:2px 0 8px;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;text-align:left}
-.graph-box{position:relative;flex:1 1 auto;min-height:120px}
+.graph-box{position:relative;flex:1 1 auto;min-height:var(--gmin,120px)}
 #graphCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:16px;touch-action:none;cursor:crosshair}
 #graphCanvas.grabbing{cursor:grabbing}
 .graph-readout{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);padding:5px 9px;border:1px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:12px;font-weight:600;line-height:1.3;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 4px 14px rgba(0,0,0,.12)}
@@ -380,13 +393,17 @@ body.graph-on .app-shell{height:calc(100dvh / var(--z,1))}
 .graph-fn-name{color:var(--muted);font-size:14px;flex:0 0 auto}
 .graph-fn-src{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
 .graph-fn-src::-webkit-scrollbar{display:none}
-.graph-fn-src.empty{color:var(--muted);font-size:13px;opacity:.75}
+.graph-fn-src.empty{padding:0;color:var(--muted);font-size:13px;opacity:.75}
 .graph-fn.invalid .graph-fn-src{color:var(--danger)}
 .graph-fn.active .graph-fn-src::after{content:'';display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--accent);animation:gcaret 1s steps(1) infinite}
 .graph-fn.active .graph-fn-src.empty::after{margin:0 0 0 4px}
 .graph-fn-ghost{color:var(--muted);opacity:.5}/* a faded ) for each bracket still open; the cursor stands before them */
 .graph-fn.active .graph-fn-src.has-ghost::after{content:none}
 .graph-fn.active .graph-fn-ghost::before{content:'';display:inline-block;width:2px;height:1em;margin:0 2px;vertical-align:-2px;background:var(--accent);animation:gcaret 1s steps(1) infinite}
+body.graph-on .app-shell.graph-natural{height:auto!important;min-height:0}/* fitGraph measures the smallest height everything needs */
+.graph-natural .calculator-card.graph-mode{flex:0 0 auto}
+.graph-natural .calculator-card.graph-mode #calculatorDisplay{min-height:min-content}
+.graph-natural .graph-box{flex:0 0 auto}
 @keyframes gcaret{
   50%{opacity:0}
 }
@@ -457,10 +474,7 @@ body.mobile-tool-on .app-shell{height:calc(100dvh / var(--z,1))}
   .calculator-card.mobile-tool .display-wrap.tool-display{height:98px!important;padding-top:4px}
   .calculator-card.mobile-tool .display-wrap.tool-display .expression{font-size:13px;line-height:1.3;max-height:34px}
   .calculator-card.mobile-tool .display-wrap.tool-display .result{font-size:clamp(34px,11vw,46px)}
-  .calculator-card.mobile-tool .tool-panel{padding:9px 10px}
-  .calculator-card.mobile-tool .tool-field{gap:3px}
-  .calculator-card.mobile-tool .tool-field span{font-size:11.5px}
-  .calculator-card.mobile-tool .tool-field input{padding:8px 10px}
+  .calculator-card.mobile-tool .tool-panel{--tt:21px;--tb:5px;--tf:22px}
   .calculator-card.mobile-tool .tool-grid{gap:6px}
   .calculator-card.mobile-tool .seg-toggle{margin-top:7px}
   .calculator-card.mobile-tool .seg-toggle.seg-top{margin:0 0 7px}
@@ -473,7 +487,7 @@ body.mobile-tool-on .app-shell{height:calc(100dvh / var(--z,1))}
 /* Footer credits: each name stays on one line, so a narrow screen wraps between the names */
 .app-footer .author{white-space:nowrap}
 /* Install-on-phone button and guide */
-.install-button{display:grid;place-items:center;padding:0}
+.install-button{display:grid;place-items:center}
 .install-button.hidden{display:none}
 .install-guide .chart-note{margin:0 0 6px}
 .install-guide .share-icon{vertical-align:-3px;color:var(--accent)}
@@ -589,10 +603,10 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 /* ---------- Mode tabs (one tap per mode, in one bar; a pill slides to the one on screen; the strip scrolls sideways when they don't all fit) ---------- */
 .calculator-toolbar{gap:7px;align-items:center}
 .calculator-toolbar .mode-tabs{flex:1 1 auto}/* the bar has the whole row: History is in the header, before ⊞ */
-.history-button{display:flex;align-items:center;justify-content:center;padding:0}
+.history-button{display:flex;align-items:center;justify-content:center}
 .history-icon{display:block}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.mode-tabs{position:relative;flex:1 1 auto;min-width:0;height:40px;padding:3px;border-radius:13px;background:var(--key)}
+.mode-tabs{position:relative;flex:1 1 auto;min-width:0;height:40px;padding:3px;border-radius:999px;background:var(--key)}
 /* more tabs than fit: a slim bar under them shows how much is in view and where; it fades in while they move */
 .tabs-scrollbar{position:absolute;left:0;right:0;bottom:-10px;height:12px;opacity:0;transition:opacity .35s;pointer-events:none;touch-action:none;cursor:pointer;z-index:2}
 .tabs-scrollbar::before,.tabs-scrollbar span{content:'';position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:4px;transition:height .15s,margin .15s}
@@ -614,20 +628,24 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 .mode-tabs-track{position:relative;display:flex;align-items:center;gap:2px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
 .mode-tabs-track::-webkit-scrollbar{display:none}
 /* the pill under the tab on screen: syncTabPill (ui.js) gives it that tab's place and width, and it slides there */
-.mode-tabs-track::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--pill-w,0);border-radius:10px;background:var(--accent);transform:translateX(var(--pill-x,0));transition:transform .24s cubic-bezier(.32,.72,0,1),width .24s cubic-bezier(.32,.72,0,1);pointer-events:none}
-.mode-tabs-track.pill-now::before{transition:none}
+.tabs-pill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:var(--accent);transition:transform .24s cubic-bezier(.32,.72,0,1),width .24s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.mode-tabs-track.pill-now .tabs-pill{transition:none}
 .mode-tabs-track.at-start{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent 100%)}
 .mode-tabs-track.at-end{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px);mask-image:linear-gradient(90deg,transparent 0,#000 18px)}
 .mode-tabs-track.at-start.at-end{-webkit-mask-image:none;mask-image:none}
-.mode-tab{position:relative;flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap;touch-action:pan-x;transition:color .24s cubic-bezier(.32,.72,0,1)}
+.mode-tab{position:relative;flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap;touch-action:pan-x;transition:color .24s cubic-bezier(.32,.72,0,1)}
 .mode-tab:hover{color:var(--text)}
 .mode-tab:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
 .mode-tab-icon{color:var(--accent2);transition:color .24s cubic-bezier(.32,.72,0,1);font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px}
 .mode-tab-icon svg{display:block;width:15px;height:15px}
 .mode-tab.active{color:var(--on-accent)}
 .mode-tab.active .mode-tab-icon{color:var(--on-accent)}
+.mode-tab.active{touch-action:none;cursor:grab}/* the pill can be dragged from it (setupPillDrag, ui.js) */
+.mode-tabs.pill-drag .mode-tabs-track,.mode-tabs.pill-drag .mode-tab{cursor:grabbing}
+/* let go of a dragged pill: it settles on its tab with a small spring, in the same time as a tap's slide */
+.mode-tabs-track.pill-snap .tabs-pill{transition:transform .24s cubic-bezier(.3,1.35,.55,1),width .24s cubic-bezier(.3,1.35,.55,1)}
 @media (prefers-reduced-motion:reduce){
-  .mode-tab,.mode-tabs-track::before{transition:none}
+  .mode-tab,.tabs-pill{transition:none}
 }
 /* ---------- Logo next to the title: drawn with the theme's colours, so every theme recolours it ---------- */
 .topbar h1.brand{display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
@@ -649,7 +667,6 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 /* narrow phones: slightly tighter header buttons so the logo and the full title fit */
 @media(max-width:400px){
   .topbar{gap:8px}
-  .top-actions{gap:4px}
   .top-actions .icon-button,.top-actions .language-button{width:38px;height:38px}
 }
 /* a very narrow phone with five buttons at the top (Install still showing): smaller ones, so the title fits beside them */
@@ -672,10 +689,10 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 /* Frosted like the iPhone's: the sheet is glass (the app shows through it, blurred), and the list scrolls under its top bar
    (handle, title, buttons) and the title of the group on screen, which stay put and blur what passes under them. --hbar: the bar's height (history.js).
    A sticky title's top counts from inside the list's padding, so top:0 keeps it just under the bar. */
-#historyPanel{--hpad:14px;--glass:color-mix(in srgb,var(--card) 42%,transparent);--glass-edge:color-mix(in srgb,var(--card) 62%,transparent);padding:0 0 calc(15px + env(safe-area-inset-bottom));background:transparent}
+#historyPanel{--hpad:14px;--glass-edge:color-mix(in srgb,var(--card) 62%,transparent);padding:0 0 calc(15px + env(safe-area-inset-bottom));background:transparent}
 /* The glass is a layer of its own behind the content (not a blur on the sheet itself): so the bar's and titles' blur sees the
    whole picture, and where nothing passes under them they look exactly like the rest of the sheet (no lighter stripes) */
-#historyPanel::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);pointer-events:none}
+#historyPanel::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--card);pointer-events:none}
 .history-bar{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;flex-direction:column;padding:10px var(--hpad) 9px;background:transparent;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);transition:background-color .2s}
 /* Something scrolled under the bar (iPhone's scroll edge): a little more of the sheet's colour, so the bar's text stays clear */
 #historyPanel.scrolled .history-bar,#historyPanel .history-group-title.stuck{background-color:var(--glass-edge)}
@@ -711,12 +728,14 @@ html.landscape #keypad{grid-column:2;grid-row:1 / -1;align-self:center;gap:6px}
 html.landscape .calculator-card .tool-keypad{margin:0;padding:0;border-top:0}
 html.landscape .calculator-card .key{font-size:20px}
 html.landscape .calculator-card.graph-mode #calculatorDisplay{min-height:0!important}
+html.landscape .graph-natural .calculator-card.graph-mode #calculatorDisplay,html.landscape.page-scroll .calculator-card.graph-mode #calculatorDisplay{min-height:min-content!important}
+html.landscape .graph-natural .calculator-card.graph-mode .graph-box{flex:0 0 auto}
 html.landscape .display-wrap .result{font-size:clamp(40px,9vh,64px)}
 html.landscape .calculator-card.mobile-tool .display-wrap.tool-display{height:auto!important;min-height:0}
+html.landscape .calculator-card.mobile-tool .tool-panel{--tt:20px;--tb:4px;--tf:19px;--tx:11px}
+.calculator-card.mobile-tool.fit-tight .tool-panel{--tt:18px;--tb:3px;--tf:19px;--tx:12px}
+html.landscape .calculator-card.mobile-tool.fit-tight .tool-panel{--tt:17px;--tb:2px;--tf:17px;--tx:10px}
 @media (max-height:400px){
-  html.landscape .calculator-card.mobile-tool .tool-panel{padding:7px 9px}
-  html.landscape .calculator-card.mobile-tool .tool-field{gap:2px}
-  html.landscape .calculator-card.mobile-tool .tool-field input{padding:6px 9px}
   html.landscape .calculator-card.mobile-tool .seg-toggle{margin-top:5px}
   html.landscape .calculator-card.mobile-tool .seg-toggle.seg-top{margin:0 0 5px}
   html.landscape .calculator-card.mobile-tool .display-wrap.tool-display .result{font-size:clamp(30px,10vh,46px)}
@@ -789,7 +808,7 @@ html.landscape .theme-group{padding-top:3px;padding-bottom:1px}
 .date-bar{position:absolute;top:6px;left:0;z-index:3;display:flex}/* in the same place as f(x) */
 .date-bar.hidden{display:none}
 .display-wrap.has-date-bar .expression{padding-left:124px}
-.sci-chip{height:34px;min-width:48px;padding:0 12px;border:0;border-radius:10px;background:var(--key);color:var(--muted);font:inherit;font-size:13px;font-weight:750;letter-spacing:.03em;cursor:pointer;transition:color .15s,background-color .15s,border-color .15s,transform .12s}
+.sci-chip{height:34px;min-width:48px;padding:0 12px;border:0;border-radius:999px;background:var(--key);color:var(--muted);font:inherit;font-size:13px;font-weight:750;letter-spacing:.03em;cursor:pointer;transition:color .15s,background-color .15s,border-color .15s,transform .12s}
 .sci-chip.on{background:var(--accent);color:var(--on-accent)}
 /* hover and pressed like the keys (ui.js setupTopPress); lit (.on) stays lit, a little brighter */
 @media (hover:hover) and (pointer:fine){.sci-chip:hover{background:var(--key-hover);color:var(--text)}.sci-chip.on:hover{background:color-mix(in srgb,var(--accent) 88%,var(--text));color:var(--on-accent)}}
@@ -822,11 +841,10 @@ html.sci-side .key.sci-key.long{font-size:min(15px,calc(var(--k,48px) * .28),4cq
 html.sci-side .key.sci-key.mem-key{font-size:min(15px,calc(var(--k,48px) * .3))}
 
 /* Dates on a computer: the date is a button that opens the app's calendar (dates.js) */
-.date-pick{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid var(--border);border-radius:11px;background:var(--card);color:var(--text);padding:0 12px;font:inherit;font-size:16px;cursor:pointer;text-align:left}
+.tool-field .date-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;font-family:inherit;font-size:min(18px,var(--tf));letter-spacing:0;cursor:pointer;text-align:left}
 .date-pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .date-pick svg{flex:0 0 auto;color:var(--accent2)}
-.date-pick:hover,.date-pick.open{border-color:var(--accent)}
-.date-pick.empty span{color:var(--muted)}
+#toolPanel .tool-field .date-pick.empty span{color:var(--muted);white-space:normal;line-height:1.1;text-align:left}/* narrow: on two lines, never cut */
 .date-pick:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
 .cal-pop{position:fixed;z-index:60;width:292px;padding:10px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 14px 40px rgba(0,0,0,.28);outline:none;animation:calIn .14s ease-out}
 @keyframes calIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
@@ -853,7 +871,7 @@ html.sci-side .key.sci-key.mem-key{font-size:min(15px,calc(var(--k,48px) * .3))}
 
 /* Subnet: the details under the fields, two to a row */
 .net-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;margin-top:8px}
-.net-details div{display:flex;flex-direction:column;min-width:0;padding:5px 8px;border-radius:9px;background:var(--card)}
+.net-details div{display:flex;flex-direction:column;min-width:0;padding:5px 8px;border-radius:10px;background:var(--card2)}
 .net-details span{font-size:11px;color:var(--muted)}
 .net-details strong{font-size:13.5px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap}
 .calculator-card.mobile-tool .net-details{margin-top:6px;gap:3px 8px}
@@ -871,7 +889,7 @@ html.landscape .calculator-card.mobile-tool .net-details{margin-top:5px;gap:3px 
    "label  value" lines, wide enough for 255.255.255.192 in a readable size */
 html.landscape .calculator-card.mobile-tool:not(.fit-no-details):has(.net-details){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
 html.landscape .calculator-card.mobile-tool .net-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}
-html.landscape .calculator-card.mobile-tool .net-details div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:8px;padding:2px 8px}
+html.landscape .calculator-card.mobile-tool .net-details div{flex-direction:row;align-items:baseline;justify-content:space-between;gap:5px;padding:2px 5px}
 html.landscape .calculator-card.mobile-tool .net-details span{flex:0 0 auto;font-size:11px;line-height:1.2}
 html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;min-width:0;text-align:right;font-size:12.5px;line-height:1.2}
 
@@ -980,8 +998,10 @@ html.desk #calculatorDisplay.unit-display .unit-rows{flex:0 0 auto!important;mar
 html.desk .calculator-card:not(.graph-mode) .keypad:not(.sci) .key{font-size:clamp(25px,calc(var(--k) * .3),36px)}
 html.desk .calculator-card .tool-keypad button{font-size:clamp(20px,calc(var(--k) * .28),30px)}
 html.side-panels #historyButton,html.side-panels #howButton,html.side-panels #unitHow,html.side-panels #chartButton{display:none!important}
-.side-panel .side-list{margin-top:4px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.side-panel .side-list{margin-top:4px;min-height:0;overflow-y:auto;scrollbar-width:thin;touch-action:pan-y}
 .side-panel .history-result{font-size:17px}
+.side-panel .history-expression{font-size:13.5px}
+.side-panel .history-main{padding-top:9px;padding-bottom:9px}
 .side-scroll{min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -6px;padding:0 6px}
 .side-work{margin-top:8px}
 .side-work .how-step{padding:12px}
@@ -1015,10 +1035,11 @@ html.landscape .eq-form{margin:4px 0 0;font-size:13px}
 .calculator-card.fit-no-form .eq-form{display:none}
 /* ---------- Statistics (stats.js): one box with the list's chips (a tap takes one out) and the number being typed;
    a numeric keypad with a tall Add key ---------- */
-.stat-box{display:flex;align-items:center;gap:6px;min-width:0;border:1px solid var(--border);border-radius:11px;background:var(--card);padding:0 0 0 5px}
-.stat-box:has(input.tool-active),.stat-box:has(input:focus){border-color:var(--accent)}
-.tool-field .stat-box input{flex:1 0 76px;min-width:76px;width:auto;border:0;border-radius:0 11px 11px 0;background:transparent;padding-left:5px}
-.stat-list{flex:0 1 auto;display:flex;align-items:center;gap:5px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
+.tool-field:has(.stat-box){--tt:22px;--tb:5px;--th:calc(var(--tt) + var(--tb) + 32px)}
+.stat-box{display:flex;align-items:stretch;min-width:0;height:100%}
+.tool-field .stat-box input{flex:1 0 90px;min-width:90px;width:auto;height:auto}
+.stat-list:not(:empty)+input{padding-left:8px!important}
+.stat-list{flex:0 1 auto;display:flex;align-items:center;gap:5px;min-width:0;padding:calc(var(--tt) - 2px) 0 2px 10px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}
 .stat-list:empty{display:none}
 .stat-list::-webkit-scrollbar{display:none}
 .stat-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 7px 0 10px;border:1px solid var(--border);border-radius:999px;background:var(--card2);color:var(--text);font:inherit;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -1044,14 +1065,11 @@ body.fit .calculator-card .tool-keypad.stat-keypad button.stat-add,.calculator-c
 .how-rows{white-space:pre-line;font-variant-numeric:tabular-nums}
 html.landscape .calculator-card.fit-tight .tool-grid.prog-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,.9fr)}/* a very short screen sideways: the four fields in one row */
 html.landscape .calculator-card.fit-tight .prog-grid .tool-field{grid-column:auto}
-html.landscape .calculator-card.fit-tight .prog-grid .tool-field span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* ---------- Transfer (transfer.js): a number and its unit in one box. The unit is text in Units' colour with a drawn
    arrow; the menu itself (a select with clear text) lies over it ---------- */
-.xf-box{display:flex;align-items:stretch;min-width:0;border:1px solid var(--border);border-radius:11px;background:var(--card)}
-.xf-box:has(input.tool-active),.xf-box:has(input:focus){border-color:var(--accent)}
-/* the input keeps its own border (clear) and sits over the box's, so the box is exactly as tall as the other fields */
-.tool-field .xf-box input,.tool-field .xf-box input:focus,.tool-field .xf-box input.tool-active{flex:1 1 0;min-width:0;width:auto;margin:-1px 0 -1px -1px;border-color:transparent;border-radius:11px 0 0 11px;background:transparent;padding-right:2px}
-.xf-unit{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:44px;margin:-1px -1px -1px 0;padding:0 11px 0 4px;border-radius:0 11px 11px 0;color:var(--accent2);font-size:14px;white-space:nowrap}
+.xf-box{display:flex;align-items:stretch;min-width:0;height:100%}
+.tool-field .xf-box input{flex:1 1 0;min-width:0;width:auto;margin-right:0;padding-right:2px;border-radius:16px 0 0 16px}
+.xf-unit{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:44px;margin:-1px -1px -1px 0;padding:var(--tt) var(--tx) var(--tb) 4px;border-radius:0 16px 16px 0;color:var(--op);font-size:14px;white-space:nowrap}
 .xf-unit b{font-weight:750}
 .xf-unit::after{content:'';flex:0 0 auto;width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .tool-field .xf-unit select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
@@ -1059,8 +1077,8 @@ html.landscape .calculator-card.fit-tight .prog-grid .tool-field span{white-spac
 .xf-unit option,.xf-unit optgroup{background:var(--card);color:var(--text)}
 /* Size and Speed get more of a shared row than Overhead % (sideways, and fit-row on a small phone) */
 html.landscape .tool-grid.kind-grid.xf-grid,.calculator-card.fit-row .tool-grid.kind-grid.xf-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,.8fr)}
-html.landscape .xf-unit,.calculator-card.fit-row .xf-unit{gap:4px;min-width:36px;padding:0 8px 0 2px;font-size:13px}
-html.landscape .tool-field .xf-box input,.calculator-card.fit-row .tool-field .xf-box input{padding-left:8px;padding-right:1px}
+html.landscape .xf-unit,.calculator-card.fit-row .xf-unit{gap:4px;min-width:36px;padding-left:2px;padding-right:8px;font-size:13px}
+html.landscape .tool-field .xf-box input,.calculator-card.fit-row .tool-field .xf-box input{padding-right:1px}
 /* ---------- Bigger touch areas ----------
    Small buttons get an invisible hit area around them (::after), so a finger finds them easily; they look the same.
    A static ? button becomes relative (same place) so its hit area sits around it. */
@@ -1071,10 +1089,10 @@ html.landscape .tool-field .xf-box input,.calculator-card.fit-row .tool-field .x
 /* the unit names under Units' values: a taller box (transparent) with the text where it was */
 .unit-unit{height:36px!important;padding-top:9px!important;padding-bottom:7px!important;margin-top:-7px!important;margin-bottom:-7px!important}
 /* The buttons at the top: hover, pressed (.pressed, ui.js setupTopPress) and lit while their menu or window is open */
-.top-actions .icon-button,.top-actions .language-button{transition:background-color .15s,border-color .15s,color .15s,transform .12s}
-@media (hover:hover){.top-actions .icon-button:hover:not([aria-expanded="true"]):not(.open),.top-actions .language-button:hover{background:var(--key)}}
-.top-actions .icon-button.pressed,.top-actions .language-button.pressed{background:var(--key-hover);transform:scale(.93)}
-.top-actions button[aria-expanded="true"],.top-actions #themeButton.open,.top-actions button[aria-expanded="true"].pressed,.top-actions #themeButton.open.pressed{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.top-actions .icon-button,.top-actions .language-button{transition:background-color .15s,color .15s,transform .12s}
+@media (hover:hover){.top-actions .icon-button:hover:not([aria-expanded="true"]):not(.open),.top-actions .language-button:hover{background-color:var(--key-hover)}}
+.top-actions .icon-button.pressed,.top-actions .language-button.pressed{background-color:var(--thumb);transform:scale(.93)}
+.top-actions button[aria-expanded="true"],.top-actions #themeButton.open,.top-actions button[aria-expanded="true"].pressed,.top-actions #themeButton.open.pressed{background-color:var(--accent);color:var(--on-accent)}
 @media (prefers-reduced-motion:reduce){.top-actions .icon-button,.top-actions .language-button{transition:none}.top-actions .pressed{transform:none}}
 /* The Equations icon is the text x= (ICONS.equation): the same font, size and line as the tab's name, so they share a baseline */
 .mode-tab-icon:has(.eq-icon){font-size:inherit;line-height:inherit;height:auto;font-weight:800;letter-spacing:-.02em}
@@ -1121,6 +1139,24 @@ html.land-tablet.landscape.frameless .calculator-card .tool-keypad button{font-s
 html.land-tablet.landscape.frameless .calculator-card .keypad.sci .key:not(.sci-key){font-size:clamp(20px,calc(var(--k) * .36),30px)}
 html.landscape.frameless .calculator-card:not(.graph-mode) .keypad:not(.sci){column-gap:10px}
 html.landscape.frameless .calculator-card:not(.graph-mode) .keypad:not(.sci) .key{font-size:clamp(20px,calc(var(--k) * .42),32px);font-weight:400}
+/* The bar under a tool's result that shows what it is made of (renderSplit, tools.js); fitLayout leaves it out where it would make the keys small */
+.split{flex:0 0 auto;height:44px;padding:7px 3px 0;font-size:13px;line-height:15px;text-align:left}
+.display-wrap:not(.tool-display) .split,.split.hidden,.fit-no-split .split{display:none}
+.split-bar{display:flex;gap:3px;height:8px;border-radius:999px;overflow:hidden}
+.split-bar i{flex:1 1 0;min-width:4px;border-radius:999px;background:var(--series1);transition:flex-grow .24s cubic-bezier(.32,.72,0,1)}
+.split-bar i+i{background:var(--series2)}
+.split.empty .split-bar i{background:var(--key)}
+.split-key{display:flex;justify-content:space-between;gap:12px;margin-top:6px;white-space:nowrap}
+.split-key span{color:var(--muted)}
+.split-key span::before{content:'';display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--series1)}
+.split-key span+span::before{background:var(--series2)}
+.split.empty .split-key span::before{background:var(--key-hover)}
+.split-key b{margin-left:5px;font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
+.split.two{line-height:13px}/* long amounts: under their names */
+.split.two .split-key{margin-top:2px;font-size:11px;line-height:13px}
+.split.two .split-key b{display:block;margin:0;font-size:12.5px;line-height:13px}
+.split.two .split-key span+span{text-align:right}
+@media (prefers-reduced-motion:reduce){.split-bar i{transition:none}}
 html.tablet #calculatorDisplay.unit-display .unit-rows,html.landscape #calculatorDisplay.unit-display .unit-rows{margin-top:auto}/* Units: the two values just above the keys, the category at the top */
 html.tablet .calculator-card .tool-keypad button{font-size:clamp(20px,calc(var(--k) * .34),28px)}
 html.land-tablet #keypad{align-self:end}/* a tablet sideways: the keys at the bottom, level with the result, when they don't fill the height (Scientific) */

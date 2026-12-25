@@ -9,15 +9,17 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   the old width (iOS reports the new width late, after the resize event). It fits at once and again on the next frame (`fitText`), each pass
   resetting and setting the size in one go: a frame drawn in between showed long text at full size for a moment (a jump at
   every tap). From `fitWatch` it fits on the next frame only, as a ResizeObserver must not resize in its own call.
+  `fitLayout` fits every fitted text again at its end, as a taller window can give it a bigger font at the same width. A tool
+  field's height is set by its tile (tools.md), not by its text, so the keypad under it stays still while the text shrinks.
 - **Bigger keys on phones held upright** (`html.big-keys`: touch, upright, at most 500px wide, or a tablet; not Graph): the keys grow into
   the room the screen leaves (`bigSpec`: up to 100px tall, Scientific 62px), the display giving way down to
-  150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`). Every keypad's keys may be as tall as
+  150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`, Graph too). Every keypad's keys may be as tall as
   the Calculator's (a quarter of the keypad's width) and never taller than they are wide, so the round keys (look.md) are circles
   where they can be and pills where they are wider (the tools' three columns, tablets): the keypads look the same in every mode.
   **The keys sit at the bottom in every mode:** once everything fits, the display takes the height left over (`--disp` grows), so
   nothing is left empty under the keypad; extra room shows above the result. Dates (a list, no keys) keeps its display and its
   list reaches the bottom instead (`min-height` on `#keypad.date-details`), so the date fields don't move when the list appears.
-  **Computers too** (mouse, not touch, not the sideways layout: `html.desk`; not Graph for the keys): one key height for
+  **Computers too** (mouse, or a touch screen `TABLET_MAX_W` wide or more, not the sideways layout: `html.desk`; not Graph for the keys): one key height for
   the window in every mode (`deskKey()`: (height − `DESK.reserve` 570) / 5, at least 56; what Interest, two rows of fields,
   has room for, so Subnet gets a few px less and Scientific keeps its own 62 at most). The tools' display gives way to its
   smallest before their keys do (`dispFirst`), and the display takes the height left over, so the keys sit at the bottom.
@@ -33,8 +35,8 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
 - **Tablets sideways** (`html.land-tablet`: touch, at least 6:5 wide, over 500px high, narrower than `TABLET_MAX_W`) get the
   phones' sideways layout (`html.landscape`, `fitLandscape`): result and tabs on the left, keys on the right, Scientific's six
   columns beside the basic four (`html.sci-side`). Keys up to 130px but never taller than wide (circles), at the bottom
-  (`align-self:end`) when they don't fill the height; bigger digits and gaps. An iPad Pro 13" sideways (1366px) keeps the
-  column with the side panels. `PHONES` in the tests has iPads (mini, Pro 11, Pro 13, upright and sideways) and a Galaxy Tab.
+  (`align-self:end`) when they don't fill the height; bigger digits and gaps. An iPad Pro 13" sideways (1366px) or a wide
+  Android tablet (1280px) keeps the column with the side panels, sized like a computer's (`html.desk`). `PHONES` in the tests has iPads (mini, Pro 11, Pro 13, upright and sideways) and a Galaxy Tab.
 - **Phones sideways look like upright:** a big result (`clamp(40px,16vh,96px)`), digits sized by the key (`--k`), and no card
   frame (look.md).
 - **Fitting the screen:** `fitLayout()` sizes keys (`--k`) and the display (`--disp`) to the screen in every
@@ -49,8 +51,13 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   `html.fit-footer`: Greek on an iPhone SE). Anything that changes a tab's height after it was fitted calls `fitLayoutSoon()`
   (Dates' list replacing its "pick two dates" note does).
   `upright_small_phones` in the tests checks every tab there.
+- **Graph on short screens** (`fitGraph`; sideways in `fitLandscape`): the graph takes the height left over. When its two or three
+  function rows don't fit, the keys shrink (`--gk`, to 30px), then the graph's smallest height (`--gmin`, 120 to 84px, sideways
+  64), then the page scrolls. Measured with `.graph-natural` on the shell (nothing stretched). Adding or removing a row calls `fitLayout`.
+- **Scientific in a wide, short window of a computer** (760px or wider, too short for ten rows, about 600px): `fitLayoutSizes(true)`
+  uses the sideways layout, keys never taller than wide.
 - **The title** (`fitBrand`): beside the top buttons it shrinks to 14px; if it still doesn't fit (344px and narrower, or a wide
-  font) the logo goes (`.brand.no-mark`) and it may shrink to 12px. Never "…".
+  font) the logo goes (`.brand.no-mark`) and it may shrink to 10px. Never "…"; measured with a Range, to a fraction of a pixel.
 - **Popular phone sizes** (`phone_sizes` in the tests, `--phones` runs only it): every tab and kind filled with long values
   (`PHONE_TABS`; Scientific with 2nd and a complex result too) and every sheet and popup (`PHONE_SHEETS`: All modes and its Edit, History,
   ⋯, the working, Tips, theme menu, own theme editor) on the phones in `PHONES`, in both languages, each checked by
@@ -60,13 +67,15 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   its bars showing (Safari, Chrome). Android phones get DejaVu Sans, wider than Roboto and the font GitHub's runner has, so CI
   and the phones agree. Page scrolling fails the check except where `PHONES` allows it: Scientific on an iPhone SE,
   everything on the iPhone Duo's outer screen in Safari (466×490) and a Galaxy S held sideways (732×290), shorter than any
-  layout fits. A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
+  layout fits. The same runs on a computer's windows (`COMPUTERS`: short laptops, half a screen, 640×480, 4K; mouse, buttons
+  from 20px). `window_changes` checks what changes after the first fit: a taller window, a field filling up, double presses.
+  A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
 - **Touch areas:** every button and field is at least 30×30 px to a finger (`touch_areas` and `phone_sizes` in the tests; Statistics' chips are 30px tall, All modes' All | Default | None switch has a hit area). Small buttons (Tips,
   ?, Graph's buttons) look the same but get an invisible hit area (`::after`, "Bigger touch areas" at the end of styles.css;
   a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' unit names are taller transparent boxes with negative margins.
   A kind switch is at least 30px tall upright, even when tightened (sideways 24px). Field labels and kind switch buttons count as cut by exact width (`labelCut`); a cut one takes its short form, then a smaller font (`fitShortLabels`, run at the end of `fitLayout`). The tests also check 320×568 with a wider font (the GitHub runner's fonts measure wider). Don't add fixed pixel heights per screen size or device; let `fitLayout` handle it,
   and call it after anything that changes the layout's height. Phones held sideways (any window wider than tall and
-  at most 500px high, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
+  at most 500px high, with a mouse also at least 640px wide, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
   `html.landscape` in styles.css). Sideways the keys are the biggest that fit (a halving search, tools up to 84px), so every
   tab's keys are the same size even when the left side is the taller one, and once everything fits the card is stretched
   to the bottom (`html.land-fill`), so there is no empty strip below. On a very short screen (an iPhone SE in Safari, 667×330) `fitLandscape` first tightens the tools (`fit-tight`: less padding, a smaller ? row) before letting the page scroll. Fuel and Energy
@@ -76,7 +85,9 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   'resize': a ResizeObserver on the page fires 'resize' again when the width really changes (layout.js), and one on the
   tabs re-measures their bar (ui.js). The app is not
   locked to portrait (iPhones can't be), so both must work.
-- **The buttons at the top** (Install, History, All modes, language, theme): hover and a pressed look (`.pressed` from `setupTopPress`,
+- **The buttons at the top** (Install, History, All modes, language, theme) sit in one round bar in the key colour (`.top-actions`); each is a
+  circle without a box of its own (the bar's inside edge is the button's own padding, so the touch area is the bar's full height). The tabs' bar,
+  its pill and the chips on the display (f(x), M, Working days) are round too. Hover and a pressed look (`.pressed` from `setupTopPress`,
   ui.js, held at least 110 ms so a quick tap shows), and lit with the accent while their menu or window is open
   (`aria-expanded`, `#themeButton.open` while the own theme editor is open); styles at the end of styles.css.
   `setupTopPress` also gives the f(x) and M chips on the display (`.sci-bar button`) the same `.pressed` look and a hover.
@@ -88,7 +99,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   **Two shapes** (`modesSheet`, the same sizes in styles.css): on phones, upright or sideways, and windows up to 600px wide or under 500px tall it is a sheet that slides up from the bottom with the page dimmed; its handle (`#closeModes`, a button) closes it when
   pressed or dragged down (`setupModesDrag`: the handle and the row under it; over 90px or a quick flick closes, less springs back). On tablets and computers it is a popover under the ⊞ button
   (`placeModes` sets `--by`/`--br` in CSS pixels, so it is right on zoomed screens), nothing dimmed, no handle. It closes with a short slide or fade (`.closing`, 200 ms): `modesOpen()` is false at once, `hidden` comes after, so tests wait before checking `hidden`.
-  The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 10px, then a little tighter), never "…".
+  The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 9px, then a little tighter), never "…".
   **Pins:** the strip shows only the pinned modes (`pinnedModes`, `uc-pins`, default Calculator, Units, Currency, VAT) in `MODE_LABELS` order, plus the mode on screen while it isn't pinned (`.unpinned`). When they don't
   all fit, the tabs not on screen show only their icon (`.mode-tabs.icons`; names in aria-label/title). The launcher shows no pins until **Edit** (`#modesEdit`, `setModesEdit`, `.editing`): the title "Pinned modes", the
   **All | Default | None** switch (`#modesPins`, `PIN_SETS`, `savePins`; the matching choice is lit, `pinSetNow`, none when pinned by hand) and a hint take the search's place, each icon gets a mark (`.mode-badge`, filled when pinned; unpinned ones are dimmed)
@@ -97,11 +108,34 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
 - **Modes are tabs:** a strip of tabs at the top of the card (`MODE_LABELS`, `renderModeTabs`, `switchMode`), one tap
   each, scrolling sideways when they don't fit. They sit in one bar in the key colour (`.mode-tabs`) and share its width
   (`flex:1 0 auto`); the tabs themselves have no box, and one accent pill marks the tab on screen and slides to it: it is
-  the track's `::before`, placed by `--pill-x`/`--pill-w` (`syncTabPill`, called by `syncModeTabs`; at once on a resize,
-  `.pill-now`; a `ResizeObserver` on the tab moves it when the tab changes size later, e.g. the font arriving; not while `tabsSlide` runs, `tabsSlideEnd`). When only the tab on screen shows its name
+  a real element, `.tabs-pill`, the track's first child (`renderModeTabs`), placed by its own inline transform and width
+  (`syncTabPill`/`setPill`, called by `syncModeTabs`; at once on a resize, `.pill-now`; a `ResizeObserver` on the tab moves
+  it when the tab changes size later, e.g. the font arriving, not while anything in the bar is animating, `tabsMoving`).
+  It was a `::before` placed by custom properties, which iPhone didn't always redraw. Code that walks the tabs uses
+  `querySelectorAll('.mode-tab')`, never `track.children`. When only the tab on screen shows its name
   (`.icons`), a press folds the old name away and unfolds the new one as the pill slides (`tabsBefore`/`tabsSlide` in
-  ui.js, Web Animations on the name's max-width, margin and opacity and the tab's padding), with the pill's duration and
-  curve (240 ms, `cubic-bezier(.32,.72,0,1)`, also the tab colours), so the tabs glide instead of jumping. Alt+1…9 on a keyboard (Energy, Subnet, Programmer, Numbers, Equations and Statistics, the last six, have none). When they don't all fit, a slim bar under them
+  ui.js, Web Animations on the name's max-width and margin and the tab's padding; the name is centred on its room and may
+  stand out of it while it moves, so the whole word fades and grows in, or shrinks and fades out early, never uncovered
+  letter by letter), with the pill's duration and
+  curve (240 ms, `cubic-bezier(.32,.72,0,1)`, also the tab colours), so the tabs glide instead of jumping. **Dragging the pill** (`setupPillDrag`, ui.js): a press on the
+  tab on screen holds the pill (`pillHeld`, `.pill-drag` on the bar, `.pill-now` on the track): it follows the pointer one
+  to one from the first pixel, redrawn every frame while held (the tabs move as names fold), its width between the two
+  tabs it is over. Pushed past the first or last tab, or the edge of the view (inside its 18px fade), it stays put, whole
+  and round, and only gets smaller from both sides, less the further it is pushed (at most 18px or 30% of its width, so
+  the name stays on it): a rubber band. Once past 6px sideways, as
+  soon as its middle is nearer another tab that mode opens (`switchMode`): the old name folds to its icon and the new one
+  unfolds while the finger moves on. While held, `syncTabPill` leaves the pill alone and `syncModeTabs` keeps the strip's
+  tabs (an unpinned mode left on the way stays until it lets go). Letting go, it springs onto the tab on screen
+  (`.pill-snap`, 240 ms, `cubic-bezier(.3,1.35,.55,1)`). Under 6px it is a tap; more up or down than sideways springs back
+  and changes nothing. The press ends on pointerup, pointercancel, the track's own lostpointercapture (not the tab's: a
+  finger's press starts captured by its tab) or a window touchend/touchcancel; the click that ends a drag is swallowed.
+  That tab has `touch-action:none` and touchmoves are cancelled while held; the strip's own touch pull and mouse grab
+  (`setupTabsBar`) skip it, so a swipe that starts on any other tab still scrolls the strip. **The pill on its tab:** an
+  instant `syncModeTabs` (a resize; iOS sends them while its bars move) first finishes any running name slide so it
+  measures where the tabs end up, and after every `syncTabPill` `pillCheck`/`pillVerify` waits for every animation in the
+  bar to finish (`tabsMoving`, the names' and the pill's own), then compares the pill's drawn rect with the tab's: off by
+  more than 1.5px, it slides there, then snaps at once if still off (at most twice per change, `pillChecks`). This covers
+  a slide whose first frame a slow phone drew late, and a tab that only moves (unseen by the ResizeObserver). Alt+1…9 on a keyboard (Energy, Subnet, Programmer, Numbers, Equations and Statistics, the last six, have none). When they don't all fit, a slim bar under them
   (`.tabs-scrollbar`, `syncTabEdges`, `flashTabsBar`) shows while they move and briefly on start; it can be dragged
   or pressed (`setupTabsBar`), spans the whole strip; with a mouse it shows while the mouse is over the tabs or its strip and
   fades out shortly after (the tabs can be mouse-dragged too). Phones keep their overscroll bounce; past an end (negative/over-max `scrollLeft`, or `tabsPull` measured from
