@@ -4,9 +4,10 @@
 function formatExpressionDisplay(s){return minusSign(expressionShown(s)).replace(/^(\u0007?)−(\u0007?)$/,(m,a,b)=>String(s).includes('−')?a+'(−'+b:m).replace(/([×÷+−])(\u0007?)−(\u0007?)$/,'$1$2(−$3')}// 25− then − : 25−(−
 function expressionShown(s){
  s=String(s??'');
- if(s.includes('⟪⟫'))return formatInputDisplay(s.replace(/⟪⟫/g,'\u0005')).replace(/\u0005/g,carryCx?'('+fmtCx(carryCx,'rect').replace(/\s+/g,'')+')':'');// a complex result carried on, written like a typed one: (5+5i)
+ if(s.includes('⟪⟫')){const c=carryCx?fmtCx(carryCx,'rect').replace(/\s+/g,''):'';return formatInputDisplay(s.replace(/⟪⟫/g,'\u0005')).replace(/\(\u0005\)/g,'('+c+')').replace(/\u0005/g,'('+c+')')}// a complex result carried on, written like a typed one: (5+5i)
  if(carry&&carry.raw){const i=s.indexOf(carry.raw);
-  if(i>=0&&!/[0-9.]/.test(s[i-1]||'')&&!/[0-9.]/.test(s[i+carry.raw.length]||'')){const a=s.slice(0,i),b=s.slice(i+carry.raw.length);return formatInputDisplay(a)+carryShown(a.replace(CARET,'').slice(-1),b.replace(CARET,'')[0]||'')+formatInputDisplay(b)}}
+  if(i>=0&&!/[0-9.]/.test(s[i-1]||'')&&!/[0-9.]/.test(s[i+carry.raw.length]||'')){const a=s.slice(0,i),b=s.slice(i+carry.raw.length),f=formatInputDisplay(a+'\u0005'+b),j=f.indexOf('\u0005');// a place of its own for the result, so the brackets around it are right
+   return f.slice(0,j)+carryShown(f.slice(0,j).replace(CARET,'').slice(-1),f.slice(j+1).replace(CARET,'').replace(/^[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/,'^')[0]||'')+f.slice(j+1)}}
  return formatInputDisplay(s);
 }
 // the carried result between the characters before and after it: in brackets where it would read wrongly without them
@@ -35,10 +36,11 @@ let caretTail='',caretOn=false;
 // a carried result (carry.raw) at the meeting point counts as a whole value, never as digits to join
 function carryAt(s,i){if(!carry?.raw)return false;const c=s.indexOf(carry.raw);return c>=0&&(c===i||c+carry.raw.length===i)}
 const VALUE_START=new RegExp('^(?:[(πeφ⟨⟪i√∛\\d.]|(?:'+FN_ALT+')\\()');
+const OP_START=new RegExp('^(?:'+EE_MUL+'10\\^?|[+×÷^CPm∠])');// an operator after the cursor
 function typedText(mark){
  const h=expression+current;let t=caretTail;
  if(!t)return h+(mark?CARET:'');
- if(OP_END.test(h)&&/^[+×÷^CPm∠]/.test(t))t=t.slice(1);// the operator just typed replaces the one after the cursor
+ if(OP_END.test(h))t=t.replace(OP_START,'');// the operator just typed replaces the one after the cursor
  const s=h+t,times=VALUE_END.test(h)&&VALUE_START.test(t)&&!(/[\d.]$/.test(current)&&/^[\d.]/.test(t)&&!carryAt(s,h.length))// a number typed goes on after the cursor; a power, 7²|3, doesn't
   ||VALUE_END.test(h)&&/^\(/.test(carry?.shown||'')&&carryAt(s,h.length)&&t.startsWith(carry.raw);// 5|(−8)+2 → 5×(−8)+2
  return h+(mark?CARET:'')+(times?'×':'')+t;
@@ -46,7 +48,7 @@ function typedText(mark){
 // the places the cursor can stand in s: never inside a function's name, a constant, a carried result or a power's digits
 function caretStops(s){
  const no=new Set(),block=(a,b)=>{for(let k=a+1;k<b;k++)no.add(k)};
- for(const m of s.matchAll(new RegExp('(?:'+FN_ALT+')\\(|⟨\\w+⟩|⟪⟫|\\^[-−]?\\d+','g')))block(m.index,m.index+m[0].length);
+ for(const m of s.matchAll(new RegExp('(?:'+FN_ALT+')\\(|⟨\\w+⟩|⟪⟫|'+EE_MUL+'10\\^[-−]?\\d*|\\^[-−]?\\d+','g')))block(m.index,m.index+m[0].length);
  if(carry?.raw){const c=s.indexOf(carry.raw);if(c>=0)block(c,c+carry.raw.length)}
  const out=[];for(let k=0;k<=s.length;k++)if(!no.has(k))out.push(k);
  return out;
@@ -147,7 +149,7 @@ function render(){refreshSide();
 function complexTyped(raw){return /i|∠|⟪⟫/.test(String(raw).replace(new RegExp(FN_ALT,'g'),'').replace(/⟨\w+⟩/g,''))}
 // what is typed, made ready to work out: operators and functions still open at the end left out, open brackets closed
 function liveText(raw){
- let s=raw.replace(new RegExp('(?:[+\\-−×÷^(CPm∠]|(?:'+FN_ALT+')\\()+$'),'');if(!s)return '';
+ let s=raw.replace(/⋅10\^?[-−]?$/,'').replace(new RegExp('(?:[+\\-−×÷^(CPm∠⋅]|(?:'+FN_ALT+')\\()+$'),'');if(!s)return '';
  const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;if(open>0)s+=')'.repeat(open);
  return tidyParens(s);
 }
@@ -188,7 +190,8 @@ let numberClosed=false;// the number being typed was closed in brackets that wer
 const LONE_MINUS=/^[-−]$/;// a minus waiting for its number: 5×−
 function clearAll(){caretTail='';caretOn=false;carry=null;resultNegated=false;expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null;lastOperation=null;resetHow();render()}
 // C clears the number being typed (with the cursor in it: the whole number, both sides); a second C, or C with no number, everything
-function clearCurrent(){resetHow();const signed=!current&&expression.match(SIGNED_NUMBER);if(signed&&!FN_END.test(expression.slice(0,-signed[0].length))){expression=expression.slice(0,-signed[0].length);current=signed[1]}/* (−15): the number typed */if(current){if(/\d/.test(current))caretTail=caretTail.replace(/^[\d.]+%?/,'');current='';currentIsPercent=false;render();return}clearAll()}
+const EE_OPEN=/⋅10\^[-−]?$/;// EE with its exponent still to come (or in current)
+function clearCurrent(){resetHow();if(EE_OPEN.test(expression)){const s=expression.replace(EE_OPEN,'');expression=s.slice(0,Math.max(0,lastValueStart(s)));if(!expression&&!caretTail){clearAll();return}current='';caretTail=caretTail.replace(/^\d+/,'');currentIsPercent=false;render();return}/* 2 EE 3 is one number */const signed=!current&&expression.match(SIGNED_NUMBER);if(signed&&!FN_END.test(expression.slice(0,-signed[0].length))){expression=expression.slice(0,-signed[0].length);current=signed[1]}/* (−15): the number typed */if(current){if(/\d/.test(current))caretTail=caretTail.replace(/^[\d.]+%?/,'');current='';currentIsPercent=false;render();return}clearAll()}
 function clearButtonAction(){
  if(justCalculated||calcError){clearAll();return}// the key shows AC then
  clearCurrent();
@@ -198,7 +201,7 @@ function backspace(){
  if(!expression&&!current&&caretTail){refuseKey();return}// the cursor is at the start
  const was=[expression,current,currentIsPercent,caretTail,caretOn];
  if(!current&&carry?.raw&&expression.endsWith(carry.raw)&&carryAt(expression,expression.length)){const h=expression.slice(0,-carry.raw.length),plain=carry.plain;carry=null;expression=h+plain;if(!plain){if(!caretTail)caretTo(h.length);render();return}}// the number as shown; × 10ⁿ goes whole
- if(current){current=current.slice(0,-1);if(current==='−')current='-';currentIsPercent=false}else if(expression){const f=expression.match(FN_OPEN_END)||expression.match(/⟨\w+⟩$|⟪⟫$/);expression=expression.slice(0,-(f?f[0].length:1))}if(!current&&expression&&!(carry?.raw&&expression.endsWith(carry.raw))){
+ if(current){const lone=LONE_MINUS.test(current);current=current.slice(0,-1);if(lone)dropPair();if(current==='−')current='-';currentIsPercent=false}else if(expression){const f=expression.match(FN_OPEN_END)||expression.match(/⟨\w+⟩$|⟪⟫$|⋅10\^?$/);expression=expression.slice(0,-(f?f[0].length:1))}if(!current&&expression&&!(carry?.raw&&expression.endsWith(carry.raw))){
   // a number left at the end is the one being typed again, joined to one after the cursor (5+|3 → 53), but not a power (7²)
   const m=expression.match(/(\^[-−]?)?(\d+(?:\.\d*)?)$/);if(caretTail&&m&&!m[1]){expression=expression.slice(0,-m[2].length);current=m[2]}
   caretTo((expression+current).length)}
@@ -214,6 +217,7 @@ function digit(v){
  const after=justCalculated||carryAt(typedText(),(expression+current).length)?'':(caretTail.match(/^[\d.]+/)||[''])[0];// the same number goes on after the cursor
  const closed=numberClosed&&current&&!justCalculated;// (5) then 6 → 5×6
  if(!justCalculated&&(digitCount((closed?'':current)+after)>=MAX_DIGITS&&!currentIsPercent||inputLength()>=MAX_INPUT)){refuseKey();return}// 15 digits a number, 150 characters
+ if(v==='.'&&!justCalculated&&!closed&&EE_OPEN.test(expression)){refuseKey();return}// the exponent of EE is a whole number
  if(v==='.'&&(after.includes('.')||!closed&&!justCalculated&&!currentIsPercent&&current.includes('.'))){refuseKey();return}
  resetHow();
  if(justCalculated){carry=null;expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null}
@@ -258,11 +262,20 @@ function tidyParens(expr){
  }
  return s;
 }
+// An opened bracket or function needs a value after it: with an operator right after the cursor it goes in only in that operator's
+// place (5×|+3 → 5×(3), never as 5×(+3; and never between a value and the bracket that closes it, (−5|)
+function opensHere(){
+ const h=expression+current,op=OP_START.test(caretTail);
+ if(justCalculated||!caretTail)return true;
+ if(op&&OP_END.test(h)&&!LONE_MINUS.test(h)){caretTail=caretTail.replace(OP_START,'');return true}
+ return !op&&!/^[!%]/.test(caretTail)&&!(/^\)/.test(caretTail)&&VALUE_END.test(h));
+}
 const parenCount=s=>(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;
 // brackets still open before the cursor that nothing after it closes
 const openHere=()=>Math.min(parenCount(expression+current),parenCount(typedText()));
 function parenthesis(ch){
  if(ch==='('){
+   if(!opensHere())return false;
    resetHow();
    if(justCalculated){carry=null;expression='';current='';currentIsPercent=false;justCalculated=false;lastExpression='';lastResult=null}
    if((current&&!LONE_MINUS.test(current))||(!current&&VALUE_END.test(expression)))operator('×');// after a number: 5( → 5×(
@@ -286,20 +299,32 @@ function parenthesis(ch){
 function operator(op){
  if(LONE_MINUS.test(current)){// a minus waiting for its number: − again adds nothing, another operator takes its place
   if(op==='-'){refuseKey();return}
-  current='';if(!expression||/\($/.test(expression)){resetHow();render();return}
+  current='';dropPair();if(!expression||/\($/.test(expression)){resetHow();render();return}
  }
  if(!justCalculated&&!current&&(expression?/\($/.test(expression):true)&&op!=='-'){refuseKey();return}// nothing before it
  resetHow();
  if(justCalculated)continueFromResult();// the result goes on: 84+…
- if(op==='-'&&!current&&(!expression||/[×÷(^CPm∠]$/.test(expression))){current='-';render();return}
+ if(op!=='-'&&!current)expression=expression.replace(EE_OPEN,'');// 2 EE then +: 2+
+ if(op==='-'&&!current&&(!expression||/[×÷(^CPm∠]$/.test(expression))){if(/^[-−]/.test(caretTail)){refuseKey();return}/* the number after the cursor has its sign */current='-';render();return}
  if(/^[-−]/.test(caretTail)&&VALUE_END.test(expression+current))caretTail=caretTail.slice(1);// 5|−3 then × → 5×3
- if(current){expression+=current;current='';currentIsPercent=false}
+ if(current){expression+=caretTail&&/^[\d.]/.test(caretTail)?current:current.replace(/\.$/,'');current='';currentIsPercent=false}// 5, and an operator: 5+
  if(OP_END.test(expression))expression=expression.slice(0,-1)+op;else expression+=op;
  render()
 }
 // ± (hold − on the keypad, F9 or Shift + − on a keyboard): flips the sign of the number being typed, of the value just
 // closed (a bracket, a function, π) or of the result. With no number started yet it starts a negative one, the same as −
 // after × or ÷, so 5 × ± 3 + 2 is 5×(−3)+2 however the −3 was made. ± again always takes the sign off.
+// is ± taking a sign off here? (holding + does that and only that: makePositive)
+function valueIsNegative(){
+ if(justCalculated)return !!lastResult&&!isCx(lastResult)&&lastResult.n<0n;
+ if(calcError)return false;
+ if(current)return /^[-−]/.test(current);
+ const i=lastValueStart(expression),v=expression.slice(i),head=expression.slice(0,i),inner=v.match(/^\([-−](.+)\)$/)?.[1];
+ return i>=0&&(/^[-−]/.test(v)||!!inner&&lastValueStart(inner)===0&&!/[-−]/.test(inner[0])||/(?:^|[-+×÷(^CPm∠])[-−]$/.test(head));
+}
+// (|5) after its minus went: the brackets go too
+function dropPair(){if(/\($/.test(expression)&&!FN_OPEN_END.test(expression)&&/^[\d.]+\)/.test(caretTail)){expression=expression.slice(0,-1);caretTail=caretTail.replace(')','')}}
+function makePositive(){if(valueIsNegative())negate();else refuseKey()}
 let beforeNegate=null;// the finished calculation as it was before ±
 function negate(){
  if(justCalculated){
@@ -319,13 +344,15 @@ function negate(){
  // ± again on (−15) takes them off. Inside a bracket just opened it only adds the sign: ( 5 → (−5. The minus is "−".
  const room=n=>{if(inputLength()+n>MAX_INPUT){refuseKey();return false}return true},closed=numberClosed;
  const rest=carryAt(typedText(),(expression+current).length)?'':(caretTail.match(/^[\d.]+%?/)||[''])[0];// the number goes on after the cursor
- if(LONE_MINUS.test(current)){resetHow();current=''}
- else if(/^[-−]/.test(current)){resetHow();current=current.slice(1);numberClosed=closed}
+ if(LONE_MINUS.test(current)){resetHow();current='';dropPair()}
+ else if(/^[-−]/.test(current)){resetHow();current=current.slice(1);numberClosed=closed;
+  if(/^\)/.test(caretTail)&&/\($/.test(expression)&&!FN_OPEN_END.test(expression)){expression=expression.slice(0,-1);caretTail=caretTail.slice(1)}}// (−5|) → 5, its brackets go too
  else if(current==='0'&&!rest){resetHow();current='−'}
  else if(current){
-  if(expression.endsWith('(')){if(!room(1))return;resetHow();current='−'+current}
+  if(/[(^]$/.test(expression)&&!rest){if(!room(1))return;resetHow();current='−'+current}
   else{if(!room(3))return;resetHow();expression+='(−'+current+rest+')';current='';currentIsPercent=false;caretTail=caretTail.slice(rest.length)}
  }
+ else if((!expression||OP_OPEN_END.test(expression))&&/^(?:[-−]|\([-−][\d.]+%?\))/.test(caretTail)){resetHow();caretTail=caretTail.replace(/^\([-−]([\d.]+%?)\)|^[-−]/,'$1')}// |−5, |(−5): its sign goes
  else if(!expression||OP_OPEN_END.test(expression)){if(!room(1))return;resetHow();current='−'}
  else{
   const i=lastValueStart(expression),v=expression.slice(i),head=expression.slice(0,i),inner=v.match(/^\([-−](.+)\)$/)?.[1];
@@ -347,6 +374,7 @@ function smartParen(){
  const full=justCalculated?'':expression+current,open=justCalculated?0:openHere(),afterValue=VALUE_END.test(full);
  if(open>0&&afterValue){parenthesis(')');return}
  if(afterValue&&inputLength()+2<=MAX_INPUT&&wrapAll()){resetHow();render();return}
+ if(!opensHere()){refuseKey();return}
  if(afterValue)operator('×');
  parenthesis('(')
 }
@@ -355,7 +383,7 @@ function percent(){
  const signed=!current&&expression.match(SIGNED_NUMBER);
  if(justCalculated&&lastResult&&!isCx(lastResult)&&!fmt(lastResult).includes('×')){resetHow();continueFromResult();expression+='%'}
  else if(!justCalculated&&signed&&!signed[0].includes('%')&&!FN_END.test(expression.slice(0,-signed[0].length))){resetHow();expression=expression.slice(0,-1)+'%)'}
- else if(!justCalculated&&/\d/.test(current)&&!currentIsPercent){resetHow();current+='%';currentIsPercent=true}
+ else if(!justCalculated&&/\d/.test(current)&&!currentIsPercent&&!/\^[-−]?$/.test(expression)){/* 7²% would read as (7²)% */resetHow();current+='%';currentIsPercent=true}
  else{refuseKey();return}
  render();
 }
@@ -365,15 +393,17 @@ function repeatEquals(){
  resetHow();
  try{const rhs=lastOperation.rhs,base=isCx(lastResult)?(carryCx=lastResult,carry=null,'⟪⟫'):carryText(lastResult,24),full=base+lastOperation.op+rhs,value=evalExpr(full);lastExpression=full;lastShown=formatExpressionDisplay(full);lastResult=value;justCalculated=true;resultNegated=false;howData=explanationForExpression(full,value)||{formula:formatExpressionDisplay(full),steps:[`${formatExpressionDisplay(full)} = ${fmt(value)}`],result:howResult(value)};calcHowData=howData;saveHistory({expression:full,result:value,how:howData});render();return true}catch(e){calcError=calcErrorKind(e);render();return true}
 }
+// What an edit in the middle can leave behind is put right before = and when the cursor moves on: (+15) → (15), 02 → 2, 5,+3 → 5+3
+const tidyTyped=s=>carry?.raw&&s.includes(carry.raw)?s:s.replace(/(^|[(+×÷^CPm∠⋅]|[-−])\++(?=[^+])/g,'$1').replace(/(^|[^\d.])0+(?=\d)/g,'$1').replace(/(\d)\.(?!\d)/g,'$1');
 const PLAIN_NUMBER=/^[-−]?\d*\.?\d*$/;
 function equals(){
  // = again repeats the last operation (2+3 = 5, = 8); with none to repeat (2×(3+4), 5%) it does nothing: no second History entry
  if(justCalculated){repeatEquals();return}
  const was=[expression,current,currentIsPercent,caretTail,caretOn],back=()=>{[expression,current,currentIsPercent,caretTail,caretOn]=was;refuseKey();render()};
  dropCaret();// the whole calculation, also what is after the cursor
- let full=expression+current;if(!full)return;if(OP_END.test(full)){back();return}
+ let full=tidyTyped(expression+current);if(full!==expression+current){expression=full;current=''}if(!full)return;if(OP_END.test(full)){back();return}
  if(/[()]/.test(full)){full=tidyParens(full);expression=full;current=''}// close what is open, drop brackets that change nothing
- if(!full||OP_OPEN_END.test(full)){back();return}
+ if(!full||OP_OPEN_END.test(full)||/(?:^|\()[×÷^CPm∠!%]/.test(full)){back();return}// also ×5, its first number deleted
  if(PLAIN_NUMBER.test(full)){if(full!==was[0]+was[1]+was[3]){expression='';current=full;currentIsPercent=false}else[expression,current,currentIsPercent,caretTail,caretOn]=was;render();return}// a number alone is no calculation: nothing to save (brackets round it still go)
  resetHow();
  try{const value=evalExpr(full);lastExpression=full;lastShown=formatExpressionDisplay(full);lastResult=value;lastOperation=parseLastOperation(full);justCalculated=true;resultNegated=false;currentIsPercent=false;howData=explanationForExpression(full,value)||{formula:formatExpressionDisplay(full),steps:[`${formatExpressionDisplay(full)} = ${fmt(value)}`],result:howResult(value)};saveHistory({expression:full,result:value,how:howData});render()}
@@ -470,6 +500,7 @@ function lastValueStart(s){
  else if(/\)$/.test(s)){let d=0;for(i=s.length-1;i>=0;i--){if(s[i]===')')d++;else if(s[i]==='('&&--d===0)break}if(i<0)return -1;const f=s.slice(0,i).match(FN_BEFORE);if(f)i-=f[0].length}
  else return -1;
  if(i>0&&s[i-1]==='^'){const b=lastValueStart(s.slice(0,i-1));if(b>=0)i=b}// 3^2 is one value: sin(3^2)
+ if(i>0&&s[i-1]===EE_MUL){const b=lastValueStart(s.slice(0,i-1));if(b>=0)i=b}// and so is 2 EE 3
  return i;
 }
 function sciKey(k){
@@ -494,6 +525,7 @@ function sciKey(k){
  // (without them −3^2 would be −9 and 9^2^2 would be 9^(2^2))
  const topLevel=v=>{let t=v;for(let u;(u=t.replace(/\([^()]*\)/g,''))!==t;)t=u;return t};
  const whole=v=>/^[-−]/.test(v)||/\^/.test(topLevel(v))?'('+v+')':v;
+ if(!value&&(SCI_FN[k]||['exp','pow10','pow2','inv'].includes(k))&&!opensHere()){refuseKey();return}
  if(SCI_FN[k]){expression=value?head+SCI_FN[k]+wrap(value):expression+SCI_FN[k]+'(';}
  else if(k==='exp'||k==='pow10'||k==='pow2'){const b=k==='exp'?'e':k==='pow2'?'2':'10';expression=value?head+b+'^'+(plainNumber(value)?value:wrap(value)):expression+b+'^(';}
  else if(k==='inv'){expression=value?head+'(1÷'+(plainNumber(value)||/^(?:[πeφi]|⟨\w+⟩)$/.test(value)?value:wrap(value))+')':expression+'1÷(';}
@@ -505,7 +537,7 @@ function sciKey(k){
  else if(k==='root')expression=head+whole(value)+'^(1÷';
  else if(k==='fact')expression=head+whole(value)+'!';
  else if(k==='polar')expression=head+whole(value)+'∠';// r∠θ: the size typed, the angle next
- else if(k==='ee')expression+='×10^';
+ else if(k==='ee'){if(new RegExp(EE_MUL+'10\\^[-−]?\\d+$').test(value))expression=head+wrap(value);expression+=EE_MUL+'10^'}// one number with what it follows (expandEE)
  if(/^\^/.test(caretTail)&&/\^\d+$/.test(expression)){const i=lastValueStart(expression);expression=expression.slice(0,i)+'('+expression.slice(i)+')'}// 5|² then x² → (5²)²
  render();
 }

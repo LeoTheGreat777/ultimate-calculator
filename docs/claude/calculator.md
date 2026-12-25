@@ -91,9 +91,16 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   in one place). nCr, nPr and mod are one-letter operators in the calculation: `C`, `P` (above × ÷, like Casio) and `m` (at × ÷;
   shown " mod "); `OP_END`/`OP_OPEN_END` know them, `VALUE_END` knows φ and constants. Constants (`CONSTS`, CODATA 2018, the
   exact ones in `CONST_EXACT`) are `⟨id⟩` in the calculation and their symbol on screen (`constPretty`); ⌫ removes one whole.
+- **EE:** 2 EE 3 is one number. It is kept as `2⋅10^3` (`EE_MUL`, a × of its own) and `expandEE` (numbers.js) writes it out for the
+  maths, the working and the display: `2×10^3`, in brackets after ÷, a sign or nCr, `1÷(2×10³)`. 2 × 10 xʸ 3 typed by hand stays
+  a multiplication. The exponent is a whole number (`,` and % are refused), an operator right after EE takes its place, C clears the whole number, ± in an exponent changes the exponent's sign, ⌫ removes `×10` whole, the cursor doesn't go inside it.
+- **Edits in the middle:** a bracket or function isn't opened right before an operator or between a value and its `)` (`opensHere`);
+  brackets around a number whose sign is taken off go too (`dropPair`); = first puts right what a deletion left (`tidyTyped`:
+  (+15) → 15, 02 → 2, `5,+3` → 5+3) and refuses a calculation that starts with × ÷.
 - **± and holding keys:** holding ⌫, C or AC clears everything while still held (`HOLD_KEYS`, `clearEverything`; C turns into AC
-  while still held and big, like the iPhone's calculator; in the tools C stays C, AC is its own key; in Graph every function), holding − flips the sign (`negate`, Units: `unitKeyInput('negate')`);
-  On a keyboard holding − does the same (`keyMinusDown` in ui.js: a − waits for its key-up, or the next key, before
+  while still held and big, like the iPhone's calculator; in the tools C stays C, AC is its own key; in Graph every function), holding − flips the sign (`negate`, Units: `unitKeyInput('negate')`), holding + takes a minus off
+  (`makePositive`, Units `'positive'`; only where `valueIsNegative`/`unitIsNegative`, otherwise + is a plus however long it is held);
+  On a keyboard holding − does the same (`keyMinusDown` in ui.js, + too when there is a minus to take off: a − waits for its key-up, or the next key, before
   typing a minus), as do F9 and Shift + − (`_`). A tap on − is always minus. ± (`negate`) changes the sign of the last value and ± again always takes it off:
   - a number just typed gets real brackets, 15 → `(−15)` in `expression`, so a digit after them is multiplied ((−15)×6), ⌫ takes
     them apart like typed ones (after ⌫ the number left at the end is `current` again, `caretTo`) and a calculation can then go
@@ -105,8 +112,9 @@ Part of the notes in CLAUDE.md (read that first). Covers numbers.js, calculator.
   - a result: −(5+3), and back to the calculation as it was (`beforeNegate`).
   Units does the same (`typeUnitKey`; there a finished value just changes sign). A minus made with ± is stored as `−` (U+2212), one typed with
   the − key as `-`; the maths reads both the same (`tokenize`, `normalizeUnitExpression`). Display (`formatInputDisplay`):
-  after an operator any negative number is in brackets, `5×(−25)`; at the start only a ± one is, `(−5)`, a typed one
-  stays `-5`; none before a power (−3² is −9, (−3)² is 9). A result turned negative with ± carries on as `(−84)+2` (`resultNegated`). Finished results stay plain.
+  after an operator any value with a sign of its own is in brackets, `5×(−25)`, `7+(−ln(3))`, `5×(−(2+3))` (`bracketSigns`,
+  `valueEnd`, numbers.js; display only), so two signs never stand side by side; at the start only a ± number is, `(−5)`, a typed
+  one stays `-5`; none there before a power (−3² is −9, (−3)² is 9). A result turned negative with ± carries on as `(−84)+2` (`resultNegated`). Finished results stay plain.
   Every minus the Calculator shows (display, result, History, the working) is the long `−` (`minusSign`, numbers.js;
   `formatExpressionDisplay` also shows a − typed after an operator as `25−(−`); copying a result gives a plain `-`.
   Units has the same keypad as the calculator, including ( ).

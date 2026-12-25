@@ -155,6 +155,8 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
 - **Pasting with Ctrl+V** into a tool field: plain digits go in as typed; anything else ("€ 1.234,50", a cell with its line
   break) goes through `pasteIntoField` (the `paste` listener in tools.js), so it is read or refused with a shake. Statistics'
   field takes several numbers and has its own listener.
+- **Graph's keys** (`graphKey`): one operator takes the place of another (a minus may follow × ÷ ^), × ÷ + need something before
+  them, a number has one comma, and the x² key ends a power (x² then 3 is x²×3, x² twice (x²)²).
 - **Graph's key points** (`graphKeyPoints`): `zeros` and `turns` look for sign changes and for touching points (x² − 2x + 1), at the
   edge of where a function exists too (√(x − 2)); a function that is 0 over a stretch, or two equal ones, gives none.
 - **No fuel log:** Fuel has no save/saved-entries buttons; don't add them.

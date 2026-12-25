@@ -10,7 +10,7 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - Standard arithmetic with operator precedence and brackets
 - The result shows while you type, before pressing =
 - Calculator-style percentages
-- Change sign (±): hold − on the keypad, or hold −, F9 or Shift + − on a keyboard
+- Change sign (±): hold − on the keypad, or hold −, F9 or Shift + − on a keyboard; hold + to make a negative number positive again
 - Decimal and negative number support
 - Calculation history, grouped by day and month
 - Results show up to 10 decimals when the screen has room (6 on a narrow phone); copying copies what you see

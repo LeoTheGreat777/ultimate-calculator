@@ -21,7 +21,7 @@ function memScreenValue(){
  if(justCalculated)return lastResult;
  try{
   if(/\d/.test(current))return evalExpr(current+(carryAt(typedText(),(expression+current).length)?'':(caretTail.match(/^[\d.]+%?/)||[''])[0]));// the whole number, also what is after the cursor
-  const s=(caretTail?typedText():expression).replace(new RegExp('(?:[+\\-−×÷^(CPm∠]|(?:'+FN_ALT+')\\()+$'),'');
+  const s=(caretTail?typedText():expression).replace(new RegExp('(?:[+\\-−×÷^(CPm∠⋅]|(?:'+FN_ALT+')\\()+$'),'');
   return s?evalExpr(tidyParens(s)):null;
  }catch{return null}
 }

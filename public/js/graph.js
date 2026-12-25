@@ -42,8 +42,8 @@ function gParse(src){
 }
 const G_SUP='⁰¹²³⁴⁵⁶⁷⁸⁹';
 function gPretty(src){
- return String(src).replace(/sqrt/g,'√').replace(/pi/g,'π').replace(/\^(\d+)(?![\d.])/g,(m,d)=>[...d].map(c=>G_SUP[c]).join(''))
-  .replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',');
+ return bracketSigns(String(src).replace(/pi/g,'π')).replace(/sqrt/g,'√').replace(/pi/g,'π').replace(/\^(\d+)(?![\d.])/g,(m,d)=>[...d].map(c=>G_SUP[c]).join(''))
+  .replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\./g,',').replace(/([×÷^])−$/,'$1(−');// a minus waiting for its number, as in the Calculator
 }
 
 /* ---------- Graph mode: state ---------- */
@@ -97,11 +97,22 @@ function renderGraphKeypad(){
 function graphChanged(){const rows=$$('#graphFns .graph-fn').length;graphTrace=null;renderGraphFns();if(rows!==graph.fns.length)fitLayout();drawGraphSoon()}// one more row: the keys may have to give way
 function graphKey(k){
  if(k==null)return;
- let s=graph.fns[graph.active]??'';
+ let s=graph.fns[graph.active]??'';const refuse=()=>refuseKey($('#graphFns .graph-fn.active .graph-fn-src'));
+ const powered=graph.powered;graph.powered=k==='^2';
+ if(powered&&/^[\d.]$/.test(k)&&s.endsWith('^2'))s+='*';// x² then 3 is x²×3, not x²³
  if(k==='back'){const m=s.match(/(?:asin|acos|atan|sqrt|sin|cos|tan|abs|exp|log|ln|√)\($/);s=m?s.slice(0,-m[0].length):s.slice(0,-1)}
  else if(k==='clear'){recordModeHistory();s=''}// the functions go to Graph's History first
  // a function of up to 120 characters, numbers of up to 15 digits (as in the calculator)
- else if(s.length>=120||/^\d$/.test(k)&&numberFull(s)){refuseKey($('#graphFns .graph-fn.active .graph-fn-src'));return}
+ else if(s.length>=120||/^\d$/.test(k)&&numberFull(s)){refuse();return}
+ // operators as in the Calculator: one takes the place of another (a minus may follow × ÷ ^), and × ÷ + need something before them
+ else if(/^[+\-*\/^]/.test(k)&&/(?:^|[+\-*\/^(])$/.test(s)){
+  const minus=k==='-',neg=/(?:^|[*\/^(])-$/.test(s),base=neg?s.slice(0,-1):s;
+  if(minus?neg:!base||/\($/.test(base)){refuse();return}
+  s=minus&&/(?:^|[*\/^(])$/.test(s)?s+k:base.replace(/[+\-*\/^]$/,'')+k;
+ }
+ else if(k[0]==='^'){const m=s.match(/(?:[\d.]+|x|π|e|\([^()]*\))\^[\d.]+$/);s=(m?s.slice(0,m.index)+'('+m[0]+')':s)+k}// (x²)², not x²²
+ else if(k==='.'){const tail=s.match(/[\d.]*$/)[0];if(tail.includes('.')){refuse();return}s+=tail?'.':'0.'}
+ else if(k===')'&&(openParens(s)<=0||/[+\-*\/^(]$/.test(s))){refuse();return}
  else if(k==='paren'){const open=(s.match(/\(/g)||[]).length-(s.match(/\)/g)||[]).length;s+=open>0&&/[0-9.xπe)]$/.test(s)?')':'('}
  else s+=k;
  graph.fns[graph.active]=s;graphChanged();

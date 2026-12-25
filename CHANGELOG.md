@@ -6,6 +6,22 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.46.0 – 2026-12-25
+
+### Added
+- Hold + to make a negative number, or a negative result, positive again. On a positive number + stays a plus.
+
+### Changed
+- EE makes one number, as on scientific calculators: 1 ÷ 2 EE 3 shows 1÷(2×10³) and gives 0,0005 (it gave 500).
+- Two signs or operators never stand side by side: 7+(−ln(3)), 5×(−(2+3)).
+- Graph: an operator takes the place of the one before it, x×(−3) has its brackets, and x² then 3 is x²×3.
+- Units and Currency show the same long minus as the Calculator.
+
+### Fixed
+- With the cursor in the middle, a bracket no longer lands before an operator, 5×(+, or empty, (−5×().
+- After deleting the first number of (5+15), = reads (+15) as 15. 5, then + is 5+.
+- A power of a power reads right: 10^(2⁴), not 10²⁴.
+
 ## 0.45.7 – 2026-12-24
 
 ### Changed

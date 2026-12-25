@@ -395,10 +395,12 @@ function applyLanguage(){
 // long press may never end in a click.
 function clearEverything(){if(mode==='calc')clearAll();else if(mode==='units')toolKeyInput('clear');else if(mode==='graph'){recordModeHistory();graph.fns=[''];graph.active=0;graphChanged()}else clearToolFields()}
 // Holding a key for half a second: ⌫, C and AC clear everything (C turns into AC while still held, like the iPhone's
-// calculator), − changes the sign (±). A plain tap does the usual.
+// calculator), − changes the sign (±), + takes a minus off. A plain tap does the usual.
 const HOLD_KEYS=[
  {sel:'[data-action="backspace"],[data-g="back"],[data-action="clear"],[data-action="clear-all"],[data-g="clear"]',run:()=>clearEverything()},
- {sel:'.key[data-value="-"]',when:()=>mode==='calc'||mode==='units',run:()=>{if(mode==='calc')negate();else toolKeyInput('negate')}}
+ {sel:'.key[data-value="-"]',when:()=>mode==='calc'||mode==='units',run:()=>{if(mode==='calc')negate();else toolKeyInput('negate')}},
+ // a negative number back to positive; on a positive one + is only a plus, however long it is held
+ {sel:'.key[data-value="+"]',when:()=>mode==='calc'?valueIsNegative():mode==='units'&&unitIsNegative(),run:()=>{if(mode==='calc')makePositive();else toolKeyInput('positive')}}
 ];
 // Pressing a key: it lights up the moment it's touched, grows a little if held a moment (styles.css) and fades as it's
 // let go (.pressed, the same with a mouse and a finger), and on a phone it ticks. Android: navigator.vibrate.
@@ -483,37 +485,38 @@ function setupPressFeedback(){
 const SELECTABLE='textarea,select,input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])';
 document.addEventListener('selectstart',e=>{const el=e.target.nodeType===1?e.target:e.target.parentElement;if(!el?.closest?.(SELECTABLE)||el.closest('.key-tick'))e.preventDefault()});
 function setupHoldKeys(){
- const pad=$('#keypad');let timer=0,fired=false,key=null;
+ const pad=$('#keypad');let timer=0,fired=null,key=null;// fired: what the last hold did
  const holdKey=t=>{for(const h of HOLD_KEYS){const b=t?.closest?.(h.sel);if(b&&pad.contains(b)&&(!h.when||h.when()))return{b,h}}return null};
  const cancel=()=>{clearTimeout(timer);timer=0;key?.classList.remove('holding');key=null};
  pad.addEventListener('pointerdown',e=>{
   const k=holdKey(e.target);if(!k||e.button>0)return;
-  cancel();fired=false;key=k.b;k.b.classList.add('holding');
-  timer=setTimeout(()=>{timer=0;fired=true;k.b.classList.remove('holding');k.h.run();if(e.pointerType!=='mouse')keyTick(KEY_TICK_MS*2);
+  cancel();fired=null;key=k.b;k.b.classList.add('holding');
+  timer=setTimeout(()=>{timer=0;fired=k.h;k.b.classList.remove('holding');k.h.run();if(e.pointerType!=='mouse')keyTick(KEY_TICK_MS*2);
    const now=holdKey(document.elementFromPoint(e.clientX,e.clientY))?.b||k.b;now.classList.add('held');setTimeout(()=>now.classList.remove('held'),300)},500);
  });
  pad.addEventListener('pointerup',cancel);pad.addEventListener('pointercancel',cancel);
  pad.addEventListener('pointerleave',e=>{if(key&&e.target===key)cancel()},true);
  // the click that ends a long press must not also do the key's normal action
- pad.addEventListener('click',e=>{if(fired&&holdKey(e.target)){fired=false;e.stopImmediatePropagation();e.preventDefault()}},true);
+ pad.addEventListener('click',e=>{if(fired&&e.target.closest?.(fired.sel)){fired=null;e.stopImmediatePropagation();e.preventDefault()}},true);
  pad.addEventListener('contextmenu',e=>{if(holdKey(e.target))e.preventDefault()});
 }
 // Holding − on a keyboard does what holding the − key on screen does: after half a second it changes the sign (±).
-// So a press of − waits for the key to come up (or for the next key, when typing fast) before it types a minus.
-const keyMinus={timer:0,fired:false,run:null};
-function keyMinusKey(){return $('#keypad .key[data-value="-"]')}
+// So a press of − waits for the key to come up (or for the next key, when typing fast) before it types a minus. + the same,
+// only when there is a minus to take off.
+const keyMinus={timer:0,fired:false,run:null,sign:'-'};
+function keyMinusKey(){return $('#keypad .key[data-value="'+keyMinus.sign+'"]')}
 function keyMinusEnd(type){// type: true types the waiting minus, false only stops waiting
  if(!keyMinus.run)return;const run=keyMinus.run,minus=type&&!keyMinus.fired;
  clearTimeout(keyMinus.timer);keyMinus.timer=0;keyMinus.run=null;keyMinusKey()?.classList.remove('holding');
  if(minus)run();
 }
-function keyMinusDown(e,minus){// minus: what a plain − does in this mode
- e.preventDefault();if(e.repeat||keyMinus.run)return;
+function keyMinusDown(e,minus){// minus: what a plain − (or +) does in this mode
+ e.preventDefault();if(e.repeat||keyMinus.run)return;keyMinus.sign=e.key;keyMinus.code=e.code;
  keyMinus.fired=false;keyMinus.run=minus;keyMinusKey()?.classList.add('holding');
  keyMinus.timer=setTimeout(()=>{keyMinus.timer=0;keyMinus.fired=true;const b=keyMinusKey();b?.classList.remove('holding');
-  if(mode==='calc')negate();else toolKeyInput('negate');if(b){b.classList.add('held');setTimeout(()=>b.classList.remove('held'),300)}},500);
+  if(e.key==='+'){if(mode==='calc')makePositive();else toolKeyInput('positive')}else if(mode==='calc')negate();else toolKeyInput('negate');if(b){b.classList.add('held');setTimeout(()=>b.classList.remove('held'),300)}},500);
 }
-window.addEventListener('keyup',e=>{if(e.key==='-')keyMinusEnd(true)});
+window.addEventListener('keyup',e=>{if(e.key===keyMinus.sign||e.code&&e.code===keyMinus.code)keyMinusEnd(true)});// the same key, also when Shift was let go first
 window.addEventListener('blur',()=>keyMinusEnd(true));
 // A button pressed with a mouse or finger lets go of the focus, so typing on a keyboard afterwards doesn't light up its
 // keyboard ring (the browser shows the ring once keys are typed while a button has the focus). Tabs keep it: ← → move along them.

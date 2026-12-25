@@ -143,7 +143,7 @@ the layout, text lengths or a new tab/sheet, run `python3 tests/test_app.py --ph
 a new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`, a new popular phone into `PHONES`
 (`COMPUTERS` holds the sizes of computer windows it also checks). `tool_answers` holds the tools' numbers and messages, with one table of every unit's size.
 `--only desktop,limits` runs just those test functions, `--times` shows how long each takes. `odd_keys` holds key orders nobody
-plans (± twice, operators after a lone minus …) for the Calculator and Units, `random_keys` a fixed set of random ones: add a sequence there when a key misbehaves.
+plans (± twice, operators after a lone minus …) for the Calculator and Units, `random_keys` a fixed set of random ones, `reads_right` how calculations read (EE, signs, holding +, the cursor, Graph): add a sequence there when a key misbehaves.
 GitHub runs the same tests on the built site before every deploy; to do that yourself
 (after changing the build, or if something only breaks once deployed): `npm ci && node tools/build.mjs && python3 tests/test_app.py --site build`.
 

@@ -372,7 +372,7 @@ async def desktop(browser, url, lang, theme):
     check(L + 'Units: 5 then ± shows (−5)', await p.evaluate('unitValueFrom.value') == '(−5)', await p.evaluate('unitValueFrom.value'))
     await p.keyboard.press('Escape')
     await p.keyboard.type('-5')
-    check(L + 'Units: typed − first stays -5', await p.evaluate('unitValueFrom.value') == '-5', await p.evaluate('unitValueFrom.value'))
+    check(L + 'Units: typed − first stays -5', await p.evaluate('unitValueFrom.value') == '−5', await p.evaluate('unitValueFrom.value'))
 
     # tools
     await p.evaluate("switchMode('vat')")
@@ -802,7 +802,7 @@ async def scientific(browser, url, lang, theme):
 
 # Presses keys by name: digits and + - * / % , = ( ) as they are, ( ) as "p", ± as "~", C, ⌫ as "<", the cursor as
 # "left"/"home", a scientific key by its name. Returns [above, display, live result, error].
-PRESS = """seq=>{const K={'~':negate,'<':backspace,C:clearButtonAction,'=':equals,p:smartParen,'(':()=>parenthesis('('),')':()=>parenthesis(')')||refuseKey(),
+PRESS = """seq=>{const K={'~':negate,P:makePositive,'>':()=>moveCaret(1),'<':backspace,C:clearButtonAction,'=':equals,p:smartParen,'(':()=>parenthesis('('),')':()=>parenthesis(')')||refuseKey(),
   '%':percent,'*':()=>operator('×'),'/':()=>operator('÷'),'+':()=>operator('+'),'-':()=>operator('-'),left:()=>moveCaret(-1),home:()=>moveCaret('home')};
   clearAll();for(const k of seq.split(' '))/^[\\d,]$/.test(k)?digit(k):K[k]?K[k]():/^(mc|mr|ms|m\\+|m-)$/.test(k)?memKey(k):sciKey(k);
   return [$('#expression').textContent,$('#result').dataset.long||$('#result').textContent,$('#resultAlt')?.textContent||'',calcError]}"""
@@ -834,7 +834,7 @@ async def odd_keys(browser, url):
     bad = []
     for keys, shown, live in both:
         got = await p.evaluate("""seq=>{unitKeyInput('clear');for(const k of seq.split(' '))if(k==='=')equalsUnits();else unitKeyInput({'~':'negate','<':'backspace',C:'clearEntry'}[k]||k);
-            const n=s=>minusSign(s),v=unitEvaluate(unitSoFar(unitExpressions.from));return [n(unitValueFrom.value),unitValueTo.value===formatUnitResult(unitValueFormat(ratMul(v,rat(100n))))]}""", keys)
+            const n=s=>minusSign(s),v=unitEvaluate(unitSoFar(unitExpressions.from));return [n(unitValueFrom.value),unitValueTo.value===n(formatUnitResult(unitValueFormat(ratMul(v,rat(100n)))))]}""", keys)
         if got != [shown, True]:
             bad.append([keys, got])
     check(L + 'Units: the same, and the other value follows every key', not bad, bad)
@@ -886,6 +886,76 @@ async def odd_keys(browser, url):
             await p.wait_for_timeout(600 if h else 30)
             await p.mouse.up()
         check(L + f'− held, then {"held" if hold[1] else "pressed"} again: {shown}', await p.evaluate(R) == shown, await p.evaluate(R))
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
+async def reads_right(browser, url):
+    """Calculations that read as they are worked out: 2 EE 3 is one number, a sign never stands beside another sign or operator
+    (random keys, the cursor too), holding + takes a minus off, and what an edit in the middle leaves behind is put right."""
+    L = '[reads right] '
+    p = await new_page(browser, url)
+    await p.evaluate("if(!sciMode)toggleSci()")
+    bad = []
+    for keys, shown, result in [
+            ('1 / 2 ee 3 =', '1÷(2×10³)', '0,0005'), ('5 / 2 ee - 3 =', '5÷(2×10⁻³)', '2.500'), ('5 + 2 ee 3 =', '5+2×10³', '2.005'),
+            ('6 / ~ 2 ee 3 =', '6÷(−2×10³)', '−0,003'), ('2 ee 3 sq =', '(2×10³)²', '4.000.000'), ('2 ee 3 ~ =', '2×10⁻³', '0,002'),
+            ('5 / 2 * 1 0 pow 3 =', '5÷2×10³', '2.500'), ('4 ncr 2 ee 0 =', '4C(2×10⁰)', '6'), ('1 0 pow pow2 4 =', '10^(2⁴)', '1 × 10¹⁶'),
+            ('5 * ~ ( 2 + 3 ) =', '5×(−(2+3))', '−25'), ('7 + ~ sin 3 0 ) - 2 =', '7+(−sin(30))−2', '4,5'), ('5 * - pi * 0 =', '5×(−π)×0', '0'),
+            ('5 , + 3 =', '5+3', '8'),
+            ('5 ~ P * 2 =', '5×2', '10'), ('( 5 + 3 ) ~ P * 2 =', '(5+3)×2', '16'), ('9 - 2 0 = P + 1 =', '11+1', '12')]:
+        got = await p.evaluate(PRESS, keys)
+        if got[:2] != [shown, result]:
+            bad.append([keys, got])
+    check(L + 'EE, signs in brackets, holding +', not bad, bad)
+    bad = []
+    for keys, shown in [('1 / 2 ee', '1÷(2×10^'), ('2 ee + 3', '2+3'), ('8 + 2 ee 3 C', '8+'), ('2 ee 3 C', '0'), ('2 ee 3 , %', '2×10³'), ('2 ee 3 < < <', '0'), ('2 ee 3 left 5', '25×10³'), ('2 ee 3 ~ ~', '2×10³'), ('5 * - (', '5×(−('), ('5 + left (', '5+'),
+                        ('5 ~ left (', '(−5)'), ('5 ~ left ~', '5'), ('5 home - home ~', '5'), ('5 ~ home ~', '5'), ('5 home - home -', '−5'), ('5 - 3 P', '5−3')]:
+        got = await p.evaluate(PRESS, keys)
+        if got[1] != shown:
+            bad.append([keys, got])
+    check(L + 'while it is typed', not bad, bad)
+    got = await p.evaluate("(()=>{clearAll();'5+15'.split('').forEach(c=>c==='+'?operator('+'):digit(c));caretTo(1);backspace();const a=$('#result').textContent;equals();const b=$('#result').textContent;clearAll();digit('5');operator('×');digit('3');caretTo(1);backspace();equals();return [a,b,justCalculated,calcError]})()")
+    check(L + 'the first number deleted: +15 is 15, ×3 waits for its number', got == ['+15', '15', False, ''], got)
+    # random keys: never two signs or operators side by side, () or (+ after a value
+    found = await p.evaluate("""()=>{let s=20261225;const rnd=n=>{s=(s*1103515245+12345)&0x7fffffff;return Math.floor(s/0x7fffffff*n)};const keys='1 2 5 0 , + - * / + - * / ~ ~ ~ P p ( ) % < < > B B = C sin sq ln pi inv ee i'.split(' ');
+      const K={'~':negate,P:makePositive,p:smartParen,'%':percent,'*':()=>operator('×'),'/':()=>operator('÷'),'+':()=>operator('+'),'-':()=>operator('-'),'<':()=>moveCaret(-1),'>':()=>moveCaret(1),B:backspace,'=':equals,C:clearButtonAction};
+      const press=k=>/^[\\d,]$/.test(k)?digit(k):K[k]?K[k]():sciKey(k==='('?'open':k===')'?'close':k),out=[],save=saveHistory;saveHistory=()=>{};
+      for(let q=0;q<500;q++){clearAll();const seq=[];for(let j=0;j<14;j++){const k=keys[rnd(keys.length)];seq.push(k);press(k);
+        const t=calcError?'':justCalculated?$('#expression').textContent:$('#result').textContent;if(/[+×÷−][+×÷−]|.\\([+×÷]|[^×÷+−(]\\(\\)/.test(t)){out.push([seq.join(' '),t]);break}}}
+      saveHistory=save;clearAll();return out.slice(0,5)}""")
+    check(L + '7.000 random keys: no two signs side by side', not found, found)
+    # really held: a finger or the mouse on +, and + on a keyboard; on a positive number + is a plus however long it is held
+    show = "mode==='calc'?$('#result').textContent:unitValueFrom.value"
+    for mode in ['calc', 'units']:
+        await p.evaluate(f"switchMode('{mode}');mode==='calc'?clearAll():unitKeyInput('clear')")
+        await p.keyboard.type('8')
+        await p.keyboard.press('F9')
+        st = [await p.evaluate(show)]
+        for _ in range(2):
+            await p.hover('#keypad .key[data-value="+"]')
+            await p.mouse.down()
+            await p.wait_for_timeout(600)
+            await p.mouse.up()
+            st.append(await p.evaluate(show))
+        await p.keyboard.type('4')
+        await p.keyboard.press('F9')
+        await p.keyboard.down('+')
+        await p.wait_for_timeout(600)
+        await p.keyboard.up('+')
+        st.append(await p.evaluate(show))
+        await p.keyboard.press('F9')
+        await p.keyboard.type('+1')
+        st.append(await p.evaluate(show))
+        check(L + mode + ': + held makes it positive, once more it is a plus; the same on a keyboard', st == ['(−8)', '8', '8+', '8+4', '8+(−4)+1'], st)
+    # Graph: one operator at a time, x² then 3 is x²×3
+    await p.evaluate("switchMode('graph')")
+    bad = []
+    for keys, shown in [('x + * 3', 'x×3'), ('* 5', '5'), ('x * - 3', 'x×(−3)'), ('1 . 2 . 3', '1,23'), ('x ^2 3', 'x²×3'), ('x ^2 ^2', '(x²)²'), ('( + x )', '(x)'), ('x + - 3', 'x−3')]:
+        got = await p.evaluate("q=>{graphKey('clear');for(const k of q.split(' '))graphKey(k);return document.querySelector('.graph-fn-src').textContent}", keys)
+        if got != shown:
+            bad.append([keys, got])
+    check(L + 'Graph takes one operator at a time', not bad, bad)
     check(L + 'no JavaScript errors', not p.errors, p.errors)
     await p.context.close()
 
@@ -4243,7 +4313,7 @@ async def main():
         for fn in [tool_charts, field_limits]:
             job(fn, browser, url, False)
             job(fn, browser, url, True)
-        for fn in [odd_keys, random_keys, tool_answers, window_changes, own_themes, icons, update_keeps_themes, no_fuel_log, screen_reader, sideways_every_tab, upright_small_phones,
+        for fn in [odd_keys, reads_right, random_keys, tool_answers, window_changes, own_themes, icons, update_keeps_themes, no_fuel_log, screen_reader, sideways_every_tab, upright_small_phones,
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,

@@ -68,7 +68,7 @@ function formatGroupedNumber(raw){
 // Scientific parts: whole-number powers as superscripts, 2^10 -> 2¹⁰ and ×10^3 -> ×10³ (a power still being typed,
 // "2^", or one in brackets, "2^(1÷3)", stays as it is); asin( -> sin⁻¹( and the same for cos and tan.
 const SUP_DIGITS='⁰¹²³⁴⁵⁶⁷⁸⁹';
-const sciPretty=s=>s.replace(/a(sinh|cosh|tanh|coth|sech|csch|sin|cos|tan|cot|sec|csc)\(/g,'$1⁻¹(').replace(/\^([-−]?)(\d+)(?![\d.])/g,(m,sg,d)=>(sg?'⁻':'')+[...d].map(c=>SUP_DIGITS[c]).join(''));
+const sciPretty=s=>s.replace(/a(sinh|cosh|tanh|coth|sech|csch|sin|cos|tan|cot|sec|csc)\(/g,'$1⁻¹(').replace(/\^(\d[\d.]*\^[-−]?\d+)(?![\d.^])/g,'^($1)').replace(/\^([-−]?)(\d+)(?![\d.^])/g,/* 10^2^4 is 10^(2⁴), not 10²⁴ */(m,sg,d)=>(sg?'⁻':'')+[...d].map(c=>SUP_DIGITS[c]).join(''));
 // CARET (U+0007) may stand anywhere in the text: where the Calculator's cursor is (calculator.js). It is kept in place,
 // numbers keep their grouping around it (1.2|34.567), and it never changes how the rest is shown.
 const CARET='\u0007';
@@ -79,9 +79,54 @@ function groupWithCaret(m){
  const f=formatGroupedNumber(m.replace(CARET,''));let i=0;for(let n=0;i<f.length&&n<at;i++)if(/[\d,]/.test(f[i]))n++;
  return f.slice(0,i)+CARET+f.slice(i);
 }
+// EE: 2 EE 3 is one number (2000), as on scientific calculators, so 1 ÷ 2 EE 3 = 0,0005. It is kept as 2⋅10^3 (EE_MUL) and
+// read, and shown, as 2×10^3, in brackets where another operator would otherwise take only its first part: 1÷(2×10³).
+const EE_MUL='⋅',EE_AFTER=/[÷/CPm√∛]$/;
+function expandEE(text){
+ let s=String(text),at;
+ while((at=s.indexOf(EE_MUL))>=0){
+  const head=s.slice(0,at),exp=s.slice(at+1).match(/^10(?:\^\u0007?(?:[-−]?\d*\u0007?))?/)?.[0]||'',tail=s.slice(at+1+exp.length);
+  const bare=head.replace(CARET,''),caret=head.indexOf(CARET);let i=Math.max(0,lastValueStart(bare));
+  if(/^[-−]/.test(bare.slice(i)))i++;let sign=/(?:[+\-−×÷*/CPm^∠][-−]|^−)$/.test(bare.slice(0,i));if(sign)i--;// 6÷(−2×10³)
+  if(caret>=0&&caret<i)i++;
+  const own=sign||EE_AFTER.test(bare.slice(0,caret>=0&&caret<i?i-1:i))||/^[CP]/.test(tail),closed=/\d\u0007?$/.test(exp)&&/\^/.test(exp);
+  s=s.slice(0,i)+(own?'(':'')+s.slice(i,at)+'×'+exp+(own&&(closed||tail)?')':'')+tail;
+ }
+ return s;
+}
+// Where the value that starts at i ends in a calculation (its signs, a number, bracket, function or constant, with its ! and
+// powers), or -1 when it isn't finished. The cursor (CARET) may stand anywhere in it.
+function valueEnd(s,i){
+ const skip=()=>{while(s[i]===CARET)i++};
+ skip();while(/[-−]/.test(s[i]||'')){i++;skip()}
+ const name=FN_NAMES.concat('sqrt','exp').find(n=>s.startsWith(n,i));if(name)i+=name.length;// sqrt and exp: Graph
+ const c=s[i]||'';
+ if(/[\d.]/.test(c)){while(/[\d.\u0007]/.test(s[i]||''))i++;if(s[i]==='%')i++}
+ else if(c==='('){let d=0;for(;i<s.length;i++){if(s[i]==='(')d++;else if(s[i]===')'&&--d===0)break}if(i>=s.length)return -1;i++}
+ else if(c==='⟨'){i=s.indexOf('⟩',i)+1;if(!i)return -1}
+ else if(c==='⟪')i+=2;
+ else if(/[πeφix\u0005]/.test(c))i++;
+ else return -1;
+ for(;;){let j=i;while(s[j]===CARET)j++;
+  if(s[j]==='!')i=j+1;
+  else if(s[j]==='^'||s[j]==='∠')return valueEnd(s,j+1);
+  else return i}
+}
+// Two signs never stand side by side: a minus of its own after an operator is shown in brackets with its value, 5×(−25),
+// 7+(−ln(3)), 5×(−(2+3)). One not finished only opens them (the faded ) closes it).
+function bracketSigns(s){
+ for(let i=1;i<s.length;i++){
+  if(!/[-−]/.test(s[i]))continue;let b=i-1;while(s[b]===CARET)b--;
+  const pow=/[\^∠]/.test(s[b]||'');
+  if(!/[-−+×÷*/CPm^∠]/.test(s[b]||'')||pow&&/[-−\d.\u0007]/.test(s[i+1]||'-'))continue;// a power's or an angle's number: 2⁻³, 2∠−30
+  if(!s.slice(i+1).replace(CARET,''))continue;
+  const e=valueEnd(s,i);s=s.slice(0,i)+'('+s.slice(i,e<0?s.length:e)+(e<0?'':')')+(e<0?'':s.slice(e));i++;
+ }
+ return s;
+}
 function formatInputDisplay(s){
- return pretty(sciPretty(constPretty(String(s)))).replace(/[\d.](?:\u0007?[\d.])*\u0007?/g,groupWithCaret).replace(/(÷\u0007?)?((?:\d[\d.,\u0007]*|\))\u0007?)×(\u0007?)i(?![\w(])/g,(m,d,v,c)=>d?m:v+c+'i')// 2×i shows as 2i (not after ÷: 6÷2×i is 3i)
-  .replace(/([×÷+\-])(\u0007?)[-−](\u0007?\d[\d.,\u0007]*%?)(?![\d.,\u0007%^!∠⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/g,'$1$2(−$3)').replace(/\((\u0007?)[-−](?=\u0007?\d)/g,'($1−')
+ return pretty(sciPretty(constPretty(bracketSigns(expandEE(s))))).replace(/[\d.](?:\u0007?[\d.])*\u0007?/g,groupWithCaret).replace(/(÷\u0007?)?((?:\d[\d.,\u0007]*|\))\u0007?)×(\u0007?)i(?![\w(])/g,(m,d,v,c)=>d?m:v+c+'i')// 2×i shows as 2i (not after ÷: 6÷2×i is 3i)
+  .replace(/\((\u0007?)[-−](?=\u0007?\d)/g,'($1−')
   .replace(/^(\u0007?)−(\u0007?\d[\d.,\u0007]*%?)(?![\d.,\u0007%^!∠⁰¹²³⁴⁵⁶⁷⁸⁹⁻])/,'$1(−$2)')// no brackets before a power: −3² is −9, (−3)² is 9;
 }
 // ---------- Limits ----------
@@ -130,7 +175,7 @@ const FN_ALT=FN_NAMES.join('|');
 const FN_END=new RegExp('(?:'+FN_ALT+')$'),FN_OPEN_END=new RegExp('(?:'+FN_ALT+')\\($');
 // Two-number operators besides + − × ÷ ^ are written as one letter: C (nCr, combinations), P (nPr, permutations),
 // m (mod, the remainder; shown as " mod "). OP_END: the calculation ends with an operator (or "(").
-const OP_CHARS='+\\-−×÷^CPm∠',OP_END=new RegExp('['+OP_CHARS+']$'),OP_OPEN_END=new RegExp('['+OP_CHARS+'(]$');
+const OP_CHARS='+\\-−×÷^CPm∠⋅',OP_END=new RegExp('['+OP_CHARS+']$'),OP_OPEN_END=new RegExp('['+OP_CHARS+'(]$');
 // A value ends here: a digit, %, a closing bracket, π, e, φ, a constant ⟨…⟩, a factorial !
 const VALUE_END=/[0-9.%)πeφ⟩⟫i!]$/;
 // ---------- Constants ----------
@@ -185,7 +230,7 @@ const RAT_PHI=ratFromString('1.61803398874989484820458683436563812');
 // constants by their symbol, and mod (m) as a word; one pass, so the m of mₑ isn't read as mod
 const constPretty=s=>s.replace(/⟨(\w+)⟩|m/g,(x,k)=>k?(CONSTS[k]?CONSTS[k][0]:x):' mod ');
 function tokenize(input){
- const s=String(input).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s+/g,'');const tokens=[];let i=0;// − is a minus made with ± (see formatInputDisplay)
+ const s=expandEE(input).replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/\s+/g,'');const tokens=[];let i=0;// − is a minus made with ± (see formatInputDisplay)
  while(i<s.length){const ch=s[i];
   if(/[0-9.]/.test(ch)){const start=i;let dots=0;while(i<s.length&&/[0-9.]/.test(s[i])){if(s[i]==='.')dots++;i++}if(dots>1)throw Error('NUMBER');let raw=s.slice(start,i);if(s[i]==='%'){i++;tokens.push({type:'number',value:ratPercent(carry&&raw===carry.text?carry.value:ratFromString(raw)),percent:true,raw:raw+'%'});}else{const exact=carry&&raw===carry.text;tokens.push({type:'number',value:exact?carry.value:ratFromString(raw),percent:false,raw})}continue}
   if('+-*/()^!'.includes(ch)){tokens.push({type:ch});i++;continue}

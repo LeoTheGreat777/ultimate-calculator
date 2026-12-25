@@ -129,7 +129,7 @@ let unitSourceTyped=false;
 function unitSideText(side){
  const expr=unitExpressions[side]??'0';
  if(unitError&&side!==unitSource)return t(ERROR_TEXT[unitError]);
- return side===unitSource&&unitSourceTyped&&!unitReplaceOnNextKey?formatUnitDisplayValue(expr):formatUnitResult(expr);
+ return minusSign(side===unitSource&&unitSourceTyped&&!unitReplaceOnNextKey?formatUnitDisplayValue(expr):formatUnitResult(expr));// the long −, as in the Calculator
 }
 // The number being typed at the end of the Units value, which C clears (like the calculator's C); null when there is
 // none (then C clears both values). The key shows C while anything is typed (5+ too), AC for a finished value, one
@@ -235,7 +235,16 @@ function unitKeyInput(key){
  if(!ok)refuseKey(unitValueEl(side));
  return ok;
 }
+// is the value typed last (or the finished one) negative? Holding + makes it positive (as makePositive in the Calculator)
+function unitIsNegative(side=unitActiveInput||'from'){
+ const v=unitExpressions[side]||'';
+ if(unitReplaceOnNextKey||!unitSourceTyped)return /^[-−]/.test(v);
+ if(unitLoneMinus.test(v)||SIGNED_NUMBER.test(v)||/(?:^|[-+*/(])[-−][\d.]+%?$/.test(v))return true;
+ let d=0,i=v.length-1;if(v[i]!==')')return false;for(;i>=0;i--){if(v[i]===')')d++;else if(v[i]==='('&&--d===0)break}
+ return /^\([-−]\(.*\)\)$/.test(v.slice(i));
+}
 function typeUnitKey(side,key){
+ if(key==='positive')return unitIsNegative(side)&&typeUnitKey(side,'negate');
  let value=unitExpressions[side]||'';
  if(key==='clear'){
    recordModeHistory();// as AC in every tool: the result is kept
@@ -243,6 +252,7 @@ function typeUnitKey(side,key){
  if(key==='clearEntry'){const e=unitEntry();if(!e)return typeUnitKey(side,'clear');value=value.slice(0,-e.length)||'0';unitNumberClosed=false;unitExpressions[side]=value;unitSource=side;convertUnitExpression(side);return true}
  const finished=unitReplaceOnNextKey||!unitSourceTyped,closed=unitNumberClosed&&!finished,afterValue=/[\d.%)]$/,lone=unitLoneMinus.test(value);
  if(value==='0'&&['paren','(','negate'].includes(key))value='';
+ if(['+','-','*','/','%','paren',')'].includes(key))value=value.replace(/\.$/,'');// 5, and an operator: 5+
  if(key==='backspace'){
    if(finished||digitCount(value)>MAX_DIGITS&&/^-?[\d.]+$/.test(value)){// a finished value: its digits as shown
      const shown=formatUnitResult(value);value=shown.includes('×')?'0':shown.replace(/\./g,'').replace(',','.')}

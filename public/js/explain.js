@@ -99,7 +99,7 @@ function exprText(n,lead=true,o={}){
   return b+'^'+(e.k==='num'&&isCx(e.v)?'('+exprText(e,true,{...o,whole:true})+')':exprText(e,false,o));// e^(πi)
  }
  if(n.k==='fact')return exprText(n.c,lead,o)+'!';
- if(n.k==='neg')return '−'+exprText(n.c,false,o);
+ if(n.k==='neg'){const s='−'+exprText(n.c,false,o);return lead?s:'('+s+')'}// 7 + (−ln(3)): never two signs side by side
  return exprText(n.l,lead,o)+' '+OP_SIGN[n.op]+' '+exprText(n.r,false,o);
 }
 function explanationForExpression(input,result){
