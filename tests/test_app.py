@@ -4148,8 +4148,15 @@ async def window_changes(browser, url):
             tops.add(await p.evaluate("Math.round(document.querySelector('#keypad').getBoundingClientRect().top)"))
         check(L + f'{tab}: the keypad stays where it is while a long number is typed', len(tops) == 1, tops)
     await p.evaluate("(async()=>{const b=document.querySelector('.language-button');b.click();await new Promise(r=>setTimeout(r,60));b.click()})()")
-    await p.wait_for_timeout(700)
-    check(L + 'the language button pressed twice: back in English, no error', await p.evaluate("lang") == 'en' and not p.errors, p.errors)
+    # until the change has ended, up to 6 s: a slow computer (GitHub's) needs more than a moment for two of them
+    ended = "(async()=>{for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,100));if(i>5&&!document.documentElement.classList.contains('vt-lang')&&lang==='en')break}return lang})()"
+    got = await p.evaluate(ended)
+    check(L + 'the language button pressed twice: back in English, no error', got == 'en' and not p.errors, [got, p.errors])
+    await p.evaluate("""(async()=>{const real=document.startViewTransition;if(!real)return;
+      document.startViewTransition=function(run){return real.call(document,async()=>{await new Promise(r=>setTimeout(r,200));run()})};
+      const b=document.querySelector('.language-button');b.click();await new Promise(r=>setTimeout(r,60));b.click();await new Promise(r=>setTimeout(r,900));document.startViewTransition=real})()""")
+    got = await p.evaluate(ended)
+    check(L + 'pressed twice before the first change has begun (a slow device): back in English', got == 'en' and not p.errors, [got, p.errors])
     await p.context.close()
     p = await new_page(browser, url)
     await p.evaluate("showHelp()")
