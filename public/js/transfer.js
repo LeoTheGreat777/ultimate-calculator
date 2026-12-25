@@ -39,7 +39,7 @@ function xfPickUnit(id,u){
  xfUnit[id]=u;saveTools();
  const s=$('#toolPanel select[data-xf="'+id+'"]'),input=$('#'+id);
  if(s){if(s.value!==u)s.value=u;s.previousElementSibling.textContent=xfMenuText(u)}
- if(input){input.placeholder=xfExample(id);fitDisplayText(input,12,true)}// the unit's width changed: the number is fitted again
+ if(input){input.placeholder=xfExample(id);fitDisplayText(input,11,true)}// the unit's width changed: the number is fitted again
  return true;
 }
 // Pasted with its unit ("200 GB", "1 Gbps", "12,5 MiB/s", "90 min"): the unit is picked too. b is bits, B bytes.

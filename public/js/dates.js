@@ -132,7 +132,7 @@ const CAL_ICON='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="tru
 function datePickHtml(id,label,value){
  const n=/^\d{4}-\d{2}-\d{2}$/.test(value)?dayNumber(+value.slice(0,4),+value.slice(5,7),+value.slice(8)):null;
  const text=n===null?t('pickDate'):WD_SHORT[calLang()][dayParts(n).wd]+' '+dateText(n);
- return '<label class="tool-field"><span>'+esc(label)+'</span><button type="button" id="'+id+'" class="date-pick'+(n===null?' empty':'')+'" value="'+esc(value)+'" data-date-input="true" aria-haspopup="dialog"><span>'+esc(text)+'</span>'+CAL_ICON+'</button></label>';
+ return '<label class="tool-field"><span>'+esc(label)+'</span><button type="button" id="'+id+'" class="date-pick'+(n===null?' empty':'')+'" value="'+esc(value)+'" data-date-input="true" aria-haspopup="dialog"><span'+(n===null?' data-long="'+esc(text)+'" data-short="'+(lang==='el'?'Διάλεξε':'Pick')+'"':'')+'>'+esc(text)+'</span>'+CAL_ICON+'</button></label>';
 }
 let cal=null;// {btn, view:'days'|'months'|'years', y, m, sel}
 function openCalendar(btn){
@@ -190,7 +190,7 @@ function calStep(dir){
 function calPick(n){
  if(!cal||n<DATE_MIN||n>DATE_MAX)return;
  const btn=cal.btn,iso=isoDate(n);
- btn.value=iso;btn.classList.remove('empty');btn.querySelector('span').textContent=WD_SHORT[calLang()][dayParts(n).wd]+' '+dateText(n);
+ btn.value=iso;btn.classList.remove('empty');const text=btn.querySelector('span');delete text.dataset.long;delete text.dataset.short;text.textContent=WD_SHORT[calLang()][dayParts(n).wd]+' '+dateText(n);fitShortLabels();
  if(toolState[mode])toolState[mode].inputs[btn.id]=iso;
  closeCalendar(true);runActiveTool();
 }
