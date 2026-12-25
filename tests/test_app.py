@@ -1768,7 +1768,7 @@ async def screen_reader(browser, url):
     await p.wait_for_timeout(150)
     check(L + 'chart bars are hidden from screen readers', await p.evaluate("[...document.querySelectorAll('.cbar')].every(b=>b.getAttribute('aria-hidden')==='true')"))
     await p.evaluate("closeHow();setActiveToolInput(document.getElementById('vatRate'));for(const k of ['backspace','backspace','9','9'])toolKeyInput(k)")
-    await p.wait_for_timeout(100)
+    await p.wait_for_function("document.getElementById('srNote')?.textContent", timeout=3000)
     check(L + 'a refused limit is announced', await p.evaluate("document.getElementById('srNote')?.textContent") == 'Up to 50%')
     check(L + 'the Tips link has a drawn icon, not ?', await p.evaluate("!!document.querySelector('#helpButton svg.help-link-icon')&&!document.querySelector('#helpButton').textContent.includes('?')"))
     check(L + 'no JavaScript errors', not p.errors, p.errors)
@@ -3805,6 +3805,7 @@ async def foldables(browser, url):
         for t in ['calc', 'loan', 'graph', 'units']:
             await p.evaluate(f"switchMode('{t}')")
             await cdp.send('Emulation.setDeviceMetricsOverride', {'width': w, 'height': h, 'deviceScaleFactor': 2, 'mobile': True, 'displayFeature': {'orientation': 'vertical', 'offset': off, 'maskLength': mask}})
+            await p.wait_for_function("document.documentElement.classList.contains('hinge-v')", timeout=3000)
             await p.wait_for_timeout(250)
             st = await p.evaluate("""(()=>{const s=window.viewport.segments,r=e=>document.querySelector(e).getBoundingClientRect();
               return [s.length,document.documentElement.classList.contains('hinge-v'),r('#calculatorDisplay').right<=s[0].right,r('#keypad').left>=s[1].left,r('#keypad').right<=s[1].right]})()""")
@@ -3967,7 +3968,16 @@ PHONE_SHEETS = [
     ('theme menu', "openThemeMenu()", '#themeMenu', "closeThemeMenu()"),
     ('own theme editor', "openThemeEditor('dark')", '#themeEditor', "closeThemeEditor()"),
     ('Copy and Paste menu', "switchMode('calc');openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
-]
+    ('the menu with the modes to send to', "switchMode('calc');expression='1234567.89×12';current='';equals();openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
+] + [('Undo after AC: ' + n, js, '#calculatorDisplay', close) for n, js, close in [
+    ('Calculator', "switchMode('calc');expression='5+5';current='';clearAll()", ""),
+    ('Scientific', "switchMode('calc');if(!sciMode)toggleSci();expression='5+5';current='';clearAll()", "if(sciMode)toggleSci()"),
+    ('Units', "switchMode('units');for(const k of '5*12')unitKeyInput(k);unitKeyInput('clear')", ""),
+    ('VAT', "switchMode('vat');toolKeyInput('5');clearToolFields()", ""),
+    ('Statistics', "switchMode('stats');toolKeyInput('5');statAdd();clearToolFields()", ""),
+    ('Subnet', "switchMode('net');for(const k of '1921681105')toolKeyInput(k);clearToolFields()", ""),
+    ('Graph', "switchMode('graph');graph.fns=['x^2','sin(x)','2*x'];graphChanged();graphKey('clear')", "switchMode('calc')"),
+]]
 
 
 async def tablets(browser, url):
@@ -4152,7 +4162,7 @@ async def keys_and_clipboard(browser, url):
             await p.mouse.click(box[0], box[1], button='right')
         await p.wait_for_timeout(100)
         check(D + ('holding' if touch else 'right-clicking') + ' the result opens Copy and Paste', await p.evaluate(
-            "clipMenuOpen()&&[...$$('#clipMenu button')].map(b=>b.textContent).join()") == 'Copy,Paste')
+            "clipMenuOpen()&&[...$$('#clipMenu .clip-row button')].map(b=>b.textContent).join()") == 'Copy,Paste')
         await p.evaluate(put, 'x')
         await p.click('#clipMenu [data-clip="copy"]')
         await p.wait_for_timeout(600)
@@ -4229,6 +4239,124 @@ async def keys_and_clipboard(browser, url):
     check(L + 'pasted numbers are read in any common form', got == ['1234,56', '1234,56', '12,5', '0,125', '1234', '1234567', '1234,5', '-12',
                                                                     '-1000', '24', None, None, '0,5'], got)
     await ctx.close()
+
+
+async def undo_and_send(browser, url):
+    """Undo after AC in every mode (undo.js) and sending a held number to another mode (send.js)."""
+    for lang in ['en', 'el']:
+        L = f'[undo and send {lang}] '
+        p = await new_page(browser, url, lang)
+        U = "!!document.querySelector('#undoButton')"
+        await p.keyboard.type('5+5*2')
+        await p.keyboard.press('Escape')
+        check(L + 'AC offers Undo', await p.evaluate(U) and await p.evaluate("$('#undoButton').textContent") == t('Undo', 'Αναίρεση', lang))
+        await p.click('#undoButton')
+        check(L + 'Undo brings the calculation back', [await p.evaluate(R), await p.evaluate(U)] == ['5+5×2', False], await p.evaluate(R))
+        await p.keyboard.press('Enter')
+        await p.wait_for_timeout(60)
+        await p.keyboard.press('Escape')
+        await p.keyboard.press('Control+z')
+        await p.wait_for_timeout(60)
+        check(L + 'Ctrl+Z brings a result back with its calculation and its working',
+              [await p.evaluate(R), await p.evaluate(X), await p.evaluate("justCalculated&&!!howData?.steps?.length")] == ['15', '5+5×2', True])
+        await p.keyboard.type('+1')
+        await p.keyboard.press('Enter')
+        check(L + 'and it can be carried on', await p.evaluate(R) == '16', await p.evaluate(R))
+        await p.keyboard.press('Escape')
+        await p.keyboard.type('7')
+        check(L + 'a new number takes the offer away', not await p.evaluate(U))
+        await p.keyboard.press('Escape')
+        check(L + 'a lone number is not worth an Undo', not await p.evaluate(U))
+        await p.keyboard.type('8/0')
+        await p.keyboard.press('Enter')
+        await p.keyboard.press('Escape')
+        await p.click('#undoButton')
+        check(L + 'an error comes back too, with its calculation', await p.evaluate("calcError") == 'DIV0' and await p.evaluate(X) == '8÷0')
+        await p.keyboard.press('Escape')
+        await p.evaluate("setLanguage(lang==='el'?'en':'el')")
+        await p.wait_for_timeout(500)
+        check(L + 'the button changes language in place', await p.evaluate("$('#undoButton').textContent") == t('Αναίρεση', 'Undo', lang))
+        await p.evaluate("setLanguage(lang==='el'?'en':'el')")
+        await p.wait_for_timeout(500)
+        await p.evaluate("switchMode('vat')")
+        check(L + 'another mode has no Undo', not await p.evaluate(U))
+        await p.evaluate("switchMode('calc')")
+        check(L + 'nor the Calculator after coming back', not await p.evaluate(U))
+        # every other mode: what was there comes back
+        for name, fill, clear, state in [
+            ('Units', "switchMode('units');for(const k of '5*12')unitKeyInput(k)", "unitKeyInput('clear')", "[unitValueFrom.value,unitValueTo.value]"),
+            ('Currency', "switchMode('currency');for(const k of '20+5')unitKeyInput(k)", "clearEverything()", "[unitValueFrom.value,unitValueTo.value]"),
+            ('VAT', "switchMode('vat');toolKeyInput('5');toolKeyInput('0')", "clearToolFields()", "[amount.value,vatRate.value,$('#result').textContent]"),
+            ('Interest', "switchMode('loan');setToolKind('loan','loan');for(const [i,v] of [['loanAmount','1000'],['loanRate','4'],['loanYears','5']]){$('#'+i).value=v;$('#'+i).dispatchEvent(new Event('input',{bubbles:true}))}",
+             "clearEverything()", "[loanAmount.value,loanRate.value,loanYears.value,$('#result').textContent]"),
+            ('Statistics', "switchMode('stats');for(const v of ['4','8']){toolKeyInput(v);statAdd()}", "clearToolFields()", "[$$('.stat-chip').length,$('#result').textContent]"),
+            ('Subnet', "switchMode('net');for(const k of '1921681105')toolKeyInput(k)", "clearToolFields()", "[netIp.value,netPrefix.value,$('#result').textContent]"),
+            ('Programmer', "switchMode('prog');toolKeyInput('9');toolKeyInput('9')", "clearToolFields()", "[progDec.value,progHex.value,$('#result').textContent]"),
+            ('Transfer', "switchMode('transfer');setToolKind('transfer','time');for(const [i,v] of [['xfSize','20'],['xfSpeed','100']]){$('#'+i).value=v;$('#'+i).dispatchEvent(new Event('input',{bubbles:true}))}",
+             "clearToolFields()", "[xfSize.value,xfSpeed.value,$('#result').textContent]"),
+            ('Graph', "switchMode('graph');graph.fns=['x^2','sin(x)'];graph.active=0;graphChanged()", "clearEverything()", "[graph.fns.join('|')]"),
+        ]:
+            await p.evaluate(fill)
+            before = await p.evaluate(state)
+            await p.evaluate(clear)
+            offered, empty = await p.evaluate(U), await p.evaluate(state)
+            await p.evaluate("runUndo()")
+            check(L + f'{name}: Undo after AC', offered and empty != before and await p.evaluate(state) == before and not await p.evaluate(U),
+                  [before, empty, await p.evaluate(state)])
+        await p.evaluate("switchMode('pct');setToolKind('pct','discount');pasteIntoField(pctPrice,'80');pasteIntoField(pctOff,'25');clearToolFields();setToolKind('pct','tip')")
+        check(L + 'another kind of the same tool has no Undo', not await p.evaluate(U))
+        await p.evaluate("setToolKind('pct','of')")
+
+        # sending a number
+        rows = "[...$$('#clipMenu [data-send]')].map(b=>b.dataset.send+':'+b.querySelector('span').textContent+':'+b.querySelector('em').textContent)"
+        await p.evaluate("switchMode('calc');for(const c of '1250')digit(c);openClipMenu(clipTarget($('#result')),300,300)")
+        got = await p.evaluate(rows)
+        want = ['vat:' + t('With VAT 24%', 'Με ΦΠΑ 24%', lang) + ':1.550,00 €', 'currency:' + t('EUR to USD', 'EUR σε USD', lang) + ':1.400,75 USD',
+                'pct:' + t('Percent', 'Ποσοστά', lang) + ':' + t('% of', '% του', lang), 'units:' + t('Units', 'Μονάδες', lang) + ':']
+        check(L + 'the menu lists the modes with what the number becomes there', got == want, got)
+        await p.click('#clipMenu [data-send="vat"]')
+        check(L + 'sent to VAT, the result is the one shown', await p.evaluate("[mode,amount.value,$('#result').textContent,clipMenuOpen()]") == ['vat', '1.250', '1.550,00 €', False])
+        await p.evaluate("openClipMenu(clipTarget($('#result')),300,300)")
+        await p.click('#clipMenu [data-send="currency"]')
+        check(L + 'a VAT result to Currency', await p.evaluate("[currentTab(),unitValueFrom.value,unitValueTo.value]") == ['currency', '1.550,00', '1.736,93'],
+              await p.evaluate("[currentTab(),unitValueFrom.value,unitValueTo.value]"))
+        await p.evaluate("unitKeyInput('7')")
+        check(L + 'and a digit then starts a new number', await p.evaluate("unitValueFrom.value") == '7')
+        await p.evaluate("unitKeyInput('0');openClipMenu(clipTarget($('#unitValueTo')),300,300)")
+        await p.click('#clipMenu [data-send="calc"]')
+        check(L + 'a converted value to the Calculator, as shown', await p.evaluate(R) == '78,44', await p.evaluate(R))
+        await p.keyboard.type('+1')
+        await p.keyboard.press('Enter')
+        await p.evaluate("openClipMenu(clipTarget($('#result')),300,300)")
+        await p.click('#clipMenu [data-send="pct"]')
+        check(L + 'to Percent: the number is filled in and the percentage is next',
+              await p.evaluate("[mode,pctOfNum.value,toolActiveInput.id]") == ['pct', '79,44', 'pctOfRate'])
+        await p.evaluate("vatAction='remove';switchMode('calc');for(const c of '124')digit(c);negate();openClipMenu(clipTarget($('#result')),300,300)")
+        got = await p.evaluate(rows)
+        check(L + 'with Remove VAT the number loses it, and a negative one works', got[0] == 'vat:' + t('Without VAT 24%', 'Χωρίς ΦΠΑ 24%', lang) + ':-100,00 €', got)
+        await p.evaluate("closeClipMenu();setToolKind('pct','discount');openClipMenu(clipTarget($('#result')),300,300)")
+        check(L + 'a negative number is not offered where it makes no sense', not any(r.startswith('pct:') for r in await p.evaluate(rows)))
+        await p.click('#clipMenu [data-send="vat"]')
+        check(L + 'and goes in with its sign', await p.evaluate("[amount.value,$('#result').textContent]") == ['-124', '-100,00 €'],
+              await p.evaluate("[amount.value,$('#result').textContent]"))
+        # full precision to Units, 15 digits in a field, and nothing to send where there is no plain number
+        await p.evaluate("vatAction='add';setToolKind('pct','of');switchMode('calc');expression='1÷3';current='';equals();sendTo('units',sendValue(copyValue(),true))")
+        check(L + 'a result goes to Units with all its decimals', (await p.evaluate("unitExpressions.from")).startswith('0.33333333333333333333'))
+        await p.evaluate("switchMode('calc');expression='10÷3';current='';equals();sendTo('vat',sendValue(copyValue(),true))")
+        check(L + 'and to a field with up to ten', await p.evaluate("amount.value") == '3,3333333333', await p.evaluate("amount.value"))
+        none = "(clipSend===null&&!$$('#clipMenu [data-send]').length)"
+        for name, js in [('nothing typed', "switchMode('calc')"), ('a complex result', "switchMode('calc');expression='2×i';current='';equals()"),
+                         ('an error', "switchMode('calc');expression='8÷0';current='';equals()"),
+                         ('an address', "switchMode('net');for(const k of '1921681105')toolKeyInput(k)"),
+                         ('a percentage', "switchMode('pct');setToolKind('pct','change');pasteIntoField(pctFrom,'80');pasteIntoField(pctTo,'100')"),
+                         ('a time', "switchMode('loan');setToolKind('loan','payoff');for(const [i,v] of [['payAmount','1000'],['payRate','4'],['payMonthly','100']])pasteIntoField($('#'+i),v)")]:
+            await p.evaluate(js + ";openClipMenu(clipTarget($('#result')),300,300)")
+            check(L + f'{name}: only Copy and Paste', await p.evaluate(none), await p.evaluate(rows))
+            await p.evaluate("closeClipMenu()")
+        await p.evaluate("switchMode('calc');expression='10^20';current='';equals();openClipMenu(clipTarget($('#result')),300,300)")
+        check(L + 'a number too long for a field goes only to Currency and Units', [r.split(':')[0] for r in await p.evaluate(rows)] == ['currency', 'units'], await p.evaluate(rows))
+        check(L + 'no JavaScript errors', not p.errors, p.errors)
+        await p.context.close()
 
 
 async def phone_size(browser, url, name, w, h, wide, scroll, lang, touch=True):
@@ -4334,7 +4462,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline]:
+                   live_result, undo_and_send, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

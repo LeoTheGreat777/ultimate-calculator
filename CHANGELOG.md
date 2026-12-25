@@ -6,6 +6,13 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.47.0 – 2026-12-25
+
+### Added
+- Send a number to another mode: press and hold it (or right-click it) and pick VAT, Currency, Percent, Units or the
+  Calculator. Each one shows what the number becomes there, such as With VAT 24%: 1.550,00 €.
+- Undo after AC: a button at the bottom left of the display brings back what was cleared, in every mode. Ctrl+Z on a computer.
+
 ## 0.46.2 – 2026-12-25
 
 ### Fixed
