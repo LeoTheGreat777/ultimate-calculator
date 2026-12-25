@@ -37,6 +37,10 @@ Part of the notes in CLAUDE.md (read that first). Covers theme.js, the theme blo
 - **The ⌫ key** is a drawn icon (`BACK_ICON` in core.js, `.back-icon`, sized by the key's font, nudged left by its viewBox so the × looks centred), not the ⌫ character:
   fonts draw ⌫ differently (Windows showed a cruder shape than the iPhone). Every keypad uses it (Calculator, Graph,
   tools, Programmer, and the first keypad in index.html); its name for screen readers stays in `aria-label`.
+- **Key colours:** digits `--key`; ⌫ AC C % ( ) ± and the tools' own `--key-fn` (grey); + − × ÷ `--key-op` with `--op` for the sign
+  (a soft tint of the accent); only = (and a tool's Add) is the solid accent. The same in every keypad (Calculator, Units, Graph,
+  tools, Programmer). Other tokens of the kind: `--field-on` (the tool field being typed in), `--thumb` (the switch's round part),
+  `--on-danger` (text on `--danger`). A new theme needs them all; `deriveTheme` makes them for own themes.
 - **The keys are round** everywhere (`html.keys-round`, always set by `fitLayout`; there is no choice in the theme menu):
   every key is a pill (`border-radius:999px`), a circle where it is as tall as wide (phones upright, screen.md). The card
   also has no frame

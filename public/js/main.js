@@ -105,7 +105,7 @@ loadTools();lang=readLanguage();bindTools();renderHistory();renderTool();renderM
 // A home-screen shortcut (manifest "shortcuts", tools/make-shortcut-icons.py) opens the app in a mode: ./?mode=vat.
 // The address then goes back to plain ./, so a reload or a bookmark opens the Calculator as usual.
 {const m=new URLSearchParams(location.search).get('mode');if(m&&m!=='calc'&&MODE_LABELS.includes(m))switchMode(m);if(location.search)history.replaceState(null,'',location.pathname+location.hash)}
-setupHistoryGestures();
+setupHistoryGestures();setupHistorySwipe($('#historyList'));setupHistorySwipe($('#sideHistoryList'));
 // The browser's own F-keys (help, search, full screen ...) stay out of the app's way; F9 is ± in the app.
 document.addEventListener('keydown',e=>{if(/^F(?:[1-8]|1[0-2])$/.test(e.key))e.stopImmediatePropagation()},true);
 // Works offline: sw.js keeps a copy of the app on the device (the page still comes from the network first).

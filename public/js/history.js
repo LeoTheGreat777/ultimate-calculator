@@ -26,7 +26,7 @@ function syncHistoryButtons(tab=currentTab()){
 // The History list as HTML, for the sheet and for the panel beside the app on big screens (side.js)
 function historyRowsHtml(tab=currentTab()){
  const calc=tab==='calc';
- const row=(id,top,bottom)=>`<div class="history-item"><button class="history-main" data-history="${id}" type="button"><div class="history-expression">${esc(top)}</div><div class="history-result">${esc(bottom)}</div></button><button class="history-delete" data-delete="${id}" type="button" aria-label="${esc(t('delete'))}">×</button></div>`;
+ const row=(id,top,bottom)=>`<div class="history-item"><button class="history-main" data-history="${id}" type="button"><div class="history-expression">${esc(top)}</div><div class="history-result">${esc(bottom)}</div></button><button class="history-delete" data-delete="${id}" type="button" data-label="${esc(t('delete'))}" aria-label="${esc(t('delete'))}"></button></div>`;
  const items=calc?historyItems():modeHistory(tab);
  if(!items.length)return `<div class="empty">${esc(calc?t('none'):t('noneMode'))}</div>`;
  const now=new Date();let html='',key=null;
@@ -100,6 +100,39 @@ function historyClick(e){
  }
  if(del){store.set('uc-history',JSON.stringify(historyItems().filter(x=>String(x.id)!==del.dataset.delete)));renderHistory();return}
  if(item){const x=historyItems().find(x=>String(x.id)===item.dataset.history);if(!x)return;closeHistory();setMode('calc');carry=null;resultNegated=false;lastExpression=x.expression;lastShown=(x.shown||formatInputDisplay(x.expression));lastResult=vFromStore(String(x.result));justCalculated=true;expression='';current='';currentIsPercent=false;howData=explanationForExpression(x.expression,lastResult)||x.how||null;if(howData&&lastShown&&!howData.spaced)howData.formula=lastShown;calcHowData=howData;lastOperation=parseLastOperation(x.expression);render();syncModeTabs()}
+}
+// Deleting one entry on a touch screen, like the iPhone's lists: a swipe to the left uncovers Delete, a long one deletes at once.
+// For the sheet's list and the side panel's. Only one entry is open at a time; a press elsewhere on the list closes it.
+let historySwiping=false;// a sideways swipe is on: the sheet's own drag (setupHistoryGestures) leaves the touch alone
+function setupHistorySwipe(list){
+ const OPEN=88;let s=null,open=null,closing=false;// closing: this touch closed an open entry, so its tap does nothing else
+ const set=(item,x)=>item.style.setProperty('--sx',x+'px'),close=()=>{if(open)open.style.removeProperty('--sx');open=null};
+ list.addEventListener('touchstart',e=>{
+  s=null;historySwiping=closing=false;const item=e.touches.length===1&&e.target.closest('.history-item');
+  if(open&&open!==item){closing=open.isConnected;close()}
+  if(item){const Z=window.__uiZoom||1,p=e.touches[0];s={item,Z,x:p.clientX,y:p.clientY,from:item===open?-OPEN:0,at:0,mode:'',last:p.clientX,t:performance.now(),v:0};s.at=s.from}
+ },{passive:true});
+ list.addEventListener('touchmove',e=>{
+  if(!s||s.mode==='scroll')return;
+  if(e.touches.length>1){end();return}
+  const p=e.touches[0],dx=(p.clientX-s.x)/s.Z,dy=(p.clientY-s.y)/s.Z;
+  if(!s.mode){
+   if(Math.abs(dx)<=Math.abs(dy)*1.2||(dx>0&&!s.from)){s.mode='scroll';close();return}
+   s.mode='swipe';historySwiping=true;closing=false;s.item.classList.add('swiping');
+  }
+  if(e.cancelable)e.preventDefault();
+  const now=performance.now();s.v=(p.clientX-s.last)/Math.max(1,now-s.t);s.last=p.clientX;s.t=now;
+  s.at=Math.min(0,s.from+dx);set(s.item,s.at);
+ },{passive:false});
+ function end(){
+  const d=s;s=null;if(!d||d.mode!=='swipe')return;
+  historySwiping=false;d.item.classList.remove('swiping');
+  const w=d.item.getBoundingClientRect().width/d.Z;
+  if(-d.at>w*.6){set(d.item,-w-OPEN);open=null;const b=d.item.querySelector('.history-delete');setTimeout(()=>b.isConnected&&b.click(),matchMedia('(prefers-reduced-motion:reduce)').matches?0:180);return}
+  if(d.v<-.3||(d.v<.3&&-d.at>OPEN/2)){open=d.item;set(open,-OPEN)}else{open=d.item;close()}
+ }
+ list.addEventListener('touchend',end,{passive:true});list.addEventListener('touchcancel',end,{passive:true});
+ list.addEventListener('click',e=>{if(closing||open&&open.isConnected&&!e.target.closest('.history-delete')){closing=false;close();e.preventDefault();e.stopPropagation()}},true);
 }
 // History sheet gestures, like the iPhone's: the sheet follows the finger from anywhere on it, the entries too. A touch that
 // moves is a drag (the entry under it is not used); one that doesn't is a tap. Dragging the list down when it is at its top,
@@ -208,6 +241,7 @@ function setupHistoryGestures() {
     begin(e.touches[0].clientY / Z(), !!e.target.closest('#historyList'));
   }, { passive: true });
   panel.addEventListener('touchmove', e => {
+    if (historySwiping) drag = null;// an entry is being swiped (setupHistorySwipe)
     if (!drag) return;
     if (e.touches.length > 1) { end(); return; }
     if (move(e.touches[0].clientY / Z()) && e.cancelable) e.preventDefault();// the sheet moves, not the page behind it

@@ -10,7 +10,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   resetting and setting the size in one go: a frame drawn in between showed long text at full size for a moment (a jump at
   every tap). From `fitWatch` it fits on the next frame only, as a ResizeObserver must not resize in its own call.
   `fitLayout` fits every fitted text again at its end, as a taller window can give it a bigger font at the same width. A tool
-  field keeps its height (`min-height`) while its text shrinks, so the keypad under it stays still.
+  field's height is set by its tile (tools.md), not by its text, so the keypad under it stays still while the text shrinks.
 - **Bigger keys on phones held upright** (`html.big-keys`: touch, upright, at most 500px wide, or a tablet; not Graph): the keys grow into
   the room the screen leaves (`bigSpec`: up to 100px tall, Scientific 62px), the display giving way down to
   150px first; digits grow with them (the tools' keys too); the footer is on one line (`fit-small`, Graph too). Every keypad's keys may be as tall as
@@ -85,7 +85,9 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   'resize': a ResizeObserver on the page fires 'resize' again when the width really changes (layout.js), and one on the
   tabs re-measures their bar (ui.js). The app is not
   locked to portrait (iPhones can't be), so both must work.
-- **The buttons at the top** (Install, History, All modes, language, theme): hover and a pressed look (`.pressed` from `setupTopPress`,
+- **The buttons at the top** (Install, History, All modes, language, theme) sit in one round bar in the key colour (`.top-actions`); each is a
+  circle without a box of its own (the bar's inside edge is the button's own padding, so the touch area is the bar's full height). The tabs' bar,
+  its pill and the chips on the display (f(x), M, Working days) are round too. Hover and a pressed look (`.pressed` from `setupTopPress`,
   ui.js, held at least 110 ms so a quick tap shows), and lit with the accent while their menu or window is open
   (`aria-expanded`, `#themeButton.open` while the own theme editor is open); styles at the end of styles.css.
   `setupTopPress` also gives the f(x) and M chips on the display (`.sci-bar button`) the same `.pressed` look and a hover.

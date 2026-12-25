@@ -20,7 +20,7 @@ function fitDisplayText(el,minSize,showEnd=false,later=false){
 }
 function fitText(el,minSize,showEnd){
  el.classList.remove('near-limit');
- el.style.removeProperty('font-size');el.style.removeProperty('min-height');
+ el.style.removeProperty('font-size');
  el.style.removeProperty('letter-spacing');
  // A result with a longer form (more decimals, data-long) shows it when it fits at 70% of the normal size or more,
  // else its usual form (data-short); only while the text is still one of the two (a new text clears it)
@@ -31,7 +31,6 @@ function fitText(el,minSize,showEnd){
  if(twoForms&&width&&contentWidth>width+1&&width/contentWidth*0.97<0.7){el.textContent=el.dataset.short;contentWidth=el.scrollWidth}
  if(width&&contentWidth>width+1){// even 2px more cuts the last digit
    const base=parseFloat(cs.fontSize);
-   if(el.matches('.tool-field input'))el.style.minHeight=cs.height;// a field keeps its height, or the keypad under it moves while a long number is typed
    el.style.setProperty('font-size',Math.max(minSize,base*(width/contentWidth)*0.97)+'px','important');// beats the !important sizes of .unit-value
    el.style.setProperty('letter-spacing','-0.04em','important');
  }
@@ -62,6 +61,7 @@ function refuseKey(el=$('#result')){
 // does the page scroll; nothing is ever cut off.
 // k = key height [max,min], d = display height [max,min], roomy = smallest display that keeps the ? above the result,
 // comfy = key height kept as long as the display can still give way.
+const SPLIT_H=44,SPLIT_KEYS=50;// the height of the bar under a tool's result (.split), and how tall the keys must stay for it
 const FIT={
  calc:{k:[68,40],d:[205,128],roomy:172,comfy:48},
  units:{k:[68,40],d:[205,165],comfy:48},
@@ -124,6 +124,10 @@ function fitLandscape(card,root,avail,need,tool,setToolLayout,sideKeys){
   return need()-avail;
  };
  let over=grow();
+ if(tool&&splitNames()){// the bar under the result only where it costs the keys nothing
+  const k1=k,o1=over;card.classList.add('fit-no-split');over=grow();
+  if(o1<=0&&k1>=k){card.classList.remove('fit-no-split');over=grow()}
+ }
  if(over>0&&tool){card.classList.add('fit-tight');over=grow()}
  if(over>0&&$('#eqForm')){card.classList.add('fit-no-form');over=grow()}// Equations: the form line goes (the switch still names the kind)
  if(over>0&&$('#netDetails,#statDetails')){card.classList.add('fit-no-details');over=grow()}// Subnet, Statistics on a very short screen: the details stay under ?
@@ -187,7 +191,7 @@ const DESK={reserve:570,min:56,ratio:1.2,gap:8,minW:548,maxW:680,pad:28};
 let deskAvail=0;
 function deskKey(){return Math.max(DESK.min,Math.floor((deskAvail-DESK.reserve)/5))}
 // Every fitted text again at the end: the layout may have given it a bigger font or another width (a taller window)
-function fitLayout(){fitLayoutSizes();$$('[data-fit="1"]').forEach(el=>{if(el.offsetParent)fitText(el,+el.dataset.fitMin||12,el.dataset.fitEnd==='1')})}
+function fitLayout(){fitLayoutSizes();if(TOOL_MODES.includes(mode)&&$('#result'))renderSplit();$$('[data-fit="1"]').forEach(el=>{if(el.offsetParent)fitText(el,+el.dataset.fitMin||12,el.dataset.fitEnd==='1')})}
 // sideKeys: Scientific in a wide, short window of a computer (its ten rows of keys don't fit): the sideways layout
 function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  const card=$('#calculatorCard'),shell=$('.app-shell'),footer=$('.app-footer'),root=document.documentElement;if(!card||!shell||!footer)return;
@@ -199,6 +203,7 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  const need=()=>Math.ceil((footer.getBoundingClientRect().bottom+window.scrollY)/Z+(parseFloat(getComputedStyle(shell).paddingBottom)||0));
  root.classList.remove('page-scroll','fit-small','fit-footer');shell.style.height='';card.classList.remove('compact-display','fit-no-details','fit-tight','fit-no-form','fit-row','fit-list');$('#keypad')?.style.removeProperty('max-height');$('#keypad')?.style.removeProperty('min-height');
  const tool=TOOL_MODES.includes(mode),touchTool=tool&&isMobileDevice();
+ card.classList.toggle('fit-no-split',!tool||!splitNames());if(tool)renderSplit();// the bar there to be measured, or gone
  const setToolLayout=compact=>{card.classList.toggle('mobile-tool',compact);document.body.classList.toggle('mobile-tool-on',compact)};
  if(tool)setToolLayout(touchTool);
  // A foldable half open like a book (or a dual-screen phone spanned) reports two screen segments side by side: the
@@ -242,6 +247,16 @@ function fitLayoutSizes(sideKeys=false){refreshSide();fitBrand();
  };
  let over=attempt(bigSpec(mode==='calc'?(sciMode?FIT.sci:FIT.calc):mode==='units'?FIT.units:touchTool?FIT.mobileTool:FIT.tool,big,tablet,desk));
  if(over>0&&tool&&!touchTool){setToolLayout(true);over=attempt(bigSpec(FIT.mobileTool,big,tablet,desk))}
+ // The bar under a tool's result (renderSplit): it needs SPLIT_H more, and stays out where the keys would get small for it
+ // (on a computer: smaller at all, as its keys are the same size in every mode)
+ if(tool&&splitNames()){
+  card.classList.add('fit-no-split');
+  if(over<=0){
+   const base=bigSpec(card.classList.contains('mobile-tool')?FIT.mobileTool:FIT.tool,big,tablet,desk),k0=parseFloat(card.style.getPropertyValue('--k'));
+   const o=attempt({...base,d:base.d.map(x=>x+SPLIT_H),roomy:base.roomy&&base.roomy+SPLIT_H}),k1=parseFloat(card.style.getPropertyValue('--k'));
+   if(o<=0&&k1>=(desk?k0:Math.min(k0,SPLIT_KEYS)))card.classList.remove('fit-no-split');else over=attempt(base);
+  }
+ }
  const spec=mode==='calc'?(sciMode?FIT.sci:FIT.calc):mode==='units'?FIT.units:FIT.tool;
  // still too tall (a small phone): the tools get less padding (fit-tight) and the display and keys may get smaller, then
  // a kind's fields share one row (fit-row, short labels), last Equations' form line and the details (Subnet, Statistics; Dates' note) go (? shows them)

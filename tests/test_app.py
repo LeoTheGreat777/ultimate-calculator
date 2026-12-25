@@ -62,6 +62,8 @@ R = "document.querySelector('#result').textContent"
 # Currency: fixed rates instead of the live ones (Frankfurter, the ECB's daily rates)
 RATES_JSON = '{"amount":1.0,"base":"EUR","date":"2026-10-09","rates":{"USD":1.1206,"GBP":0.84763,"JPY":177.34,"CHF":0.9313,"TRY":55.1033}}'
 X = "document.querySelector('#expression').textContent"
+# A tool's line above the result and, where it has the bar of parts (.split), the parts under it
+TOOL_LINE = "[document.querySelector('#expression').textContent,...[...document.querySelectorAll('.split:not(.hidden) .split-key span')].filter(e=>e.offsetParent).map(e=>e.textContent)].join('|')"
 
 
 async def new_page(browser, url, lang='en', theme='dark', phone=False, size=None):
@@ -436,7 +438,7 @@ async def desktop(browser, url, lang, theme):
     await p.keyboard.type('80')
     await p.keyboard.press('Tab')
     await p.keyboard.type('25')
-    check(L + 'Percent: 25% off 80', [await p.evaluate(R), await p.evaluate(X)] == ['60,00 €', t('You save: 20,00 €', 'Κερδίζεις: 20,00 €', lang)],
+    check(L + 'Percent: 25% off 80', [await p.evaluate(R), await p.evaluate(TOOL_LINE)] == ['60,00 €', t('Final price|You pay 60,00 €|You save 20,00 €', 'Τελική τιμή|Πληρώνεις 60,00 €|Κερδίζεις 20,00 €', lang)],
           [await p.evaluate(R), await p.evaluate(X)])
     box = await p.locator('.seg-toggle').bounding_box()
     await p.mouse.move(box['x'] + 40, box['y'] + box['height'] / 2)
@@ -478,8 +480,8 @@ async def desktop(browser, url, lang, theme):
     for v in ['10000', '4', '5']:
         await p.keyboard.type(v)
         await p.keyboard.press('Tab')
-    st = [await p.evaluate(R), await p.evaluate(X)]
-    check(L + 'Interest: 10.000 at 4% for 5 years', st == ['184,17 €', t('Monthly payment · Interest: 1.050,20 €', 'Μηνιαία δόση · Τόκοι: 1.050,20 €', lang)], st)
+    st = [await p.evaluate(R), await p.evaluate(TOOL_LINE)]
+    check(L + 'Interest: 10.000 at 4% for 5 years', st == ['184,17 €', t('Monthly payment|Loan 10.000,00 €|Interest 1.050,20 €', 'Μηνιαία δόση|Δάνειο 10.000,00 €|Τόκοι 1.050,20 €', lang)], st)
     await p.evaluate("loanRate.value='0';loanRate.dispatchEvent(new Event('input',{bubbles:true}))")
     check(L + 'Interest: a 0% loan', await p.evaluate(R) == '166,67 €', await p.evaluate(R))
     await p.click('[data-choice="payoff"]')
@@ -487,8 +489,8 @@ async def desktop(browser, url, lang, theme):
     for v in ['10000', '4', '300']:
         await p.keyboard.type(v)
         await p.keyboard.press('Tab')
-    st = [await p.evaluate(R), await p.evaluate(X)]
-    check(L + 'Interest: 10.000 at 4% paying 300 a month', st == [t('3 years', '3 χρόνια', lang), t('36 payments · Interest: 618,25 €', '36 δόσεις · Τόκοι: 618,25 €', lang)], st)
+    st = [await p.evaluate(R), await p.evaluate(TOOL_LINE)]
+    check(L + 'Interest: 10.000 at 4% paying 300 a month', st == [t('3 years', '3 χρόνια', lang), t('36 payments|Loan 10.000,00 €|Interest 618,25 €', '36 δόσεις|Δάνειο 10.000,00 €|Τόκοι 618,25 €', lang)], st)
     await p.evaluate("payMonthly.value='30';payMonthly.dispatchEvent(new Event('input',{bubbles:true}))")
     check(L + 'Interest: a payment below the interest says so', await p.evaluate(R) == '—' and '33,33' in await p.evaluate(X), [await p.evaluate(R), await p.evaluate(X)])
     await p.evaluate("setToolKind('loan','loan');loanAmount.value='10000';loanAmount.dispatchEvent(new Event('input',{bubbles:true}))")
@@ -498,8 +500,8 @@ async def desktop(browser, url, lang, theme):
     for v in ['100', '3', '10']:
         await p.keyboard.type(v)
         await p.keyboard.press('Tab')
-    st = [await p.evaluate(R), await p.evaluate(X)]
-    check(L + 'Interest: 100 a month at 3% for 10 years', st == ['13.974,14 €', t('Of which interest: 1.974,14 €', 'Από αυτά τόκοι: 1.974,14 €', lang)], st)
+    st = [await p.evaluate(R), await p.evaluate(TOOL_LINE)]
+    check(L + 'Interest: 100 a month at 3% for 10 years', st == ['13.974,14 €', t('Total|Deposits 12.000,00 €|Interest 1.974,14 €', 'Τελικό ποσό|Καταθέσεις 12.000,00 €|Τόκοι 1.974,14 €', lang)], st)
     await p.evaluate('chartButton.click()')  # hidden beside the side panels; the phone tests press it
     await p.wait_for_timeout(200)
     check(L + 'Interest: the chart opens', await p.evaluate("!howModal.classList.contains('hidden')&&toolChart.width>0"))
@@ -2477,8 +2479,8 @@ async def history_groups(browser, url):
       const under=document.elementFromPoint(40,b.bottom-4);
       const glass=getComputedStyle(historyPanel,'::before');
       return [stuck.length,!!(bar.backdropFilter||bar.webkitBackdropFilter||'').includes('blur'),!!under?.closest('.history-bar'),
-        document.querySelectorAll('#historyList .history-group-title.stuck').length,historyPanel.classList.contains('scrolled'),(glass.backdropFilter||glass.webkitBackdropFilter||'').includes('blur')]})()""")
-    check(L + 'scrolled: one title stays just under the frosted bar (marked stuck), which covers what scrolls under it; the sheet is glass', st == [1, True, True, 1, True, True], st)
+        document.querySelectorAll('#historyList .history-group-title.stuck').length,historyPanel.classList.contains('scrolled'),!/, 0?\\.\\d+\\)|transparent/.test(glass.backgroundColor)]})()""")
+    check(L + 'scrolled: one title stays just under the frosted bar (marked stuck), which covers what scrolls under it; the sheet itself is solid', st == [1, True, True, 1, True, True], st)
     check(L + 'no JavaScript errors', not p.errors, p.errors)
     await p.context.close()
 
@@ -2530,6 +2532,102 @@ async def history_drag(browser, url):
     await p.wait_for_timeout(500)
     check(L + 'a tap on an entry still brings it back', await p.evaluate("[historyPanel.classList.contains('hidden'),lastShown]") == [True, '0+1'])
     check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
+async def history_swipe(browser, url):
+    """One line per entry, the result at the right edge (under the calculation when they don't fit side by side). On a touch screen
+    a swipe to the left uncovers Delete and a long one deletes; up and down still scrolls or drags the sheet; with a mouse there is a ×."""
+    L = '[history swipe] '
+    p = await new_page(browser, url, 'en', 'dark', phone=True)
+    await p.evaluate("""store.set('uc-history',JSON.stringify([['1+1','2'],['(1.250,75+3.480,2+99.120,55)×1,24−150+88','129127.4'],['3+3','6'],['4+4','8'],['5+5','10']].map((x,i)=>
+      ({id:Date.now()-i*1000-i/10,expression:x[0],shown:x[0],result:x[1]}))));openHistory()""")
+    await p.wait_for_timeout(600)
+    rows = await p.evaluate("""[...document.querySelectorAll('#historyList .history-item')].map(i=>{const a=i.querySelector('.history-expression').getBoundingClientRect(),b=i.querySelector('.history-result').getBoundingClientRect();
+      return [b.top>=a.bottom-1,Math.round(b.right)]})""")
+    check(L + 'the result is beside the calculation, or under a long one, always at the right edge', [r[0] for r in rows] == [False, True, False, False, False] and len({r[1] for r in rows}) == 1, rows)
+    cdp = await p.context.new_cdp_session(p)
+
+    async def swipe(n, dx, dy=0, ms=16):
+        x, y = await p.evaluate(f"(()=>{{const r=document.querySelectorAll('#historyList .history-item')[{n}].getBoundingClientRect();return [r.left+r.width*.85,r.top+r.height/2]}})()")
+        send = lambda kind, a, b: cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [] if kind == 'touchEnd' else [{'x': a, 'y': b}]})
+        await send('touchStart', x, y)
+        for i in range(1, 11):
+            await send('touchMove', x + dx * i / 10, y + dy * i / 10)
+            await p.wait_for_timeout(ms)
+        await send('touchEnd', 0, 0)
+        await p.wait_for_timeout(500)
+    state = """(()=>{const items=[...document.querySelectorAll('#historyList .history-item')];return [items.length,items.map(i=>getComputedStyle(i).getPropertyValue('--sx')||'0').join(' '),
+      !historyPanel.classList.contains('open'),historyPanel.classList.contains('expanded')]})()"""
+    await swipe(0, -70)
+    got = await p.evaluate(state)
+    box = await p.evaluate("(()=>{const r=document.querySelector('#historyList .history-delete').getBoundingClientRect();return [r.width>=80,r.right<=innerWidth,r.height>=30,getComputedStyle(document.querySelector('#historyList .history-delete'),'::before').content]})()")
+    check(L + 'a swipe uncovers Delete, nothing else moves', got == [5, '-88px 0 0 0 0', False, False] and box == [True, True, True, '"Delete"'], [got, box])
+    await swipe(2, -70)
+    got = await p.evaluate(state)
+    check(L + 'only one entry is open at a time', got[1] == '0 0 -88px 0 0', got)
+    r = await p.evaluate("(()=>{const r=document.querySelector('#historyList .history-item').getBoundingClientRect();return [r.left+40,r.top+r.height/2]})()")
+    await p.touchscreen.tap(*r)
+    await p.wait_for_timeout(400)
+    got = await p.evaluate(state)
+    check(L + 'a tap elsewhere only closes it', got == [5, '0 0 0 0 0', False, False], got)
+    await swipe(2, -70)
+    r = await p.evaluate("(()=>{const r=document.querySelectorAll('#historyList .history-delete')[2].getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+    await p.touchscreen.tap(*r)
+    await p.wait_for_timeout(300)
+    check(L + 'Delete deletes that entry', await p.evaluate("historyItems().map(x=>x.expression[0]).join('')") == '1(45', await p.evaluate("historyItems().map(x=>x.expression)"))
+    await swipe(0, -300)
+    check(L + 'a long swipe deletes at once', await p.evaluate("historyItems().map(x=>x.expression[0]).join('')") == '(45', await p.evaluate("historyItems().map(x=>x.expression)"))
+    await swipe(0, 60)
+    await swipe(1, -10, -300)
+    got = await p.evaluate(state)
+    check(L + 'a swipe to the right does nothing; up still opens the sheet fully', got == [3, '0 0 0', False, True], got)
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+    p = await new_page(browser, url, 'en', 'dark')
+    await p.evaluate("store.set('uc-history',JSON.stringify([1,2].map(i=>({id:Date.now()-i*1000,expression:i+'+1',shown:i+'+1',result:String(i+1)}))));renderHistory()")
+    await p.wait_for_timeout(200)
+    await p.click('#sideHistoryList .history-delete')
+    check(L + 'with a mouse the × deletes', await p.evaluate("historyItems().length") == 1 and await p.evaluate("getComputedStyle(document.querySelector('#sideHistoryList .history-delete'),'::before').content") == '"×"')
+    await p.context.close()
+
+
+async def result_bar(browser, url):
+    """The bar under a tool's result that shows its parts (VAT, Interest, discount, tip): there before anything is typed, so nothing moves;
+    left out, with the words above the result instead, where the keys would get small for it."""
+    L = '[result bar] '
+    put = lambda *kv: ''.join(f"(()=>{{const e=document.getElementById('{k}');e.value='{v}';e.dispatchEvent(new Event('input',{{bubbles:true}}))}})();" for k, v in kv)
+    p = await new_page(browser, url, 'en', 'dark', phone=True)
+    await p.evaluate("switchMode('vat')")
+    await p.wait_for_timeout(300)
+    look = "(()=>{const s=document.querySelector('.split'),k=document.querySelector('#keypad button').getBoundingClientRect(),i=[...s.querySelectorAll('.split-bar i')].map(e=>e.getBoundingClientRect().width);return [s.offsetHeight,s.classList.contains('empty'),Math.round(k.top),Math.round(k.height),i[0]/(i[0]+i[1])]})()"
+    a = await p.evaluate(look)
+    await p.evaluate(put(('amount', '100')))
+    await p.wait_for_timeout(400)
+    b = await p.evaluate(look)
+    check(L + 'an empty bar first; with a result only its colours change', a[0] == 44 and a[1] and not b[1] and a[2:4] == b[2:4] and abs(b[4] - 100 / 124) < .02, [a, b])
+    check(L + 'VAT: its parts', await p.evaluate(TOOL_LINE) == 'Total|Without VAT 100,00 €|VAT 24% 24,00 €', await p.evaluate(TOOL_LINE))
+    await p.evaluate("setVatAction('remove')")
+    check(L + 'VAT taken off', await p.evaluate(TOOL_LINE) == 'Without VAT|Without VAT 80,65 €|VAT 24% 19,35 €', await p.evaluate(TOOL_LINE))
+    await p.evaluate("setVatAction('add');" + put(('amount', '999999999999')))
+    await p.wait_for_timeout(200)
+    check(L + 'long amounts go under their names, nothing cut', await p.evaluate("(()=>{const k=document.querySelector('.split-key');return document.querySelector('.split').classList.contains('two')&&k.scrollWidth<=k.clientWidth&&document.querySelector('.split').scrollHeight<=44})()"))
+    await p.evaluate("switchMode('pct');setToolKind('pct','tip');" + put(('tipBill', '60'), ('tipRate', '10'), ('tipPeople', '4')))
+    check(L + 'tip between four', await p.evaluate(TOOL_LINE) == 'Each · Total: 66,00 €|Bill 60,00 €|Tip 6,00 €', await p.evaluate(TOOL_LINE))
+    await p.evaluate("setToolKind('pct','change');" + put(('pctFrom', '80'), ('pctTo', '100')))
+    check(L + 'a kind without parts has no bar', await p.evaluate(TOOL_LINE) == 'Difference: +20', await p.evaluate(TOOL_LINE))
+    await p.evaluate("switchMode('units')")
+    check(L + 'no bar in Units', not await p.evaluate("!!document.querySelector('.split')?.offsetParent"))
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+    p = await new_page(browser, url, 'en', 'dark', phone=True, size=(375, 553))
+    await p.evaluate("switchMode('loan')")
+    await p.evaluate(put(('loanAmount', '10000'), ('loanRate', '4'), ('loanYears', '5')))
+    await p.wait_for_timeout(300)
+    check(L + 'a short phone: no bar, the line says it', await p.evaluate(TOOL_LINE) == 'Monthly payment · Interest: 1.050,20 €', await p.evaluate(TOOL_LINE))
+    await p.set_viewport_size({'width': 390, 'height': 844})
+    await p.wait_for_timeout(500)
+    check(L + 'a taller screen: the bar is back', await p.evaluate(TOOL_LINE) == 'Monthly payment|Loan 10.000,00 €|Interest 1.050,20 €', await p.evaluate(TOOL_LINE))
     await p.context.close()
 
 
@@ -4327,11 +4425,11 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline]:
+                   live_result, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)
-        for fn in [keys_and_clipboard, tab_bar, pill_drag, history_drag, press_feedback]:
+        for fn in [keys_and_clipboard, tab_bar, pill_drag, history_drag, history_swipe, press_feedback]:
             job(fn, browser, url, single=True)
         job(phone_sizes, browser, url, single=True)  # runs its own pages side by side
         if '--phones' in sys.argv or '--only' in sys.argv:

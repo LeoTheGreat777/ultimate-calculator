@@ -1,6 +1,8 @@
 // Tips & shortcuts: one sheet per mode, opened from the footer (or ? on a keyboard).
 // Tips: one sheet for the current mode, opened from the footer (or ? on a keyboard); keyboard shortcuts are a section in it.
 // Tips are [Greek, English]; keyboard rows are [[keys], Greek, English]. The keyboard part shows only on devices with a keyboard and mouse.
+// How an entry goes, on the same kind of device as the × or the swipe (.history-delete in styles.css, setupHistorySwipe)
+const HIST_DELETE=matchMedia('(hover:hover) and (pointer:fine)').matches?[', ή το × για να τον σβήσεις.',', or its × to delete it.']:[', ή σύρε τον αριστερά για να τον σβήσεις.',', or swipe it to the left to delete it.'];
 const HELP={
  calc:{tips:[
   ['Κράτα έναν αριθμό: αντιγραφή, επικόλληση.','Hold a number (or right-click it) to copy or paste.'],
@@ -20,7 +22,7 @@ const HELP={
   ['Αλλάζοντας καρτέλα, αυτή που αφήνεις ξεκινά από την αρχή (οι υπολογισμοί μένουν στο Ιστορικό). Μόνο όταν πας στις Μονάδες, ο αριθμός που φαίνεται μεταφέρεται εκεί.','Changing tab starts the one you leave over (your calculations stay in History). Only going to Units takes the number on screen along.'],
   ['Ένας αριθμός έχει ως 15 ψηφία. Πολύ μεγάλα ή πολύ μικρά αποτελέσματα φαίνονται ως 1,234567 × 10²⁰. Πάνω από 10¹⁰⁰⁰⁰ η αριθμομηχανή γράφει «Πολύ μεγάλο».','A number has up to 15 digits. Very large or very small results show as 1,234567 × 10²⁰. Above 10¹⁰⁰⁰⁰ the calculator says "Too large".'],
   ['Αν μια πράξη δεν γίνεται, όπως 8 ÷ 0, φαίνεται ο λόγος και η πράξη μένει: διόρθωσέ την με ⌫ ή πάτα AC. Αν η πράξη είναι μεγάλη, σύρε την οθόνη για να δεις την αρχή της.','If a calculation can\'t be done, like 8 ÷ 0, the reason shows and the calculation stays: fix it with ⌫ or press AC. Swipe a long calculation on the display to see its start.'],
-  ['Μετά από ένα αποτέλεσμα, το ? δείχνει βήμα βήμα πώς υπολογίστηκε. Στο Ιστορικό, πάτα έναν υπολογισμό για να τον ξαναφέρεις.','After a result, ? shows step by step how it was calculated. In History, tap a calculation to bring it back.']],
+  ['Μετά από ένα αποτέλεσμα, το ? δείχνει βήμα βήμα πώς υπολογίστηκε. Στο Ιστορικό, πάτα έναν υπολογισμό για να τον ξαναφέρεις'+HIST_DELETE[0],'After a result, ? shows step by step how it was calculated. In History, tap a calculation to bring it back'+HIST_DELETE[1]]],
   keys:[[['Ctrl','K'],'Όλες οι λειτουργίες','All modes'],[['Ctrl','C','V'],'Αντιγραφή, επικόλληση','Copy, paste'],[['0–9'],'Αριθμοί','Numbers'],[['+','−','×','÷'],'Πράξεις (και * /)','Operators (also * /)'],[['Ctrl','M','P','Q','R','L'],'Μνήμη: MS, M+, M−, MR, MC','Memory: MS, M+, M−, MR, MC'],[['i'],'Φανταστική μονάδα','Imaginary unit'],[[',','.'],'Υποδιαστολή','Decimal point'],[['(',')'],'Παρενθέσεις','Parentheses'],[['←\uFE0E','→\uFE0E'],'Μετακινεί τον δρομέα (και Home, End)','Move the cursor (also Home, End)'],[['%'],'Ποσοστό','Percent'],[['^'],'Δύναμη','Power'],[['!'],'Παραγοντικό','Factorial'],[['F9'],'Αλλαγή προσήμου ± (και Shift + −)','Change sign ± (also Shift + −)'],[['Enter','='],'Αποτέλεσμα','Result'],[['Backspace'],'Σβήνει την επιλογή ή το ψηφίο πριν από τον δρομέα','Delete the selection, or the digit before the cursor'],[['−'],'Κρατημένο: αλλαγή προσήμου (±)','Held: change sign (±)'],[['Delete'],'Σβήνει τον αριθμό που γράφεις (C)','Clear the number you are typing (C)'],[['Esc'],'Καθαρίζει την πράξη (AC)','Clear the calculation (AC)'],[['Alt','1–9'],'Αλλαγή λειτουργίας','Switch mode'],[['?'],'Αυτές οι συμβουλές','These tips']]},
  currency:{tips:[
   ['Πάτα την πάνω ή την κάτω τιμή για να γράψεις εκεί, και διάλεξε νόμισμα από το μενού δίπλα. Η άλλη τιμή μετατρέπεται αμέσως. Το ⇄ τα αλλάζει θέση.','Tap the top or bottom value to type there, and pick the currency from the menu beside it. The other value converts right away. ⇄ swaps them.'],
@@ -125,7 +127,7 @@ function showHelp(){
  const tab=currentTab(),h=HELP[tab]||HELP.calc,i=lang==='el'?0:1,keys=helpKeys(tab,h.keys||HELP_TOOL_KEYS);
  $('#howTitle').textContent=t('tips')+' · '+modeText(tab);
  // every mode but the Calculator: a word on its own History
- const tips=tab==='calc'?h.tips:[...h.tips,['Το Ιστορικό εδώ κρατά τα αποτελέσματα αυτής της λειτουργίας, όταν φεύγεις, πατάς AC ή αντιγράφεις. Πάτα ένα για να ξαναφέρεις τους αριθμούς του.','History here keeps this mode\'s results, when you leave, press AC or copy. Tap one to bring its numbers back.']];
+ const tips=tab==='calc'?h.tips:[...h.tips,['Το Ιστορικό εδώ κρατά τα αποτελέσματα αυτής της λειτουργίας, όταν φεύγεις, πατάς AC ή αντιγράφεις. Πάτα ένα για να ξαναφέρεις τους αριθμούς του'+HIST_DELETE[0].replace('τον αρισ','το αρισ').replace('τον σβ','το σβ'),'History here keeps this mode\'s results, when you leave, press AC or copy. Tap one to bring its numbers back'+HIST_DELETE[1]]];
  $('#howContent').innerHTML='<div class="help"><section class="help-section"><ul class="help-tips">'+tips.map(x=>'<li>'+esc(x[i])+'</li>').join('')+'</ul></section>'+
   (hasKeyboard()?'<section class="help-section"><h3 class="help-heading">'+esc(t('keyboard'))+'</h3><ul class="help-keys">'+keys.map(([k,el,en])=>'<li><span class="help-caps">'+k.map(x=>'<kbd>'+esc(x)+'</kbd>').join('')+'</span><span>'+esc(i?en:el)+'</span></li>').join('')+'</ul></section>':'')+'</div>';
  $('#howModal').classList.add('help-open');$('#howModal').classList.remove('hidden');

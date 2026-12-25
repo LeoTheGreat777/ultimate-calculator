@@ -28,7 +28,6 @@ function renderToolDisplay(){refreshSide();
  const d=$('#calculatorDisplay');
  d.classList.add('tool-display');
  d.classList.remove('calculated');
- $('#expression').textContent=toolResult?.detail??'';
  $('#howButton').classList.toggle('hidden',!toolResult?.how);
  $('#chartButton')?.classList.toggle('hidden',!toolChartAvailable());
  $('#chartButton')?.setAttribute('aria-label',t('chart'));
@@ -36,7 +35,31 @@ function renderToolDisplay(){refreshSide();
  $('#result').textContent=toolResult?.main||'0';
  $('#result').classList.toggle('long-value',String(toolResult?.main??'').length>18);
  d.classList.toggle('tool-empty',!toolResult);
+ renderSplit();
  fitDisplayText($('#result'),24);
+}
+// The line above the result, and the bar under it showing what the result is made of (net + VAT, loan + interest). The kinds
+// in SPLITS have the bar, empty until there is a result, so nothing moves while typing; where it would make the keys small
+// fitLayout leaves it out (.fit-no-split) and the line says it in words. A result's split: {title, parts: [[name, number], …]}.
+const SPLITS={vat:['noVat','vatWord'],'pct:discount':['youPay','youSave'],'pct:tip':['bill','tipAmount'],'loan:loan':['loanWord','interestTotal'],'loan:payoff':['loanWord','interestTotal'],'loan:savings':['deposits','interestTotal']};
+const splitNames=()=>SPLITS[mode]||SPLITS[mode+':'+toolKind[mode]];
+function renderSplit(){
+ const d=$('#calculatorDisplay'),names=splitNames(),shown=!!names&&!$('#calculatorCard').classList.contains('fit-no-split'),split=shown?toolResult?.split:null;
+ $('#expression').textContent=split?split.title:toolResult?.detail??'';
+ let box=d.querySelector('.split');
+ if(!box){if(!names)return;$('#result').insertAdjacentHTML('afterend','<div class="split"><div class="split-bar" aria-hidden="true"><i></i><i></i></div><div class="split-key"></div></div>');box=d.querySelector('.split')}
+ box.classList.toggle('hidden',!names);box.classList.toggle('empty',!split);if(!names)return;
+ const parts=split?split.parts:names.map(k=>[t(k)]),sum=parts.reduce((a,p)=>a+Math.abs(p[1]||0),0);
+ box.querySelectorAll('.split-bar i').forEach((el,i)=>{el.style.flexGrow=sum?Math.abs(parts[i][1])/sum:1;el.style.display=sum&&!parts[i][1]?'none':''});// a part of 0 has no bar
+ box.querySelector('.split-key').innerHTML=parts.map(p=>'<span>'+esc(p[0])+(p.length>1?' <b>'+esc(money(p[1]))+'</b>':'')+'</span>').join('');
+ fitSplit(box);
+}
+// Long amounts: a smaller font, then each amount under its name
+function fitSplit(box){
+ const key=box.querySelector('.split-key'),cut=()=>key.scrollWidth>key.clientWidth;
+ key.style.fontSize='';box.classList.remove('two');if(!key.clientWidth)return;
+ for(let px=12.5;px>=11.5&&cut();px-=.5)key.style.fontSize=px+'px';
+ if(cut()){key.style.fontSize='';box.classList.add('two')}
 }
 const FIELD_EXAMPLES={fuelD:'250',fuelC:'7,2',fuelP:'1,85',energyP:'100',energyH:'8',energyD:'30',energyR:'0,20',energyK:'250',amount:'100',vatRate:'24%',pctOfRate:'12%',pctOfNum:'540',pctPrice:'80',pctOff:'25%',pctFrom:'80',pctTo:'100',tipBill:'60',tipRate:'10%',tipPeople:'1',loanAmount:'10.000',payAmount:'10.000',payRate:'4%',payMonthly:'300',loanRate:'4%',loanYears:'5',saveStart:'1.000',saveMonthly:'100',saveRate:'3%',saveYears:'10',dateDays:'30',netIp:'192.168.1.10',netPrefix:'24',netHosts:'50',value:'10',
  numA:'48',numB:'18',numC:'',numN:'360',eqA:'1',eqB:'-3',eqC:'2',sxA1:'2',sxB1:'1',sxC1:'5',sxA2:'1',sxB2:'-1',sxC2:'1',statX:'12,5',progDec:'255',progHex:'FF',progBin:'1111 1111',progOct:'377',
@@ -52,7 +75,7 @@ function setActiveToolInput(input){toolActiveInput=input||null;$$('#toolPanel in
  const k=$('#keypad .tool-key[data-value=","]'),type=toolActiveInput&&FIELD_TYPE[toolActiveInput.id];
  if(mode==='prog')progDimKeys(toolActiveInput);// Programmer: the digits this base hasn't got
  if(k){k.textContent=type==='int'?'±':type==='ip'||type==='mask'?'.':',';k.classList.toggle('key-off',!!type&&type!=='int'&&type!=='ip'&&type!=='mask')}}
-function setToolResult(main,detail='',how=null){toolResult={main,detail,how};if(toolState[mode])toolState[mode].result=toolResult;howData=how;renderToolDisplay();}
+function setToolResult(main,detail='',how=null,split=null){toolResult={main,detail,how,split};if(toolState[mode])toolState[mode].result=toolResult;howData=how;renderToolDisplay();}
 // Tools with kinds on a switch above their fields (Percent, Interest): each kind has its own fields.
 // Tip has defaults like the VAT rate. People is a whole number. The tip's three short fields share one row.
 const KIND_FIELDS={pct:{of:['pctOfRate','pctOfNum'],discount:['pctPrice','pctOff'],change:['pctFrom','pctTo'],tip:['tipBill','tipRate','tipPeople']},
@@ -76,7 +99,7 @@ const TOOL_DEFAULTS={net:{netPrefix:'24'},vat:{vatRate:'24'},dates:{dateFrom:()=
 const FIELD_TYPE={progDec:'base',progHex:'base',progBin:'base',progOct:'base',numA:'count',numB:'count',numC:'count',numN:'count',tipPeople:'count',dateDays:'int',dateFrom:'date',dateTo:'date',dateStart:'date',netIp:'ip',netPrefix:'mask',netHosts:'count'};
 const dottedField=id=>FIELD_TYPE[id]==='ip'||FIELD_TYPE[id]==='mask';
 // A shorter label for when the long one doesn't fit on its line (sideways, the fields share one row): fitShortLabels.
-const FIELD_SHORT={progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
+const FIELD_SHORT={saveRate:['Τόκος %','Rate %'],loanRate:['Τόκος %','Rate %'],payRate:['Τόκος %','Rate %'],xfLoss:['Απώλ. %','Loss %'],progDec:['DEC','DEC'],progHex:['HEX','HEX'],progBin:['BIN','BIN'],progOct:['OCT','OCT'],fuelD:['Απόσταση','Distance'],fuelC:['L/100 km','L/100 km'],fuelP:['Τιμή / L','Price / L'],energyP:['Ισχύς (W)','Power (W)'],
  energyH:['Ώρες/ημ.','Hours/day'],energyD:['Ημέρες','Days'],energyR:['€/kWh','€/kWh'],energyK:['kWh','kWh'],payMonthly:['Δόση/μήνα','Per month'],
  pctPrice:['Τιμή','Price'],tipRate:['Φιλοδ. %','Tip %'],saveMonthly:['Τον μήνα','Monthly'],loanAmount:['Δάνειο','Loan'],payAmount:['Δάνειο','Loan']};
 // Each label shows its long text, or its short one if the long one is cut (only one-line labels can be cut: sideways).
@@ -322,7 +345,8 @@ function bindTools(){
    {title:lang==='el'?'Πρόσθεσε τον ΦΠΑ':'Add VAT',text:money(aa)+' + '+money(tax)+' = '+money(total)}]:[
    {title:lang==='el'?'Αφαίρεσε τον ΦΠΑ':'Remove VAT',text:fmt(aa)+' ÷ (1 + '+fmt(r)+' ÷ 100) = '+money(net)},
    {title:lang==='el'?'Ποσό ΦΠΑ':'VAT amount',text:money(aa)+' − '+(net<0?'('+money(net)+')':money(net))+' = '+money(tax)}],result:money(add?total:net)};
-  setToolResult(money(add?total:net),t('vatAmount')+': '+money(Math.abs(tax)),how)
+  setToolResult(money(add?total:net),t('vatAmount')+': '+money(Math.abs(tax)),how,
+   {title:t(add?'finalAmount':'noVat'),parts:[[t('noVat'),net],[t('vatWord')+' '+fmt(r)+'%',tax]]})
  };
  window._runVat=vat;
  // Percent: % of a number, discount, % change and tip, in exact fractions; money is rounded to cents as in VAT.
@@ -347,7 +371,7 @@ function bindTools(){
    const how={formula:money(n(P))+' − '+fmt(D)+'%',steps:[
     {title:el?'Υπολόγισε την έκπτωση':'Calculate the discount',text:fmt(P)+' × '+fmt(D)+' ÷ 100 = '+money(n(off))},
     {title:el?'Αφαίρεσέ την από την τιμή':'Take it off the price',text:money(n(P))+' − '+money(n(off))+' = '+money(n(final))}],result:money(n(final))};
-   setToolResult(money(n(final)),t('youSave')+': '+money(n(off)),how);return;
+   setToolResult(money(n(final)),t('youSave')+': '+money(n(off)),how,{title:t('finalPrice'),parts:[[t('youPay'),n(final)],[t('youSave'),n(off)]]});return;
   }
   if(toolKind.pct==='change'){
    const A=ratField('pctFrom'),B=ratField('pctTo');
@@ -369,7 +393,7 @@ function bindTools(){
   const how={formula:money(n(B))+' + '+fmt(R)+'%'+(people>1?' ÷ '+people:''),steps,result:money(n(each))};
   // Split: each person's share, with the total and the tip in it kept short so it fits one line on a phone.
   const detail=people>1?t('perPerson')+' · '+t('tipTotal')+': '+money(n(total))+' (+'+money(n(tip))+')':t('tipAmount')+': '+money(n(tip));
-  setToolResult(money(n(each)),detail,how);
+  setToolResult(money(n(each)),detail,how,{title:people>1?t('perPerson')+' · '+t('tipTotal')+': '+money(n(total)):t('tipTotal'),parts:[[t('bill'),n(B)],[t('tipAmount'),n(tip)]]});
  };
  window._runPct=pct;
  // Interest: a loan's monthly payment, or what savings grow to (interest added monthly).
@@ -384,7 +408,8 @@ function bindTools(){
     {title:el?'Η τελευταία δόση':'The last payment',text:money(v.last)},
     {title:el?'Σύνολο που πληρώνεις':'Total you pay',text:money(v.M)+' × '+(v.months-1)+' + '+money(v.last)+' = '+money(v.total)},
     {title:el?'Τόκοι':'Interest',text:money(v.total)+' − '+money(v.P)+' = '+money(v.interest)}],result:monthsText(v.months)};
-   setToolResult(monthsText(v.months),(v.months===1?(el?'1 δόση':'1 payment'):t('paymentsN').replace('{n}',fmt(v.months)))+' · '+t('interestTotal')+': '+money(v.interest),how);return;
+   setToolResult(monthsText(v.months),(v.months===1?(el?'1 δόση':'1 payment'):t('paymentsN').replace('{n}',fmt(v.months)))+' · '+t('interestTotal')+': '+money(v.interest),how,
+    {title:v.months===1?(el?'1 δόση':'1 payment'):t('paymentsN').replace('{n}',fmt(v.months)),parts:[[t('loanWord'),v.P],[t('interestTotal'),v.interest]]});return;
   }
   const monthsStep={title:el?'Μήνες':'Months',text:fmt(v.Y)+' × 12 = '+v.months};
   if(v.kind==='loan'){
@@ -392,14 +417,14 @@ function bindTools(){
     {title:el?'Μηνιαία δόση':'Monthly payment',text:money(v.P)+(v.i?' × i ÷ (1 − (1 + i)'+supText('-'+v.months)+')':' ÷ '+v.months)+' = '+money(v.pay)},
     {title:el?'Σύνολο που πληρώνεις':'Total you pay',text:(v.i?money(v.pay)+' × '+v.months+' = ':'')+money(v.total)},
     {title:el?'Τόκοι':'Interest',text:money(v.total)+' − '+money(v.P)+' = '+money(v.interest)}],result:money(v.pay)};
-   setToolResult(money(v.pay),t('perMonth')+' · '+t('interestTotal')+': '+money(v.interest),how);return;
+   setToolResult(money(v.pay),t('perMonth')+' · '+t('interestTotal')+': '+money(v.interest),how,{title:t('perMonth'),parts:[[t('loanWord'),v.P],[t('interestTotal'),v.interest]]});return;
   }
   const how={formula:money(v.S)+' + '+money(v.D)+(el?' τον μήνα, ':' a month, ')+fmt(v.R)+'%, '+fmt(v.Y)+(el?' χρόνια':' years'),steps:[rateStep,monthsStep,
    {title:el?'Το αρχικό ποσό με τους τόκους':'The starting amount with interest',text:money(v.S)+' × (1 + i)'+supText(v.months)+' = '+money(v.fromStart)},
    {title:el?'Οι μηνιαίες καταθέσεις με τους τόκους':'The monthly deposits with interest',text:money(v.D)+(v.i?' × ((1 + i)'+supText(v.months)+' − 1) ÷ i':' × '+v.months)+' = '+money(v.fromDeposits)},
    {title:el?'Σύνολο':'Total',text:money(v.fromStart)+' + '+money(v.fromDeposits)+' = '+money(v.final)},
    {title:el?'Από αυτά, τόκοι':'Of which interest',text:money(v.final)+' − '+money(v.deposited)+' = '+money(v.interest)}],result:money(v.final)};
-  setToolResult(money(v.final),t('ofWhichInterest')+': '+money(v.interest),how);// deposits: in ? and the chart (one line on a phone)
+  setToolResult(money(v.final),t('ofWhichInterest')+': '+money(v.interest),how,{title:t('finalAmount'),parts:[[t('deposits'),v.deposited],[t('interestTotal'),v.interest]]});// deposits: in ? and the chart (one line on a phone)
  };
  window._runLoan=loan;
  populateUnits();
