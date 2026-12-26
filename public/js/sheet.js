@@ -19,7 +19,7 @@ function makeSheet(card,o){
  const Z=()=>window.__uiZoom||1,screenH=()=>innerHeight/Z(),list=o.list,kb=()=>o.kb?.()||0;
  const avail=()=>{const top=sheetSafeTop();return screenH()-kb()-(top?top+4:10)};
  const fullH=()=>Math.round(o.full?o.full(avail()):avail()),partH=()=>Math.round(kb()?avail():Math.min(o.part(screenH(),avail()),fullH()));
- let at='part',moving=false,F=0,M=0,s=0,stopSpring=null,d=null,draggedAt=0;// s: how much of it shows, from its top to the screen's bottom
+ let at='part',moving=false,F=0,M=0,s=0,stopSpring=null,d=null,draggedAt=-1e4;// s: how much of it shows, from its top to the screen's bottom
  const opens=()=>at==='full'||!kb()&&screenH()>=(o.fixed?0:500)&&(o.fixed||list.scrollHeight>list.clientHeight+1);// there is more to show than fits while it floats
  const edge=document.createElement('i');edge.className='sheet-edge';edge.setAttribute('aria-hidden','true');card.append(edge);// a thin line around the shape
  const shape=(k,below)=>{// k: 1 floating, 0 filling the screen

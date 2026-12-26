@@ -4441,6 +4441,13 @@ async def sheet_pull(browser, url):
         return await p.evaluate("""(()=>{const c=[...document.querySelectorAll('.modes-card,#howModal .modal-card,#historyPanel')].find(e=>e.offsetHeight),m=c.style.clipPath.match(/-?[\\d.]+(?=px)/g).map(Number),r=c.getBoundingClientRect();
           return [c.classList.contains('expanded')&&Math.round(r.top)===10&&Math.round(r.bottom)===innerHeight?'fills':!c.classList.contains('expanded')&&r.top>50&&Math.round(r.bottom)===innerHeight?'floats':'?',...(m.length<7?[0,0]:[m[1],m[2]])]})()""")
 
+    # a press right after the page loads isn't taken for the end of a drag (the page's clock starts at 0)
+    got = await p.evaluate("""(()=>{const real=performance.now;performance.now=()=>50;openModes();setModesEdit(true);const n=pinnedModes.length;
+      document.querySelector('#modesPins [data-pins=all]').click();const all=pinnedModes.length;document.querySelector('#modesPins [data-pins=default]').click();
+      performance.now=real;closeModes();return [n,all,pinnedModes.length]})()""")
+    check(L + 'a press in the first moment after loading counts', got == [4, 18, 4], got)
+    await p.wait_for_timeout(500)
+
     for name, show, lst, box in (('Tips', 'showHelp()', '#howContent', '#howModal'), ('Functions', 'openFunctions();document.activeElement.blur()', '#howContent', '#howModal'),
                                  ('All modes', 'openModes()', '#modesList', '#modesModal')):
         state = f"[document.querySelector('{box}').classList.contains('hidden'),Math.round(document.querySelector('{lst}').scrollTop)]"

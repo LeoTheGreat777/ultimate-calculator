@@ -151,7 +151,7 @@ function setupHistoryGestures() {
   // While History is open it is the page's scroll area: the mouse wheel and the keyboard scroll it from anywhere on screen.
   // Like a map app's bottom sheet: scrolling down first opens the sheet fully, then scrolls the list;
   // scrolling up goes back to the top of the list, then shrinks the sheet again.
-  let sheetMovedAt = 0;
+  let sheetMovedAt = -1e4;
   function scrollHistory(dy, smooth) {
     if (!dy) return;
     const now = performance.now();
