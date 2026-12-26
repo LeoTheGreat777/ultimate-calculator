@@ -1505,8 +1505,12 @@ async def own_themes(browser, url):
     await p.keyboard.press('ArrowRight')
     check(L + '→ picks the next swatch in the row', await p.evaluate("themeDraft.bg") == '#0c2018')
     await p.evaluate("setLanguage('el')")
-    await p.wait_for_timeout(500)
-    check(L + 'the editor changes language in place', await p.locator('#themeEditorTitle').inner_text() == 'Προσαρμοσμένο σκοτεινό θέμα' and await p.evaluate('themeEditorOpen()'))
+    for _ in range(40):  # up to 4 s: the change is slow on a slow computer (GitHub's)
+        await p.wait_for_timeout(100)
+        st = [await p.locator('#themeEditorTitle').inner_text(), await p.evaluate('themeEditorOpen()')]
+        if st[0] == 'Προσαρμοσμένο σκοτεινό θέμα':
+            break
+    check(L + 'the editor changes language in place', st == ['Προσαρμοσμένο σκοτεινό θέμα', True], st)
     await p.evaluate("setLanguage('en')")
     await p.wait_for_timeout(500)
     # any colour: a background is kept in its group (a white one for a dark theme becomes dark)
@@ -4170,6 +4174,11 @@ async def window_changes(browser, url):
         await p.set_viewport_size({'width': w, 'height': h2})
         await p.wait_for_timeout(300)
         got = await p.evaluate(cut)
+        for _ in range(30):  # up to 3 s more: a slow computer (GitHub's) fits the page a moment later
+            if not got:
+                break
+            await p.wait_for_timeout(100)
+            got = await p.evaluate(cut)
         check(L + f'{name}: a taller window ({h} to {h2}) cuts no number', not got, got)
         await p.context.close()
     p = await new_page(browser, url, 'en', phone=True)
