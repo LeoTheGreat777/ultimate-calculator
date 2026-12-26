@@ -92,7 +92,7 @@ function closeModes(focusBack){
  const box=$('#modesModal');if(!box||!modesOpen())return;
  $('#modesButton').setAttribute('aria-expanded','false');
  box.classList.add('closing');const card=box.querySelector('.modes-card');card.style.transition='';card.style.transform='';
- setTimeout(()=>{if(box.classList.contains('closing')){box.classList.add('hidden');box.classList.remove('closing','editing');modesEditing=false}},200);
+ clearTimeout(closeModes.t);closeModes.t=setTimeout(()=>{if(box.classList.contains('closing')){box.classList.add('hidden');box.classList.remove('closing','editing');modesEditing=false}},modesSheet()?430:200);// the sheet slides away like History's, the popover fades
  if(focusBack&&hasKeyboard())$('#modesButton').focus({preventScroll:true});
 }
 function setModesEdit(on){
@@ -160,7 +160,7 @@ function setupModes(){
   else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();$('#modesList .mode-answer,#modesList .mode-pick')?.focus()}// stopped here, or modesKeydown would move on from that icon
  });
  setupSheetDrag(box.querySelector('.modes-card'),'.modes-head',()=>closeModes(false));
- const how=$('#howModal .modal-card');setupSheetDrag(how,'.section-heading',()=>{closeHow();how.style.transform=''});
+ const how=$('#howModal .modal-card');setupSheetDrag(how,'.section-heading',closeHow);
 }
 // A sheet (phones): dragging its handle or the row under it (head) down closes it; let go early and it goes back up.
 // All modes and the ? dialog (the working, Tips, Functions, charts).

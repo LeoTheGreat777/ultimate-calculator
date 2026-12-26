@@ -2134,17 +2134,17 @@ async def all_modes(browser, url):
         await p.wait_for_timeout(450)
         check(P + 'opened again it is back in place', await p.evaluate("Math.abs(document.querySelector('.modes-card').getBoundingClientRect().bottom-innerHeight)<2"))
         await p.tap('#closeModes')
-        await p.wait_for_timeout(350)
+        await p.wait_for_timeout(550)
         check(P + 'a press on the handle closes it', await p.evaluate(gone))
         await p.tap('#modesButton')
         await p.wait_for_timeout(450)
         await p.tap('#modesList .mode-pick[data-mode=dates]')
-        await p.wait_for_timeout(350)
+        await p.wait_for_timeout(550)
         check(P + 'a press on an icon opens the mode and closes the sheet', await p.evaluate(f"[mode,{gone}]") == ['dates', True])
         await p.tap('#modesButton')
         await p.wait_for_timeout(450)
         await p.touchscreen.tap(size[0] / 2, 12)
-        await p.wait_for_timeout(350)
+        await p.wait_for_timeout(550)
         check(P + 'a press above the sheet closes it', await p.evaluate(gone))
         check(P + 'no JavaScript errors', not p.errors, p.errors)
         await p.context.close()
@@ -4364,6 +4364,41 @@ async def keys_and_clipboard(browser, url):
     await ctx.close()
 
 
+# The ? dialog's card every frame from a call until it rests: how far it is from its place, how visible, how wide
+HOW_FRAMES = """async js=>{(0,eval)(js);const c=document.querySelector('#howModal .modal-card'),out=[],t0=performance.now();
+  while(performance.now()-t0<600){await new Promise(requestAnimationFrame);const s=getComputedStyle(c);
+    if(getComputedStyle(howModal).display!=='none')out.push([new DOMMatrix(s.transform).m42,+s.opacity,c.offsetWidth])}
+  return {n:out.length,partway:out.filter(([y,o])=>y>.5&&y<(innerWidth<600?innerHeight*.9:63)||o>.02&&o<.98).length,moved:out.some(x=>x[0]>.5),
+    widths:new Set(out.map(x=>x[2])).size,first:out[0],last:out.at(-1),gone:getComputedStyle(howModal).display==='none'}}"""
+
+
+async def dialog_moves(browser, url):
+    """The ? dialog (Tips, the working, Functions) opens and closes with History's movement on phones and computers, keeps its size
+    while it goes, turns back when opened again half-way, and only fades with reduced motion."""
+    for name, phone in (('phone', True), ('computer', False)):
+        p = await new_page(browser, url, phone=phone)
+        L = f'[dialog moves {name}] '
+        await p.emulate_media(reduced_motion='no-preference')
+        for what in ('showHelp()', 'openFunctions()'):
+            a = await p.evaluate(HOW_FRAMES, what)
+            check(L + what + ' moves into place', a['partway'] >= 3 and a['moved'] and a['last'][:2] == [0, 1] and not a['gone'], a)
+            b = await p.evaluate(HOW_FRAMES, 'closeHow()')
+            check(L + what + ' moves away at the same size, then is gone', b['partway'] >= 3 and b['moved'] and b['widths'] == 1
+                  and b['last'][2] == a['last'][2] and b['gone'], [a, b])
+        a = await p.evaluate(HOW_FRAMES, "showHelp();closeHow();showHelp()")
+        st = await p.evaluate("[howModal.className,document.querySelector('.help-tips')!==null]")
+        check(L + 'opened again while it closes, it stays open', not a['gone'] and a['last'][:2] == [0, 1] and st[1]
+              and 'leaving' not in st[0] and 'help-open' in st[0], [a, st])
+        await p.evaluate("closeHow()")
+        await p.wait_for_timeout(500)
+        await p.emulate_media(reduced_motion='reduce')
+        a = await p.evaluate(HOW_FRAMES, 'showHelp()')
+        b = await p.evaluate(HOW_FRAMES, 'closeHow()')
+        check(L + 'with reduced motion it only fades', not a['moved'] and not b['moved'] and a['partway'] >= 2 and b['partway'] >= 2
+              and b['gone'], [a, b])
+        await p.context.close()
+
+
 async def dialog_sheets(browser, url):
     """The ? dialog: on a phone a sheet from the bottom, dragged down to close, the calculation in view above it; a dialog on a
     computer. Every tip has its key drawn, a title and a text, in both languages."""
@@ -4384,7 +4419,7 @@ async def dialog_sheets(browser, url):
             await p.mouse.move(b[0], b[1] + dy * i / 5)
             await p.wait_for_timeout(40)
         await p.mouse.up()
-        await p.wait_for_timeout(350)
+        await p.wait_for_timeout(550)
     await drag(30)
     a = await p.evaluate("[howModal.classList.contains('hidden'),Math.round(document.querySelector('#howModal .modal-card').getBoundingClientRect().bottom)===innerHeight]")
     await drag(160)
@@ -4403,6 +4438,7 @@ async def dialog_sheets(browser, url):
     await p.context.close()
     p = await new_page(browser, url)
     await p.evaluate("expression='2+3';current='';equals();showHow()")
+    await p.wait_for_timeout(500)
     st = await p.evaluate("(()=>{const c=document.querySelector('#howModal .modal-card').getBoundingClientRect();return [Math.abs((c.top+c.bottom)/2-innerHeight/2)<2,getComputedStyle(document.querySelector('#howModal .modes-handle')).display]})()")
     check(L + 'on a computer it stays a dialog in the middle', st == [True, 'none'], st)
     await p.context.close()
@@ -4782,7 +4818,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, unit_tiles, dialog_sheets, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, unit_tiles, dialog_sheets, dialog_moves, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

@@ -6,6 +6,14 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.51.1 – 2026-12-26
+
+### Changed
+- **Tips**, the working, functions and charts open and close smoothly, with the same movement as History. All modes too on phones.
+
+### Fixed
+- On phones these sheets vanished at once instead of sliding down when closed.
+
 ## 0.51.0 – 2026-12-25
 
 ### Changed

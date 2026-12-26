@@ -212,7 +212,7 @@ html.landscape .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):
 }
 @media (prefers-reduced-motion:reduce){.history-item>*{transition:none}}
 .empty{color:var(--muted);font-size:14px;padding:18px 2px}
-.modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(7px)}
+.modal{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58)}
 .modal.hidden{display:none}
 .modal-card{width:min(460px,calc(calc(100vw / var(--z,1)) - 32px));max-height:calc(calc(100dvh / var(--z,1)) - 40px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:22px;padding:17px;box-shadow:0 24px 80px rgba(0,0,0,.45)}
 .modal-close{width:34px;height:34px;border:0;border-radius:50%;background:var(--card2);color:var(--muted);font-size:24px;line-height:1;cursor:pointer}
@@ -892,7 +892,7 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 @keyframes modes-fade{from{opacity:0}}
 @keyframes modes-up{from{transform:translateY(100%)}}
 @keyframes modes-pop{from{opacity:0;transform:translateY(-8px) scale(.97)}}
-.modes-modal{display:block;padding:0;background:transparent;backdrop-filter:none;animation:modes-fade .18s ease}
+.modes-modal{display:block;padding:0;background:transparent;animation:modes-fade .18s ease}
 .modes-modal.closing{opacity:0;transition:opacity .19s ease;pointer-events:none}
 .modes-card{position:absolute;top:var(--by,60px);right:var(--br,20px);width:372px;max-height:calc(calc(100dvh / var(--z,1)) - var(--by,60px) - 14px);display:flex;flex-direction:column;gap:10px;overflow:hidden;border-radius:22px;padding:14px 14px 12px;box-shadow:0 18px 60px rgba(0,0,0,.5);transform-origin:top right;animation:modes-pop .16s ease}
 .modes-handle{display:none;position:relative;align-self:center;flex:none;width:78px;height:30px;margin:0 0 -10px;border:0;padding:0;background:transparent;cursor:grab;touch-action:none}/* the sheet's handle is a button (press or drag); its bar is ::before, ::after is kept for hit areas */
@@ -956,8 +956,9 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 /* Phones, upright or sideways, and narrow windows (modesSheet in modes.js): a sheet from the bottom, dragged down by its handle */
 @media (max-width:600px),(max-height:499px){
   .modes-modal{display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);padding-bottom:var(--kb,0px)}
-  .modes-card{position:static;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));border-radius:26px 26px 0 0;border-bottom:0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .28s cubic-bezier(.2,.85,.25,1);transition:transform .22s cubic-bezier(.2,.85,.25,1)}
-  .modes-modal.closing .modes-card{transform:translateY(100%);transition:transform .2s cubic-bezier(.4,0,1,1);animation:none}
+  .modes-card{position:static;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));border-radius:26px 26px 0 0;border-bottom:0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .42s cubic-bezier(.22,1,.36,1);transition:transform .42s cubic-bezier(.22,1,.36,1)}/* History's movement */
+  .modes-modal.closing{opacity:1;background:transparent;transition:background-color .3s ease}
+  .modes-modal.closing .modes-card{transform:translateY(100%);animation:none}
   .modes-handle{display:block}
   .modes-head{touch-action:none}
   .mode-grid{gap:16px 0}
@@ -966,19 +967,24 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 @media (max-width:359px){.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}/* a very narrow phone: three a row, so Αριθμομηχανή fits */
 @media (max-height:499px){html.landscape .mode-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 0}}
 .modes-modal.hidden{display:none}
+/* The ? dialog moves like History (openHow, closeHow in ui.js): it rises into the middle as the page behind dims, and goes back the same way */
+#howModal{background:transparent;transition:background-color .3s ease}
+#howModal.open{background:rgba(0,0,0,.58)}
+#howModal .modal-card{opacity:0;transform:translateY(64px);transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .24s ease}
+#howModal.open .modal-card{opacity:1;transform:none}
+#howModal.leaving{display:flex!important;pointer-events:none}
 /* The ? dialog (the working, Tips, Functions, charts) is the same kind of sheet there: the calculation stays in view above it */
 @media (max-width:600px),(max-height:499px){
-  #howModal{align-items:flex-end;padding:0 0 var(--kb,0px);background:rgba(0,0,0,.42);backdrop-filter:none;animation:modes-fade .18s ease}
-  #howModal .modal-card{display:flex;flex-direction:column;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));overflow:hidden;border-radius:26px 26px 0 0;border-bottom:0;padding:4px 18px 0;box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .28s cubic-bezier(.2,.85,.25,1);transition:transform .22s cubic-bezier(.2,.85,.25,1)}
+  #howModal{align-items:flex-end;padding:0 0 var(--kb,0px)}
+  #howModal.open{background:rgba(0,0,0,.42)}
+  #howModal .modal-card{opacity:1;transform:translateY(100%);display:flex;flex-direction:column;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));overflow:hidden;border-radius:26px 26px 0 0;border-bottom:0;padding:4px 18px 0;box-shadow:0 -20px 70px rgba(0,0,0,.48)}
   #howModal .modes-handle{display:block}
   #howModal .section-heading{flex:none;touch-action:none}
   #howModal .how-content{flex:1 1 auto;min-height:0;margin:8px -18px 0;padding:0 18px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
   #howModal .how-content>*{flex:none}
   html.landscape #howModal .modal-card{width:min(760px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 10px - var(--kb,0px))}
-  #howModal.leaving{display:flex;opacity:0;transition:opacity .19s ease;pointer-events:none;animation:none}
-  #howModal.leaving .modal-card{transform:translateY(100%)!important;transition:transform .2s cubic-bezier(.4,0,1,1);animation:none}
 }
-@media (prefers-reduced-motion:reduce){#howModal,#howModal .modal-card{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){#howModal .modal-card,#howModal.open .modal-card{transform:none;transition:opacity .24s ease}#howModal:not(.open) .modal-card{opacity:0}}/* no movement: it only fades */
 @media (prefers-reduced-motion:reduce){.modes-modal,.modes-card,.modes-modal.closing .modes-card,.mode-pick-icon{animation:none;transition:none}}
 .mode-tabs.icons .mode-tab:not(.active) .mode-tab-label{display:none}
 .mode-tabs.icons .mode-tab:not(.active){padding:0 10px}

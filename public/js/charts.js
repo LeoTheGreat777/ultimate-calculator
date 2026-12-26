@@ -100,7 +100,7 @@ function showToolChart(){
  if(!toolChartAvailable())return;
  $('#howTitle').textContent=cText('chart')+' · '+modeText(mode);
  $('#howContent').innerHTML=toolChartHtml(true);
- $('#howModal').classList.remove('hidden');
+ openHow();
  requestAnimationFrame(drawToolChart);
 }
 // The chart's parts; the dialog's have ids (the tests read them), the side panel's only classes.

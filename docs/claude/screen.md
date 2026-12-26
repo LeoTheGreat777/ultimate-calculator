@@ -179,7 +179,10 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
 - **The ? dialog** (`#howModal`: the working, Tips, Functions, tool charts, Graph's points, Install): on the same sizes as All modes' sheet
   (`modesSheet`) it is a sheet from the bottom with the page dimmed but sharp, so the calculation stays in view above it; its content
   scrolls inside it (`#howContent`). `setupSheetDrag` (modes.js) closes both sheets when dragged down by the handle or the title row.
-  `closeHow` hides it at once and `.leaving` only plays the slide out. Everywhere else it is a dialog in the middle.
+  Everywhere else it is a dialog in the middle. Open it with `openHow(kind)`, close it with `closeHow()`. It moves like History (.42s,
+  the same curve; All modes' sheet too): `.open` is its open state, so a press half-way turns it back from where it is. `closeHow`
+  sets `.hidden` at once for the rest of the app, and `.leaving` keeps it drawn at its size until it has gone. The page behind is only
+  dimmed: a blur there made it stutter. With reduced motion it only fades.
 - **Dropdowns:** on desktop Chrome/Edge the unit menus (Units, Currency, Transfer's units) use `appearance: base-select`,
   styled like the app; phones keep native pickers. While a dropdown has focus the global keydown handler leaves keys to it.
   These selects have clear text and lie over the unit shown (tools.md; Units: `.unit-unit`, `.unit-all`). Transfer's general rule sets `appearance:none`, so

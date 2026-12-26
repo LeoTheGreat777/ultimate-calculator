@@ -300,7 +300,7 @@ function drawGraph(){
   if(ro){ro.textContent=graphTrace.point?gPointLabel(graphTrace.point):'x = '+chNum(graphTrace.x)+' · '+GRAPH_NAMES[graphTrace.i]+'(x) = '+chNum(graphTrace.y);ro.style.borderColor=col}
  }else if(ro){ro.textContent='';ro.style.borderColor=''}
 }
-function showGraphPoints(){$('#howTitle').textContent=gText('pointsTitle');$('#howContent').innerHTML=graphPointsHtml();$('#howModal').classList.remove('hidden')}
+function showGraphPoints(){$('#howTitle').textContent=gText('pointsTitle');$('#howContent').innerHTML=graphPointsHtml();openHow()}
 // the roots, minima, maxima and intersections as a list (the ? dialog, and the panel beside the app: side.js)
 function graphPointsHtml(){
  const C=chColors(),pts=graphPts;

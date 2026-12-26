@@ -162,7 +162,7 @@ function showHelp(){
   row('@history','Ιστορικό','History','Κρατά τα αποτελέσματα όταν φεύγεις, πατάς AC ή αντιγράφεις. Πάτα ένα για να ξαναφέρεις τους αριθμούς του'+HIST_DELETE[0],'Keeps the results when you leave, press AC or copy. Tap one to bring its numbers back'+HIST_DELETE[1])}
  $('#howContent').innerHTML='<div class="help"><section class="help-section"><ul class="help-tips">'+tips.map(x=>'<li><span class="help-key'+(x[0].length>3&&x[0][0]!=='@'?' long':'')+'" aria-hidden="true">'+(x[0][0]==='@'?HELP_DRAWN[x[0].slice(1)]():esc(x[0]))+'</span><div><strong>'+esc(x[1+i])+'</strong><p>'+esc(x[3+i])+'</p></div></li>').join('')+'</ul></section>'+
   (hasKeyboard()?'<section class="help-section"><h3 class="help-heading">'+esc(t('keyboard'))+'</h3><ul class="help-keys">'+keys.map(([k,el,en])=>'<li><span class="help-caps">'+k.map(x=>'<kbd>'+esc(x)+'</kbd>').join('')+'</span><span>'+esc(i?en:el)+'</span></li>').join('')+'</ul></section>':'')+'</div>';
- $('#howModal').classList.add('help-open');$('#howModal').classList.remove('hidden');
+ openHow('help-open');
  fitHelp();
  $('#howContent').scrollTop=0;
 }

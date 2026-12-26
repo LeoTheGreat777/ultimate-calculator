@@ -1,12 +1,19 @@
 // The app around the modes: language, switching modes (tabs), the explanation dialog, holding keys,
 // and installing on a phone. Themes are in theme.js.
-function showHow(){if(mode==='units')howData=unitsHow();if(!howData)return;$('#howTitle').textContent=t('how');$('#howModal').classList.remove('help-open','help-wide','fn-open');$('#howContent').innerHTML=howHtml(howData);$('#howModal').classList.remove('hidden')}
-// On phones the dialog is a sheet from the bottom (modesSheet): it slides away after it is closed (.leaving, styles.css).
+function showHow(){if(mode==='units')howData=unitsHow();if(!howData)return;$('#howTitle').textContent=t('how');$('#howContent').innerHTML=howHtml(howData);openHow()}
+// The ? dialog opens and closes with History's movement (.open, styles.css): on phones a sheet from the bottom (modesSheet),
+// elsewhere it rises into the middle. kind: help-open (Tips) or fn-open (Functions), for their own sizes.
+const HOW_KINDS=['help-open','help-wide','fn-open'];
+function openHow(kind){
+ const m=$('#howModal');clearTimeout(closeHow.t);m.classList.remove('leaving','hidden',...HOW_KINDS);if(kind)m.classList.add(kind);
+ void m.offsetWidth;m.classList.add('open');
+}
+// Closed at once for the rest of the app (.hidden); .leaving keeps it drawn, at the size it has, until it has slid away.
 function closeHow(){
- const m=$('#howModal'),was=!m.classList.contains('hidden');if(m.contains(document.activeElement))document.activeElement.blur();
- m.classList.add('hidden');
- if(was&&modesSheet()&&!matchMedia('(prefers-reduced-motion:reduce)').matches){m.classList.add('leaving');clearTimeout(closeHow.t);closeHow.t=setTimeout(()=>m.classList.remove('leaving'),200)}
- m.classList.remove('help-open','help-wide','fn-open');
+ const m=$('#howModal');if(m.classList.contains('hidden'))return;
+ if(m.contains(document.activeElement))document.activeElement.blur();
+ m.querySelector('.modal-card').style.transform='';m.classList.remove('open');m.classList.add('hidden');
+ m.classList.add('leaving');clearTimeout(closeHow.t);closeHow.t=setTimeout(()=>m.classList.remove('leaving',...HOW_KINDS),reducedMotion()?250:430);
 }
 function modeIcon(m){return ICONS[m]||''}
 function renderTool(){
@@ -548,7 +555,7 @@ function showInstallGuide(){
  const keys=isIOS()?['iosShare','iosAdd','iosDone']:['andMenu','andAdd','andDone'];
  $('#howTitle').textContent=t('installTitle');
  $('#howContent').innerHTML='<div class="install-guide"><p class="chart-note">'+esc(t('installIntro'))+'</p><div class="how-steps">'+keys.map((k,i)=>'<div class="how-line"><span>'+(i+1)+'</span><div class="how-line-body"><strong>'+esc(t(k+'T'))+'</strong><div>'+esc(t(k)).replace('{share}',SHARE_ICON)+'</div></div></div>').join('')+'</div></div>';
- $('#howModal').classList.remove('hidden');
+ openHow();
 }
 async function installApp(){
  if(installPrompt){

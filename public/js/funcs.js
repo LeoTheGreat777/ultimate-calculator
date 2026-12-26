@@ -30,7 +30,7 @@ function openFunctions(){
   FN_GROUPS.map(([g,keys])=>'<section class="fn-group"><h3 class="help-heading">'+esc(fnText(g))+'</h3><div class="fn-grid">'+keys.map(k=>g==='math'?constLikeHtml(k):fnItemHtml(k)).join('')+'</div></section>').join('')+
   '<section class="fn-group"><h3 class="help-heading">'+esc(fnText('phys'))+'</h3><div class="fn-consts">'+Object.keys(CONSTS).map(constItemHtml).join('')+'</div><p class="chart-note">'+esc(fnText('source'))+'</p></section>'+
   '<p class="empty fn-none hidden">'+esc(fnText('none'))+'</p>';
- m.classList.remove('help-open','help-wide');m.classList.add('fn-open');m.classList.remove('hidden');
+ openHow('fn-open');
  $('#howContent').scrollTop=0;
  const search=$('#howContent .fn-search');
  search.addEventListener('input',()=>filterFunctions(search.value));
