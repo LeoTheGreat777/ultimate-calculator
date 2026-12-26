@@ -97,8 +97,8 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   (everyday, money, maths, the rest; no group titles), three on a phone narrower than 360px, eight on a phone sideways. Above them a search (`modeMatches`: names in both languages plus `MODE_WORDS`, word
   starts, accents and capitals ignored; Enter opens the first; Ctrl+K / ⌘K opens it, Esc closes, a press outside closes; the arrows move between icons, a row at a time).
   **Two shapes** (`modesSheet`, the same sizes in styles.css): on phones, upright or sideways, and windows up to 600px wide or under 500px tall it is a sheet that slides up from the bottom with the page dimmed; its handle (`#closeModes`, a button) closes it when
-  pressed or dragged down (`setupSheetDrag`: the handle and the row under it; over 90px or a quick flick closes, less springs back). On tablets and computers it is a popover under the ⊞ button
-  (`placeModes` sets `--by`/`--br` in CSS pixels, so it is right on zoomed screens), nothing dimmed, no handle. It closes with a short slide or fade (`.closing`, 200 ms): `modesOpen()` is false at once, `hidden` comes after, so tests wait before checking `hidden`.
+  pressed or dragged down (see Sheets below). On tablets and computers it is a popover under the ⊞ button
+  (`placeModes` sets `--by`/`--br` in CSS pixels, so it is right on zoomed screens), nothing dimmed, no handle. It closes with a short slide or fade (`.closing`; 200 ms, the sheet 430): `modesOpen()` is false at once, `hidden` comes after, so tests wait before checking `hidden`.
   The list scrolls inside the card when the screen is short. On phones the search isn't focused (no keyboard popping up); long names shrink a little (`fitModeNames`, to 9px, then a little tighter), never "…".
   **Pins:** the strip shows only the pinned modes (`pinnedModes`, `uc-pins`, default Calculator, Units, Currency, VAT) in `MODE_LABELS` order, plus the mode on screen while it isn't pinned (`.unpinned`). When they don't
   all fit, the tabs not on screen show only their icon (`.mode-tabs.icons`; names in aria-label/title). The launcher shows no pins until **Edit** (`#modesEdit`, `setModesEdit`, `.editing`): the title "Pinned modes", the
@@ -117,17 +117,17 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   (`syncTabPill`/`setPill`, called by `syncModeTabs`; at once on a resize, `.pill-now`; a `ResizeObserver` on the tab moves
   it when the tab changes size later, e.g. the font arriving, not while anything in the bar is animating, `tabsMoving`).
   It was a `::before` placed by custom properties, which iPhone didn't always redraw. Code that walks the tabs uses
-  `querySelectorAll('.mode-tab')`, never `track.children`. When only the tab on screen shows its name
-  (`.icons`), a press folds the old name away and unfolds the new one as the pill slides (`tabsBefore`/`tabsSlide` in
-  ui.js, Web Animations on the name's max-width and margin and the tab's padding; the name is centred on its room and may
-  stand out of it while it moves, so the whole word fades and grows in, or shrinks and fades out early, never uncovered
-  letter by letter), with the pill's duration and
+  `querySelectorAll('.mode-tab')`, never `track.children`. **The pill carries the mode's icon and name** (`.pill-face`, `setPillFace`: another mode's fades in
+  over the old one, inside the pill); the tab on screen keeps the room for them but its own are invisible (`.mode-tab.active>span`), so a name is never cut
+  at the pill's edge or dark on the bar while the pill moves. The pill lies over the tabs (`z-index:1`), and `renderModeTabs` keeps the same element. When only the tab on screen shows its name
+  (`.icons`), a press folds the old name's room away and unfolds the new one's as the pill slides (`tabsBefore`/`tabsSlide` in
+  ui.js, Web Animations on the name's max-width and margin and the tab's padding; the name in the tab is invisible meanwhile), with the pill's duration and
   curve (240 ms, `cubic-bezier(.32,.72,0,1)`, also the tab colours), so the tabs glide instead of jumping. **Dragging the pill** (`setupPillDrag`, ui.js): a press on the
   tab on screen holds the pill (`pillHeld`, `.pill-drag` on the bar, `.pill-now` on the track): it follows the pointer one
-  to one from the first pixel, redrawn every frame while held (the tabs move as names fold), its width between the two
-  tabs it is over. Pushed past the first or last tab, or the edge of the view (inside its 18px fade), it stays put, whole
-  and round, and only gets smaller from both sides, less the further it is pushed (at most 18px or 30% of its width, so
-  the name stays on it): a rubber band. Once past 6px sideways, as
+  to one from the first pixel, redrawn every frame while held (the tabs move as names fold), as wide as its own name needs
+  (`pillRoom`, softly when the mode changes). Pushed past the first or last tab, or the edge of the view (inside its 18px fade), it stays
+  against that end, whole and round, and gets smaller from its free side only, less the further it is pushed (at most 18px or 30% of its
+  width, so the name stays on it): a rubber band. Once past 6px sideways, as
   soon as its middle is nearer another tab that mode opens (`switchMode`): the old name folds to its icon and the new one
   unfolds while the finger moves on. While held, `syncTabPill` leaves the pill alone and `syncModeTabs` keeps the strip's
   tabs (an unpinned mode left on the way stays until it lets go). Letting go, it springs onto the tab on screen
@@ -176,13 +176,24 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   `window.__uiZoom`, CSS var `--z`). Viewport units must be written `calc(100dvh / var(--z,1))`, and any code that
   turns screen coordinates (clientX/Y, getBoundingClientRect, innerHeight) into CSS sizes must divide by
   `window.__uiZoom` (see `chZoom` in charts.js, `Z` in history.js).
+- **Sheets** (sheet.js, `makeSheet`): History (every screen size), and at `modesSheet` sizes All modes and the ? dialog, all with the same behaviour, like the
+  iPhone's. A sheet floats: 8px from the sides and the bottom, round corners (`SHEET_GAP`, `SHEET_TOP`, `SHEET_BOTTOM`), a thin line around it (`.sheet-edge`). When there is
+  more in it than fits (or `fixed`: History), dragging it up fills the screen, to just under the status bar, the gaps and the bottom corners closing with the
+  finger; dragged down it floats again, further down or with a flick it closes. `part` is how tall it may float: History 44%, Tips and Functions 60%, the
+  working and charts 72%, All modes 88% (so every icon shows); screens under 500px tall and a phone's keyboard (`kb`) leave only the floating size, as tall as there is room.
+  **The drag** (touch events on the whole sheet; a mouse drags `head`): the first move decides (phones decide then whether anything scrolls): over the list, down at
+  its top or up while it isn't full moves the sheet, else the list scrolls. When that scrolling reaches the top and the finger goes on, the same drag moves
+  the sheet (`own`: the browser's scrolling is still on underneath, so the list is held at its top). So the lists have `overscroll-behavior:none`: no bounce there.
+  Under 6px is a tap; the click after a drag is swallowed. On letting go the last 100 ms project where it would go: full, floating or closed.
+  **How it is drawn:** while it moves it has its full height, pushed down by `transform` and cut to its shape by `clip-path`, both set in one frame (`place`), so nothing inside
+  is laid out again; still, it gets the height that shows (`rest`). The clip cuts borders and shadows, so sheets have none. Between sizes a spring moves it (`sheetSpring`,
+  starts at the finger's speed); opening and closing are CSS transitions of `transform` (.42s `cubic-bezier(.22,1,.36,1)`): `open(show)` sets the size, then adds the class; `leave()` before the class goes.
+  In the content leave 22px at the sides (8 are the gap). What scrolls under a title fades (`.sheet-scrolled`; History has its frosted bar).
 - **The ? dialog** (`#howModal`: the working, Tips, Functions, tool charts, Graph's points, Install): on the same sizes as All modes' sheet
-  (`modesSheet`) it is a sheet from the bottom with the page dimmed but sharp, so the calculation stays in view above it; its content
-  scrolls inside it (`#howContent`). `setupSheetDrag` (modes.js) closes both sheets when dragged down by the handle or the title row.
-  Everywhere else it is a dialog in the middle. Open it with `openHow(kind)`, close it with `closeHow()`. It moves like History (.42s,
-  the same curve; All modes' sheet too): `.open` is its open state, so a press half-way turns it back from where it is. `closeHow`
-  sets `.hidden` at once for the rest of the app, and `.leaving` keeps it drawn at its size until it has gone. The page behind is only
-  dimmed: a blur there made it stutter. With reduced motion it only fades.
+  (`modesSheet`) it is a sheet, the page dimmed but sharp, so the calculation stays in view above it; its content
+  scrolls inside it (`#howContent`). Everywhere else it is a dialog in the middle. Open it with `openHow(kind)`, close it with `closeHow()`: `.open` is its open state, so
+  a press half-way turns it back from where it is. `closeHow` sets `.hidden` at once for the rest of the app, and `.leaving` keeps it drawn at its size until it has gone.
+  The page behind is only dimmed: a blur there made it stutter. With reduced motion it only fades.
 - **Dropdowns:** on desktop Chrome/Edge the unit menus (Units, Currency, Transfer's units) use `appearance: base-select`,
   styled like the app; phones keep native pickers. While a dropdown has focus the global keydown handler leaves keys to it.
   These selects have clear text and lie over the unit shown (tools.md; Units: `.unit-unit`, `.unit-all`). Transfer's general rule sets `appearance:none`, so

@@ -167,13 +167,9 @@ html.landscape .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):
 .tool-keypad .tool-key-wide{grid-column:span 2}
 .hint{text-align:center;color:var(--muted);font-size:12px;margin:10px 10px 0;flex:0 0 auto}
 .app-footer{text-align:center;color:var(--muted);font-size:10px;line-height:1.6;margin-top:8px;opacity:.7;flex:0 0 auto}
-.sheet-backdrop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.16);opacity:0;transition:opacity .2s ease;pointer-events:none}
+.sheet-backdrop{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.42);opacity:0;transition:opacity .3s ease;pointer-events:none}
 .sheet-backdrop.open{opacity:1;pointer-events:auto}
-.history-panel{position:fixed;z-index:90;left:50%;bottom:0;transform:translate(-50%,100%);width:min(680px,100%);height:min(calc(42dvh / var(--z,1)),470px);margin:0;padding:10px 14px calc(15px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--border);border-bottom:0;border-radius:24px 24px 0 0;box-shadow:0 -20px 70px rgba(0,0,0,.48);transition:transform .23s ease,height .23s ease;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y}
-.history-panel.open{transform:translate(-50%,0)}
-.history-panel.expanded{height:min(calc(92dvh / var(--z,1)),780px)}
-.history-panel.dragging{transition:none}
-.history-panel.dragging .sheet-handle::after{opacity:.7}
+.history-panel{position:fixed;z-index:90;left:0;right:0;bottom:0;width:min(680px,100%);margin:0 auto;overflow:hidden;display:flex;flex-direction:column;touch-action:pan-y}
 .sheet-handle{width:78px;height:24px;border-radius:999px;background:transparent;opacity:1;align-self:center;margin:0 0 2px;flex:0 0 auto;position:relative;cursor:grab;touch-action:none}
 .sheet-handle::after{content:'';position:absolute;left:50%;top:9px;transform:translateX(-50%);width:50px;height:6px;border-radius:999px;background:var(--muted);opacity:.48}
 .history-panel .section-heading{flex:0 0 auto}
@@ -185,9 +181,8 @@ html.landscape .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):
 #clearHistory{border-radius:9px;transition:background-color .18s,color .18s,padding .18s}
 #clearHistory.armed{background:var(--danger);color:#fff;font-weight:750;padding:7px 10px}
 .history-clear-wrap.confirming .history-chart-toggle{display:none}
-.history-list{display:flex;flex-direction:column;flex:1 1 auto;margin-top:9px;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.history-list{display:flex;flex-direction:column;flex:1 1 auto;margin-top:9px;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .history-list::-webkit-scrollbar{display:none}
-.history-panel.expanded .history-list{overflow:auto}
 .history-list.is-scrolling{scrollbar-width:thin;scrollbar-color:rgba(143,155,171,.7) transparent}
 .history-list.is-scrolling::-webkit-scrollbar{display:block;width:6px}
 .history-list.is-scrolling::-webkit-scrollbar-track{background:transparent}
@@ -262,8 +257,6 @@ html.landscape .tool-grid.kind-grid>.tool-field:first-child:nth-last-child(odd):
   .app-footer{margin-top:6px}
   .calculator-card:not(.mobile-tool) .keypad{gap:8px}
   .calculator-card:not(.mobile-tool) .key{height:68px;min-height:68px;font-size:25px}
-  .history-panel{width:100%;border-radius:22px 22px 0 0;--hpad:12px}
-  .history-panel.expanded{height:calc(94dvh / var(--z,1))}
   .modal{padding:12px}
   .modal-card{width:calc(calc(100vw / var(--z,1)) - 24px);border-radius:20px;padding:15px}
 }
@@ -574,7 +567,10 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 .mode-tabs-track{position:relative;display:flex;align-items:center;gap:2px;height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
 .mode-tabs-track::-webkit-scrollbar{display:none}
 /* the pill under the tab on screen: syncTabPill (ui.js) gives it that tab's place and width, and it slides there */
-.tabs-pill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:var(--accent);transition:transform .24s cubic-bezier(.32,.72,0,1),width .24s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.tabs-pill{position:absolute;z-index:1;left:0;top:0;bottom:0;width:0;overflow:hidden;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:700;white-space:nowrap;transition:transform .24s cubic-bezier(.32,.72,0,1),width .24s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.pill-face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px}/* the icon and name of the mode on screen, over its tab's own (setPillFace, ui.js) */
+.pill-face>*{flex:none}
+.tabs-pill .mode-tab-icon{color:inherit}
 .mode-tabs-track.pill-now .tabs-pill{transition:none}
 .mode-tabs-track.at-start{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent 100%);mask-image:linear-gradient(90deg,#000 calc(100% - 18px),transparent 100%)}
 .mode-tabs-track.at-end{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px);mask-image:linear-gradient(90deg,transparent 0,#000 18px)}
@@ -582,16 +578,17 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 .mode-tab{position:relative;flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:0 12px;cursor:pointer;white-space:nowrap;touch-action:pan-x;transition:color .24s cubic-bezier(.32,.72,0,1)}
 .mode-tab:hover{color:var(--text)}
 .mode-tab:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.mode-tab.active:focus-visible{z-index:2;outline-color:var(--on-accent);outline-offset:-4px}/* over the pill */
 .mode-tab-icon{color:var(--accent2);transition:color .24s cubic-bezier(.32,.72,0,1);font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;min-width:15px;height:15px}
 .mode-tab-icon svg{display:block;width:15px;height:15px}
-.mode-tab.active{color:var(--on-accent)}
-.mode-tab.active .mode-tab-icon{color:var(--on-accent)}
+.mode-tab>span{transition:opacity .16s ease,color .24s cubic-bezier(.32,.72,0,1)}
+.mode-tab.active>span{opacity:0;transition-duration:.08s}/* they are on the pill; the tab keeps their room */
 .mode-tab.active{touch-action:none;cursor:grab}/* the pill can be dragged from it (setupPillDrag, ui.js) */
 .mode-tabs.pill-drag .mode-tabs-track,.mode-tabs.pill-drag .mode-tab{cursor:grabbing}
 /* let go of a dragged pill: it settles on its tab with a small spring, in the same time as a tap's slide */
 .mode-tabs-track.pill-snap .tabs-pill{transition:transform .24s cubic-bezier(.3,1.35,.55,1),width .24s cubic-bezier(.3,1.35,.55,1)}
 @media (prefers-reduced-motion:reduce){
-  .mode-tab,.tabs-pill{transition:none}
+  .mode-tab,.mode-tab>span,.mode-tab.active>span,.tabs-pill{transition:none}
 }
 /* ---------- Logo next to the title: drawn with the theme's colours, so every theme recolours it ---------- */
 .topbar h1.brand{display:flex;align-items:center;gap:9px;min-width:0;white-space:nowrap}
@@ -617,25 +614,18 @@ html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:
 }
 /* a very narrow phone with five buttons at the top (Install still showing): smaller ones, so the title fits beside them */
 @media(max-width:359px){.top-actions:has(.install-button:not(.hidden)) :is(.icon-button,.language-button){width:34px;height:34px}}
-/* ---------- History sheet: slides up from the bottom; dragged from anywhere on it, it follows the finger (history.js) ---------- */
-#historyPanel{will-change:transform;transform:translate(-50%,100%);transition:transform .42s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}/* the iPhone's soft stop */
-#historyPanel.open{transform:translate(-50%,0)}
-#historyPanel.dragging{transition:none !important}
-#historyPanel .history-bar, #historyPanel .sheet-handle, #historyPanel .section-heading{touch-action: none;cursor: grab;-webkit-user-select: none;user-select: none;}
-#historyPanel.dragging .history-bar, #historyPanel.dragging .sheet-handle, #historyPanel.dragging .section-heading{cursor: grabbing;}
-#historyPanel.dragging .history-list{pointer-events: none;}
-/* Only the sheet's position moves (transform, drawn by the graphics chip at the screen's own rate, 120 Hz on ProMotion), never
-   its height: while it is dragged or goes between half and fully open (.moving, history.js) it is fully open's height, pushed
-   down, and gets its resting height again once it stops */
-#historyPanel.expanded,#historyPanel.moving{height:min(calc(92dvh / var(--z,1)),780px)}
-@media (max-width: 480px){
-  #historyPanel.expanded,#historyPanel.moving{height:calc(100dvh / var(--z,1))}
-  #historyPanel.expanded{border-radius:20px 20px 0 0}
-}
+/* ---------- History sheet: slides up from the bottom; dragged from anywhere on it, it follows the finger (sheet.js) ---------- */
+html{scroll-padding-top:env(safe-area-inset-top)}/* only for sheetSafeTop (sheet.js) to read */
+#historyPanel{will-change:transform;border-radius:30px 30px 0 0;transform:translateY(100%);transition:transform .42s cubic-bezier(.22,1,.36,1);overscroll-behavior:contain}/* the iPhone's soft stop */
+#historyPanel.open{transform:none}
+#historyPanel :is(.history-bar,.sheet-handle,.section-heading){touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+.sheet-moving,.sheet-moving *{cursor:grabbing!important}
+.sheet-edge{display:none;position:absolute;z-index:6;border:1px solid var(--border);pointer-events:none}
+#historyPanel .sheet-edge,[style*="clip-path"]>.sheet-edge{display:block}
 /* Frosted like the iPhone's: the sheet is glass (the app shows through it, blurred), and the list scrolls under its top bar
    (handle, title, buttons) and the title of the group on screen, which stay put and blur what passes under them. --hbar: the bar's height (history.js).
    A sticky title's top counts from inside the list's padding, so top:0 keeps it just under the bar. */
-#historyPanel{--hpad:14px;--glass-edge:color-mix(in srgb,var(--card) 62%,transparent);padding:0 0 calc(15px + env(safe-area-inset-bottom));background:transparent}
+#historyPanel{--hpad:22px;--glass-edge:color-mix(in srgb,var(--card) 62%,transparent);padding:0 0 calc(15px + env(safe-area-inset-bottom));background:transparent}
 /* The glass is a layer of its own behind the content (not a blur on the sheet itself): so the bar's and titles' blur sees the
    whole picture, and where nothing passes under them they look exactly like the rest of the sheet (no lighter stripes) */
 #historyPanel::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--card);pointer-events:none}
@@ -890,7 +880,6 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 /* The launcher: every mode as a round icon like the keys, four a row. On tablets and computers a popover under the ⊞ button
    (--by, --br from placeModes), nothing dimmed; on phones a sheet from the bottom (below). It fades in and out (.closing). */
 @keyframes modes-fade{from{opacity:0}}
-@keyframes modes-up{from{transform:translateY(100%)}}
 @keyframes modes-pop{from{opacity:0;transform:translateY(-8px) scale(.97)}}
 .modes-modal{display:block;padding:0;background:transparent;animation:modes-fade .18s ease}
 .modes-modal.closing{opacity:0;transition:opacity .19s ease;pointer-events:none}
@@ -907,7 +896,7 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 .modes-edit svg{width:13px;height:13px;color:var(--accent)}
 .modes-edit:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.modes-edit:hover{background:var(--key-hover)}}
-.modes-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;margin:0 -4px;padding:3px 4px}
+.modes-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;scrollbar-width:none;margin:0 -4px;padding:3px 4px}
 .modes-list::-webkit-scrollbar{display:none}
 .mode-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 0}
 .mode-tile{position:relative;min-width:0}
@@ -955,14 +944,15 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 .modes-modal.editing .mode-tile:not(.pinned) .mode-pick{opacity:.55}
 /* Phones, upright or sideways, and narrow windows (modesSheet in modes.js): a sheet from the bottom, dragged down by its handle */
 @media (max-width:600px),(max-height:499px){
-  .modes-modal{display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.42);padding-bottom:var(--kb,0px)}
-  .modes-card{position:static;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));border-radius:26px 26px 0 0;border-bottom:0;padding:4px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.48);animation:modes-up .42s cubic-bezier(.22,1,.36,1);transition:transform .42s cubic-bezier(.22,1,.36,1)}/* History's movement */
-  .modes-modal.closing{opacity:1;background:transparent;transition:background-color .3s ease}
-  .modes-modal.closing .modes-card{transform:translateY(100%);animation:none}
+  .modes-modal{display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--kb,0px);animation:none;transition:background-color .3s ease}
+  .modes-modal.open{background:rgba(0,0,0,.42)}
+  .modes-card{position:static;width:min(600px,100%);border:0;border-radius:30px 30px 0 0;padding:4px 20px max(22px,env(safe-area-inset-bottom));box-shadow:none;will-change:transform;animation:none;transform:translateY(100%);transition:transform .42s cubic-bezier(.22,1,.36,1)}/* History's movement */
+  .modes-modal.open .modes-card{transform:none}
+  .modes-modal.closing{opacity:1}
   .modes-handle{display:block}
   .modes-head{touch-action:none}
   .mode-grid{gap:16px 0}
-  html.landscape .modes-card{width:min(760px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 10px - var(--kb,0px))}
+  html.landscape .modes-card{width:min(760px,100%)}
 }
 @media (max-width:359px){.mode-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}/* a very narrow phone: three a row, so Αριθμομηχανή fits */
 @media (max-height:499px){html.landscape .mode-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 0}}
@@ -977,15 +967,16 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 @media (max-width:600px),(max-height:499px){
   #howModal{align-items:flex-end;padding:0 0 var(--kb,0px)}
   #howModal.open{background:rgba(0,0,0,.42)}
-  #howModal .modal-card{opacity:1;transform:translateY(100%);display:flex;flex-direction:column;width:min(600px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 34px - var(--kb,0px));overflow:hidden;border-radius:26px 26px 0 0;border-bottom:0;padding:4px 18px 0;box-shadow:0 -20px 70px rgba(0,0,0,.48)}
+  #howModal .modal-card{opacity:1;transform:translateY(100%);display:flex;flex-direction:column;width:min(600px,100%);overflow:hidden;border:0;border-radius:30px 30px 0 0;padding:4px 22px 0;box-shadow:none;will-change:transform}/* its height and shape: sheet.js */
   #howModal .modes-handle{display:block}
   #howModal .section-heading{flex:none;touch-action:none}
-  #howModal .how-content{flex:1 1 auto;min-height:0;margin:8px -18px 0;padding:0 18px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain}
+  #howModal .how-content{flex:1 1 auto;min-height:0;margin:8px -22px 0;padding:0 22px max(24px,env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:none}/* no bounce at its top: the drag goes on into the sheet */
   #howModal .how-content>*{flex:none}
-  html.landscape #howModal .modal-card{width:min(760px,100%);max-height:calc(calc(100dvh / var(--z,1)) - 10px - var(--kb,0px))}
+  html.landscape #howModal .modal-card{width:min(760px,100%)}
+  .sheet-scrolled>:is(.how-content,.modes-list){-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}/* what scrolls under the title fades */
 }
 @media (prefers-reduced-motion:reduce){#howModal .modal-card,#howModal.open .modal-card{transform:none;transition:opacity .24s ease}#howModal:not(.open) .modal-card{opacity:0}}/* no movement: it only fades */
-@media (prefers-reduced-motion:reduce){.modes-modal,.modes-card,.modes-modal.closing .modes-card,.mode-pick-icon{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){.modes-modal,.modes-card,.mode-pick-icon{animation:none;transition:none}}
 .mode-tabs.icons .mode-tab:not(.active) .mode-tab-label{display:none}
 .mode-tabs.icons .mode-tab:not(.active){padding:0 10px}
 .mode-tabs.icons .mode-tab:not(.active) .mode-tab-icon{font-size:15px}

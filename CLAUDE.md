@@ -58,7 +58,8 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `explain.js` | the working under ?: `explanationForExpression` (the calculation read into a tree like `evalExpr`, worked out step by step in school order, each step with the calculation as it stands, `\u0001`/`\u0002` around the part it works out, and its reason), `unitsHow` (Units/Currency), `howHtml` (draws any working, Subnet's bits too) |
 | `memory.js` | the memory keys MC MR M+ M− MS (`memKey`, `memKeysHtml`, `uc-memory`; dimmed with `.mem-empty`, not `.empty`, a list style), the M chip beside f(x), Ctrl shortcuts |
 | `funcs.js` | the ⋯ sheet: every function and constant by group, with a search (`openFunctions`, `.fn-open` on the ? dialog) |
-| `history.js` | saved calculations, the History sheet and its gestures; every other mode's own History (`recordModeHistory`) |
+| `sheet.js` | the sheets from the bottom (History, and on phones All modes and the ? dialog): floating or full, dragged by hand (`makeSheet`) |
+| `history.js` | saved calculations, the History sheet; every other mode's own History (`recordModeHistory`) |
 | `units.js` | unit data and names, conversion, the two tiles and the category pills (`renderUnitsDisplay`), `unitKeyInput` |
 | `currency.js` | Currency: ECB rates (fetched, saved, shipped snapshot), `units.currency`, money and rate formats, the rate line |
 | `tools.js` | VAT, Percent, Interest, Fuel, Energy: fields, saved values, calculations, switches, `toolKeyInput`, tool field events |
@@ -77,7 +78,7 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `send.js` | sending a number to another mode from the hold menu (`SEND_TO`, `SEND_FROM`, `sendValue`, `sendRows`, `sendTo`) |
 | `clip.js` | Copy and Paste: hold a number (or right-click) for the menu (`openClipMenu`, `clipTarget`), `copyValue`/`copyResult`, `pasteCalc`/`pasteUnits`/`pasteIntoField`, Ctrl+C / Ctrl+V |
 | `answers.js` | the search in All modes answers questions: "100 δολάρια σε ευρώ", "15% of 80", "200 GB στα 100 Mbps", calculations (`modeAnswer`, `readUnit`, `readCurrency`) |
-| `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones and a popover elsewhere (`setupSheetDrag`, the ? dialog's too), which tabs the strip shows (`stripModes`) |
+| `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones (sheet.js) and a popover elsewhere, which tabs the strip shows (`stripModes`) |
 | `side.js` | big screens: History (left) and the working (right) beside the card, live (`refreshSide`, `renderSide`, `html.side-panels`) |
 | `help.js` | Tips & shortcuts text (`HELP`: a key, a title and a text each) and `showHelp` |
 | `main.js` | keypad and button wiring, the desktop keyboard handler, start-up. Loaded last |
@@ -100,7 +101,7 @@ made for that part, so don't skip it.
 |---|---|
 | `docs/claude/calculator.md` | the Calculator: exact maths, limits, errors, carry, brackets, C/AC, ± and holding keys, Scientific, complex numbers, Memory, the working (?), copy and paste (numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js, clip.js, undo.js, send.js) |
 | `docs/claude/tools.md` | the tools (VAT, Percent, Interest, Dates, Fuel, Energy, Subnet, Transfer, Hours, Compare, Numbers, Equations, Statistics, Programmer), Units, Currency, tool fields, switches, History per mode, tool charts (tools.js, units.js, currency.js, dates.js, numtools.js, stats.js, prog.js, net.js, transfer.js, hours.js, compare.js, history.js, charts.js) |
-| `docs/claude/screen.md` | layout and sizes: fitting the screen, long text, sideways phones, foldables, big screens (zoom), side panels, the tabs and All modes with its answers, pressing keys, dropdowns, the iPhone home-screen app (layout.js, side.js, modes.js, answers.js, ui.js, styles.css) |
+| `docs/claude/screen.md` | layout and sizes: fitting the screen, long text, sideways phones, foldables, big screens (zoom), side panels, the tabs and All modes with its answers, pressing keys, dropdowns, the iPhone home-screen app (layout.js, side.js, sheet.js, modes.js, answers.js, ui.js, styles.css) |
 | `docs/claude/look.md` | themes and own themes, round keys, the logo and icons, colours (theme.js, styles.css theme blocks, tools/make-icons.py) |
 | `docs/claude/app.md` | start-up and offline (sw.js, updates), home-screen shortcuts, the keyboard, Tips, screen readers (main.js, sw.js, help.js) |
 | `docs/claude/preview.md` | the `preview` branch |

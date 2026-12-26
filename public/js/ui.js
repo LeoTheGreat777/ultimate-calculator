@@ -6,13 +6,13 @@ function showHow(){if(mode==='units')howData=unitsHow();if(!howData)return;$('#h
 const HOW_KINDS=['help-open','help-wide','fn-open'];
 function openHow(kind){
  const m=$('#howModal');clearTimeout(closeHow.t);m.classList.remove('leaving','hidden',...HOW_KINDS);if(kind)m.classList.add(kind);
- void m.offsetWidth;m.classList.add('open');
+ howCard.open(()=>m.classList.add('open'));
 }
 // Closed at once for the rest of the app (.hidden); .leaving keeps it drawn, at the size it has, until it has slid away.
 function closeHow(){
  const m=$('#howModal');if(m.classList.contains('hidden'))return;
  if(m.contains(document.activeElement))document.activeElement.blur();
- m.querySelector('.modal-card').style.transform='';m.classList.remove('open');m.classList.add('hidden');
+ howCard.leave();m.classList.remove('open');m.classList.add('hidden');
  m.classList.add('leaving');clearTimeout(closeHow.t);closeHow.t=setTimeout(()=>m.classList.remove('leaving',...HOW_KINDS),reducedMotion()?250:430);
 }
 function modeIcon(m){return ICONS[m]||''}
@@ -92,7 +92,9 @@ const MODE_LABELS=['calc','units','currency','graph','vat','pct','compare','loan
 function renderModeTabs(){
  const track=$('#modeTabs .mode-tabs-track');if(!track)return;
  const pins=typeof pinnedModes!=='undefined'?pinnedModes:MODE_LABELS;
- track.innerHTML='<span class="tabs-pill" aria-hidden="true"></span>'+stripModes().map(m=>'<button class="mode-tab" role="tab" type="button" data-mode="'+m+'" aria-label="'+esc(modeText(m))+'" title="'+esc(modeText(m))+'"><span class="mode-tab-icon" aria-hidden="true">'+modeIcon(m)+'</span><span class="mode-tab-label">'+esc(modeText(m))+'</span></button>').join('');
+ const pill=tabPillEl(track);// kept, so it slides on from where it is
+ track.innerHTML=(pill?'':'<span class="tabs-pill" aria-hidden="true"></span>')+stripModes().map(m=>'<button class="mode-tab" role="tab" type="button" data-mode="'+m+'" aria-label="'+esc(modeText(m))+'" title="'+esc(modeText(m))+'"><span class="mode-tab-icon" aria-hidden="true">'+modeIcon(m)+'</span><span class="mode-tab-label">'+esc(modeText(m))+'</span></button>').join('');
+ if(pill)track.prepend(pill);
  track.querySelectorAll('.mode-tab').forEach(b=>b.classList.toggle('unpinned',!pins.includes(b.dataset.mode)));
  tabsDrawn=true;syncModeTabs(true);tabsDrawn=false;
 }
@@ -124,31 +126,28 @@ function syncModeTabs(instant){
  pillChecks=0;syncTabPill(active,instant&&!tabsDrawn);
  tabsSlide(before);
 }
-// When only the tab on screen shows its name (a phone), a press moves that name: the old one folds away and the new one
-// unfolds as the pill slides, at the pill's pace and curve (styles.css), so the tabs glide instead of jumping. tabsBefore
+// When only the tab on screen shows its name (a phone), a press moves the room for that name: the old tab's folds away and the
+// new one's unfolds as the pill slides, at the pill's pace and curve (styles.css), so the tabs glide instead of jumping. The
+// name itself is on the pill (setPillFace), so nothing of it shows in the tabs while they move. tabsBefore
 // notes each tab as it is now (mid-way, if a slide is still running) and stops the slide; tabsSlide, once the tabs are
 // laid out the new way, runs each change from there.
 const TAB_SLIDE={duration:240,easing:'cubic-bezier(.32,.72,0,1)'};
 function tabsBefore(track){
  if(reducedMotion()||!Element.prototype.animate)return null;
  const list=[...track.querySelectorAll('.mode-tab')].map(b=>{const l=b.querySelector('.mode-tab-label'),shown=!!l.offsetParent,ls=getComputedStyle(l);
-  return {b,l,w:shown?l.offsetWidth:0,ml:shown?ls.marginLeft:null,op:shown?+ls.opacity:0,pad:getComputedStyle(b).paddingLeft}});
+  return {b,l,w:shown?l.offsetWidth:0,ml:shown?ls.marginLeft:null,pad:getComputedStyle(b).paddingLeft}});
  list.forEach(o=>{o.b.getAnimations().forEach(a=>a.cancel());o.l.getAnimations().forEach(a=>a.cancel());tabLabelPlain(o.l)});
  return list;
 }
-// while it moves, a name is centred on its room and may stand out of it (flex, min-width 0), so the whole word shows at
-// once, fading and growing in (or shrinking and fading out) rather than being uncovered letter by letter
-function tabLabelPlain(l){l.style.display=l.style.justifyContent=l.style.minWidth=''}
+function tabLabelPlain(l){l.style.display=l.style.minWidth=l.style.opacity=''}
 function tabsSlide(list){
  if(!list)return;let moved=false;
  for(const o of list){
   const {b,l}=o,shown=!!l.offsetParent,bs=getComputedStyle(b),gap=(parseFloat(bs.columnGap)||0)+'px';
   l.style.display='flex';const w=shown?l.offsetWidth:0;// measured as a flex box too, so the end matches
   if(Math.abs(w-o.w)>.5){
-   l.style.justifyContent='center';l.style.minWidth='0';
+   l.style.minWidth='0';l.style.opacity='0';
    const a=l.animate([{maxWidth:o.w+'px',marginLeft:o.ml??'-'+gap},{maxWidth:w+'px',marginLeft:shown?'0px':'-'+gap}],TAB_SLIDE);
-   l.animate(shown?[{opacity:o.op,transform:'scale(.9)'},{opacity:o.op,offset:.2},{opacity:1,transform:'scale(1)'}]
-                  :[{opacity:o.op,transform:'scale(1)'},{opacity:0,transform:'scale(.9)',offset:.2},{opacity:0,transform:'scale(.9)'}],{duration:TAB_SLIDE.duration,easing:'ease-out'});
    a.onfinish=()=>tabLabelPlain(l);moved=true;
   }else tabLabelPlain(l);
   if(o.pad!==bs.paddingLeft)moved=!!b.animate([{paddingLeft:o.pad,paddingRight:o.pad},{paddingLeft:bs.paddingLeft,paddingRight:bs.paddingRight}],TAB_SLIDE);
@@ -158,11 +157,23 @@ function tabsSlide(list){
 // One pill marks the tab on screen and slides to it (.tabs-pill, the track's first child, placed by its own transform and
 // width: a real element, as iPhone didn't always redraw a ::before placed by custom properties). It slides too when the
 // tabs were drawn again (another language, a mode that joins the bar); a resize moves it at once.
-let tabsDrawn=false,tabPill=null,tabPillWatch=null,tabPillTab=null,pillHeld=false,pillChecks=0;
+// The pill carries the icon and the name of the mode on screen (.pill-face), and its tab only keeps the room for them: they
+// are never cut at the pill's edge or left dark on the bar while it moves.
+let tabsDrawn=false,tabPill=null,tabPillWatch=null,tabPillTab=null,pillHeld=false,pillChecks=0,pillRoom=0;
 function tabPillEl(track){return track?.querySelector('.tabs-pill')}
 function setPill(p,x,w){p.style.transform='translateX('+x+'px)';p.style.width=w+'px'}
+// Another mode: the new face fades in over the old one, inside the pill. The same mode (another language, a smaller name): changed in place.
+function setPillFace(p,tab,instant){
+ const m=tab.dataset.mode,l=tab.querySelector('.mode-tab-label'),html=tab.querySelector('.mode-tab-icon').outerHTML+'<span class="pill-name" style="font-size:'+(l.style.fontSize||'')+'">'+esc(l.textContent)+'</span>';
+ const old=[...p.children],now=old.at(-1);if(now?.dataset.mode===m){if(now.dataset.html!==html){now.innerHTML=html;now.dataset.html=html}return}
+ const f=document.createElement('span');f.className='pill-face';f.dataset.mode=m;f.dataset.html=html;f.innerHTML=html;p.append(f);
+ if(instant||!now||reducedMotion()||!f.animate){old.forEach(o=>o.remove());return}
+ old.forEach(o=>{const a=o.animate([{opacity:getComputedStyle(o).opacity},{opacity:0}],{duration:90,easing:'ease-out',fill:'forwards'});a.onfinish=()=>o.remove()});
+ f.animate([{opacity:0,transform:'scale(.92)'},{opacity:1,transform:'none'}],{duration:180,delay:70,easing:'ease-out',fill:'backwards'});
+}
 function syncTabPill(active,instant){
- const track=$('#modeTabs .mode-tabs-track'),p=tabPillEl(track);if(!p||!active||pillHeld)return;// a held pill is under the finger (setupPillDrag)
+ const track=$('#modeTabs .mode-tabs-track'),p=tabPillEl(track);if(!p||!active)return;
+ pillRoom=active.offsetWidth;setPillFace(p,active,instant);if(pillHeld)return;// a held pill is under the finger (setupPillDrag)
  const now=instant||tabPill===null||reducedMotion();
  if(now)track.classList.add('pill-now');
  setPill(p,active.offsetLeft,active.offsetWidth);
@@ -207,9 +218,9 @@ function syncTabEdges(){
 // With a mouse the tabs themselves can be dragged sideways too. On a phone the tabs bounce past their ends (the
 // phone's own overscroll) and the thumb shrinks against that end while they do.
 // Dragging the pill: press the tab on screen and slide sideways, with a finger or a mouse. The pill follows the pointer
-// one to one from the first pixel (between two tabs it takes a width between theirs; pushed past the first or last tab or the
-// edge of the view it stays put, whole and round, and only gets a little smaller, like a rubber band), and as soon as its middle is nearer another tab, that tab's mode opens
-// (switchMode): the old name folds to its icon and the new one unfolds while the finger moves on. It is redrawn every
+// one to one from the first pixel, as wide as its own name needs (pushed past the first or last tab or the edge of the view it
+// stays against it, whole and round, and gets a little smaller from its free side, like a rubber band), and as soon as its middle
+// is nearer another tab, that tab's mode opens (switchMode): the pill takes its name and width while the finger moves on. It is redrawn every
 // frame while held (pillHeld; the tabs move as names fold), and the strip keeps its tabs until it lets go. Letting go, it
 // settles with a small spring (.pill-snap) on the tab on screen. Under 6px it is a tap; more up or down than sideways
 // springs back and changes nothing. The tab on screen has touch-action:none (styles.css) and touchmoves are cancelled
@@ -222,15 +233,17 @@ function setupPillDrag(){
   const tabs=[...track.querySelectorAll('.mode-tab')];if(!tabs.length)return;const first=mid(tabs[0]),last=mid(tabs[tabs.length-1]);
   let c=d.mid+(d.cx-d.x)/Z()+track.scrollLeft-d.sl;// under the finger, also when the strip scrolls to a new tab
   let i=0;while(i<tabs.length-2&&mid(tabs[i+1])<c)i++;
-  const a=tabs[i],b=tabs[i+1]||a,k=b===a?0:Math.min(1,Math.max(0,(c-mid(a))/(mid(b)-mid(a)))),w=a.offsetWidth+(b.offsetWidth-a.offsetWidth)*k;
-  // pushed against an end (the first or last tab, or the edge of the view, inside its fade), the pill stays whole and
-  // round and only gets smaller, from both sides, less and less the further it is pushed: a rubber band
+  const a=tabs[i],b=tabs[i+1]||a,k=b===a?0:Math.min(1,Math.max(0,(c-mid(a))/(mid(b)-mid(a))));
+  // its width goes to the one its name needs (pillRoom), softly, at the same pace on every screen
+  const now=performance.now(),w=d.w+=(pillRoom-d.w)*(reducedMotion()?1:1-Math.exp((d.t-now)/55));d.t=now;
+  // pushed against an end (the first or last tab, or the edge of the view, inside its fade), the pill stays against it, whole and
+  // round, and gets smaller from its free side only, less and less the further it is pushed: a rubber band
   const lt=tabs[tabs.length-1],fade=18,
    wl=Math.max(tabs[0].offsetLeft,track.scrollLeft+(track.classList.contains('at-start')?0:fade)),
    wr=Math.min(lt.offsetLeft+lt.offsetWidth,track.scrollLeft+track.clientWidth-(track.classList.contains('at-end')?0:fade)),
    over=Math.max(wl-(c-w/2),(c+w/2)-wr,0),most=Math.min(18,w*.3),s=most*(1-Math.exp(-over*.6/most));
-  const x=over<=0?c-w/2:wl-(c-w/2)>0?wl:wr-w;
-  setPill(tabPillEl(track),x+s/2,w-s);
+  const x=over<=0?c-w/2:wl-(c-w/2)>0?wl:wr-w+s;
+  setPill(tabPillEl(track),x,w-s);
   const near=c<=first?tabs[0]:c>=last?tabs[tabs.length-1]:k<.5?a:b;
   if(d.on&&near.dataset.mode!==currentTab())switchMode(near.dataset.mode);
  };
@@ -239,7 +252,7 @@ function setupPillDrag(){
   if(e.button>0||d)return;const t=e.target.closest?.('.mode-tab.active');if(!t)return;
   // the pill's middle starts where it is now (a slide may still be on its way)
   const cs=getComputedStyle(tabPillEl(track)),px=new DOMMatrixReadOnly(cs.transform).m41,pw=parseFloat(cs.width)||t.offsetWidth;
-  d={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,mid:px+pw/2,w:t.offsetWidth,sl:track.scrollLeft,on:false};
+  d={id:e.pointerId,x:e.clientX,y:e.clientY,cx:e.clientX,mid:px+pw/2,w:pw,t:performance.now(),sl:track.scrollLeft,on:false};
   try{track.setPointerCapture(e.pointerId)}catch{}
   pillHeld=true;track.classList.remove('pill-snap');track.classList.add('pill-now');nav.classList.add('pill-drag');frame();
  });

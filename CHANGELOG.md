@@ -6,6 +6,16 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.52.0 – 2026-12-26
+
+### Added
+- **Floating windows on phones:** History, All modes, Tips, the working, functions and charts float over the page with round corners. Drag a long one up and it fills the screen, drag it down and it floats again, then closes.
+- Pull a window's list down: at its top the same pull goes on and closes the window.
+
+### Changed
+- **Tabs:** the name of the mode travels inside the coloured pill, so it is never cut or dark on the bar while you switch or drag.
+- Dragged against the end of the bar, the pill stays against it and shrinks only from its free side.
+
 ## 0.51.1 – 2026-12-26
 
 ### Changed

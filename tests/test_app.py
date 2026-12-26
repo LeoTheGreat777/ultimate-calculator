@@ -2131,7 +2131,7 @@ async def all_modes(browser, url):
             return moved
         moved = await drag(40)
         st = await p.evaluate("[modesOpen(),Math.abs(document.querySelector('.modes-card').getBoundingClientRect().bottom-innerHeight)<2]")
-        check(P + 'dragged down a little by its handle the sheet follows the finger and goes back up', moved > 30 and st == [True, True], [moved, st])
+        check(P + 'dragged down a little by its handle the sheet follows the finger and goes back up', moved > 15 and st == [True, True], [moved, st])
         moved = await drag(160)
         check(P + 'dragged far down it closes', moved > 120 and await p.evaluate(gone), moved)
         await p.tap('#modesButton')
@@ -2222,10 +2222,10 @@ async def pill_drag(browser, url):
         await p.wait_for_timeout(450)
         st = await p.evaluate(st_js)
         check(T + 'let go nearer its own tab: it goes back and the mode stays', st == [tabs[0], True, True, False], st)
-        # pushed past the first tab: the pill stays on it, whole and round, only a little smaller (the name still on it)
+        # pushed past the first tab: the pill stays against the end and gets a little smaller from its free side (the name still on it)
         edge = """(()=>{const t=document.querySelector('#modeTabs .mode-tabs-track'),e=t.querySelector('.tabs-pill'),r=e.getBoundingClientRect(),
-          q=t.querySelector('.mode-tab.active').getBoundingClientRect(),l=t.querySelector('.mode-tab.active .mode-tab-label').getBoundingClientRect(),v=t.getBoundingClientRect();
-          return [r.left>=q.left-.5&&r.right<=q.right+.5&&r.left>=v.left-.5, r.width<q.width-1&&r.width>=q.width*.68, r.left<=l.left+.5&&r.right>=l.right-.5]})()"""
+          q=t.querySelector('.mode-tab.active').getBoundingClientRect(),f=t.querySelector('.pill-face'),l={left:f.firstChild.getBoundingClientRect().left,right:f.lastChild.getBoundingClientRect().right},v=t.getBoundingClientRect();
+          return [Math.abs(r.left-q.left)<=.5&&r.right<=q.right-1&&r.left>=v.left-.5, r.width<q.width-1&&r.width>=q.width*.68, r.left<=l.left+.5&&r.right>=l.right-.5]})()"""
         for far in [12, 80, 400]:
             await down(x0, y)
             for k in range(1, 4):
@@ -2233,7 +2233,7 @@ async def pill_drag(browser, url):
                 await p.wait_for_timeout(16)
             await p.wait_for_timeout(40)
             got = await p.evaluate(edge)
-            check(T + f'pushed {far}px past the first tab: the pill stays on it, a little smaller, its name still on it', got == [True, True, True], got)
+            check(T + f'pushed {far}px past the first tab: the pill stays against the end, smaller only from its free side, its name still on it', got == [True, True, True], got)
             await up()
             await p.wait_for_timeout(450)
         st = await p.evaluate(st_js)
@@ -2243,6 +2243,9 @@ async def pill_drag(browser, url):
             await move(x0 + (x1 - x0) * .7 * k / 5, y)
             await p.wait_for_timeout(16)
         await p.wait_for_timeout(350)
+        face = await p.evaluate("""(()=>{const e=document.querySelector('.tabs-pill'),f=e.children,r=e.getBoundingClientRect(),a=f[0].firstChild.getBoundingClientRect(),b=f[0].lastChild.getBoundingClientRect();
+          return [f.length,f[0].dataset.mode,a.left>=r.left+3&&b.right<=r.right-3,document.querySelector('.mode-tab.active .mode-tab-label').textContent===f[0].lastChild.textContent]})()""")
+        check(T + 'the held pill carries the name of that mode, whole', face == [1, tabs[1], True, True], face)
         held = await p.evaluate(f"""(()=>{{const l=m=>document.querySelector('.mode-tab[data-mode='+m+'] .mode-tab-label');
           return [{cur}, modeTabs.classList.contains('pill-drag'), !!l('{tabs[1]}').offsetParent, !modeTabs.classList.contains('icons')||!l('{tabs[0]}').offsetParent]}})()""")
         check(T + 'past half way the next mode opens while still held: its name unfolds, the old one folds to its icon', held == [tabs[1], True, True, True], held)
@@ -2298,7 +2301,7 @@ async def tab_bar(browser, url):
         check(T + 'the Calculator is on, in view, nothing cut, tabs big enough, the pill on its tab', st == ['calc', 'calc', True, 0, True, True], st)
         look = await p.evaluate("""(()=>{const n=getComputedStyle(modeTabs),t=document.querySelector('.mode-tabs-track'),a=getComputedStyle(t.querySelector('.mode-tab.active')),
           o=getComputedStyle(t.querySelector('.mode-tab:not(.active)')),pill=getComputedStyle(t.querySelector('.tabs-pill')),c=k=>{const e=document.createElement('i');e.style.color='var('+k+')';document.body.append(e);const v=getComputedStyle(e).color;e.remove();return v};
-          return [n.backgroundColor===c('--key'),pill.backgroundColor===c('--accent'),a.color===c('--on-accent'),a.backgroundColor==='rgba(0, 0, 0, 0)'&&o.backgroundColor==='rgba(0, 0, 0, 0)',o.borderTopWidth,
+          return [n.backgroundColor===c('--key'),pill.backgroundColor===c('--accent'),pill.color===c('--on-accent')&&[...t.querySelectorAll('.mode-tab.active>span')].every(e=>getComputedStyle(e).opacity==='0'),a.backgroundColor==='rgba(0, 0, 0, 0)'&&o.backgroundColor==='rgba(0, 0, 0, 0)',o.borderTopWidth,
             t.scrollWidth<=t.clientWidth+1&&Math.abs(t.lastElementChild.getBoundingClientRect().right-t.getBoundingClientRect().right)<=1.5]})()""")
         check(T + 'one bar in the key colour, the pill in the accent, the tabs themselves plain, and they fill the bar', look == [True, True, True, True, '0px', True], look)
         row = await p.evaluate("""(()=>{const b=document.querySelector('.calculator-toolbar').getBoundingClientRect(),n=modeTabs.getBoundingClientRect(),h=historyButton;
@@ -2491,7 +2494,7 @@ async def history_groups(browser, url):
     await p.wait_for_timeout(150)
     got = await p.evaluate(titles)
     check(L + 'titles in Greek after a live switch', got[:4] == ['Σήμερα', 'Χθες', 'Προηγούμενες 7 ημέρες', 'Προηγούμενες 30 ημέρες'], got)
-    await p.evaluate("historyPanel.classList.add('expanded')")
+    await p.evaluate("historySheet.snap(true)")
     await p.wait_for_timeout(400)
     at_rest = await p.evaluate("(()=>{const b=document.querySelector('.history-bar').getBoundingClientRect(),t=document.querySelector('.history-group-title').getBoundingClientRect();return t.top-b.bottom})()")
     check(L + 'at the top the first title starts under the bar', -1 <= at_rest <= 6, at_rest)
@@ -2532,20 +2535,20 @@ async def history_drag(browser, url):
     top0 = (await p.evaluate(state))[0]
     mid, after = await drag(700, 450)
     check(L + 'dragging up from an entry moves the sheet with the finger', 225 <= top0 - mid[0] <= 250 and mid[3] == 0, [top0, mid])
-    check(L + 'let go high: fully open', after[1] and after[0] == 0, after)
+    check(L + 'let go high: fully open', after[1] and after[0] == 10, after)
     # only the position moves (transform): the height never animates, and once still the sheet has its own height again
     check(L + 'it moves by its position only, then rests at its own height', await p.evaluate(
-        "[getComputedStyle(historyPanel).transitionProperty,historyPanel.classList.contains('moving'),Math.round(historyPanel.getBoundingClientRect().height)===innerHeight]") == ['transform', False, True])
+        "[getComputedStyle(historyPanel).transitionProperty,historyPanel.classList.contains('sheet-moving'),Math.round(historyPanel.getBoundingClientRect().height)===innerHeight-10]") == ['transform', False, True])
     mid, after = await drag(700, 300)
-    check(L + 'fully open: the list scrolls', after[3] > 300 and after[0] == 0, after)
+    check(L + 'fully open: the list scrolls', after[3] > 300 and after[0] == 10, after)
     before = await p.evaluate(state)
     mid, after = await drag(300, 500)
-    check(L + 'scrolled down: dragging down scrolls the list back, the sheet stays', mid[0] == 0 and after[0] == 0 and after[3] < before[3] - 100, [before, mid, after])
+    check(L + 'scrolled down: dragging down scrolls the list back, the sheet stays', mid[0] == 10 and after[0] == 10 and after[3] < before[3] - 100, [before, mid, after])
     await p.evaluate("historyList.scrollTop=0")
     mid, after = await drag(300, 600, ms=30)
     check(L + 'at the list\'s top, dragging down shrinks the sheet to half', mid[0] > 250 and not after[1] and after[0] == top0, [mid, after])
     check(L + 'half open again: resting at half height, nothing left pushed down', await p.evaluate(
-        "[historyPanel.classList.contains('moving'),historyPanel.style.transform,Math.round(innerHeight-historyPanel.getBoundingClientRect().height)]") == [False, '', top0])
+        "[historyPanel.classList.contains('sheet-moving'),historyPanel.style.transform,Math.round(innerHeight-historyPanel.getBoundingClientRect().height)]") == [False, '', top0])
     mid, after = await drag(600, 800, steps=4, ms=10)
     check(L + 'a flick down closes it, the page behind did not move', after[2] and after[4] == 0, after)
     await p.evaluate("openHistory()")
@@ -4399,6 +4402,10 @@ async def dialog_moves(browser, url):
         check(L + 'opened again while it closes, it stays open', not a['gone'] and a['last'][:2] == [0, 1] and st[1]
               and 'leaving' not in st[0] and 'help-open' in st[0], [a, st])
         await p.evaluate("closeHow()")
+        await p.wait_for_timeout(130)
+        a = await p.evaluate(HOW_FRAMES, "window.midY=new DOMMatrix(getComputedStyle(document.querySelector('#howModal .modal-card')).transform).m42;showHelp()")
+        check(L + 'opened again half-way out, it turns back from there', a['first'][0] <= await p.evaluate('midY') + 1 and a['last'][:2] == [0, 1], [a, await p.evaluate('midY')])
+        await p.evaluate("closeHow()")
         await p.wait_for_timeout(500)
         await p.emulate_media(reduced_motion='reduce')
         a = await p.evaluate(HOW_FRAMES, 'showHelp()')
@@ -4406,6 +4413,85 @@ async def dialog_moves(browser, url):
         check(L + 'with reduced motion it only fades', not a['moved'] and not b['moved'] and a['partway'] >= 2 and b['partway'] >= 2
               and b['gone'], [a, b])
         await p.context.close()
+
+
+async def sheet_pull(browser, url):
+    """A finger on a sheet's list: it scrolls to its top and the same drag goes on into closing the sheet, as in History. A short pull
+    goes back up, a pull up scrolls, turning back half-way keeps it open, and a drag that starts on an icon doesn't open its mode."""
+    p = await new_page(browser, url, phone=True, size=(360, 560))
+    await p.emulate_media(reduced_motion='reduce')
+    cdp = await p.context.new_cdp_session(p)
+    L = '[sheet pull] '
+
+    async def pull(*ys, x=180, step=12, up=True):
+        """a finger from ys[0] through the others, evenly, then let go once it rests"""
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': ys[0]}]})
+        for a, b in zip(ys, ys[1:]):
+            n = max(1, round(abs(b - a) / step))
+            for k in range(1, n + 1):
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': a + (b - a) * k / n}]})
+                await p.wait_for_timeout(16)
+        await p.wait_for_timeout(150)
+        st = await p.evaluate("(()=>{const c=[...document.querySelectorAll('.modes-card,#howModal .modal-card,#historyPanel')].find(e=>e.offsetParent||e.id==='historyPanel'&&!e.classList.contains('hidden'));return c?Math.round(new DOMMatrix(getComputedStyle(c).transform).m42):null})()")
+        await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        await p.wait_for_timeout(600)
+        return st
+
+    async def shape():
+        return await p.evaluate("""(()=>{const c=[...document.querySelectorAll('.modes-card,#howModal .modal-card,#historyPanel')].find(e=>e.offsetHeight),m=c.style.clipPath.match(/-?[\\d.]+(?=px)/g).map(Number),r=c.getBoundingClientRect();
+          return [c.classList.contains('expanded')&&Math.round(r.top)===10&&Math.round(r.bottom)===innerHeight?'fills':!c.classList.contains('expanded')&&r.top>50&&Math.round(r.bottom)===innerHeight?'floats':'?',...(m.length<7?[0,0]:[m[1],m[2]])]})()""")
+
+    for name, show, lst, box in (('Tips', 'showHelp()', '#howContent', '#howModal'), ('Functions', 'openFunctions();document.activeElement.blur()', '#howContent', '#howModal'),
+                                 ('All modes', 'openModes()', '#modesList', '#modesModal')):
+        state = f"[document.querySelector('{box}').classList.contains('hidden'),Math.round(document.querySelector('{lst}').scrollTop)]"
+        await p.set_viewport_size({'width': 360, 'height': 560 if name != 'All modes' else 460})
+        await p.evaluate(show)
+        await p.wait_for_timeout(500)
+        room = await p.evaluate(f"document.querySelector('{lst}').scrollHeight-document.querySelector('{lst}').clientHeight")
+        far = min(60, room)
+        part = name != 'All modes'  # so low, a sheet only floats
+        if part:
+            st = [await shape(), await pull(450, 300) > 0, await shape()]
+            check(L + name + ': it floats part of the way up, and a pull up fills the screen', st == [['floats', 8, 8], True, ['fills', 0, 0]], st)
+        check(L + name + ': its list scrolls here', room > 20, room)
+        at = await pull(450 if part else 390, 300 if part else 240)
+        st = await p.evaluate(state)
+        check(L + name + ': a pull up scrolls the list, the sheet stays', at == 0 and not st[0] and st[1] >= min(80, room - 1), [at, st])
+        await p.evaluate(f"document.querySelector('{lst}').scrollTop={far}")
+        at = await pull(250, 250 + far + 70)
+        st = await p.evaluate(state)
+        check(L + name + ': at the top of the list the same pull moves the sheet; let go early it goes back up', st == [False, 0] and 15 <= at <= 75, [at, st])
+        await p.evaluate(f"document.querySelector('{lst}').scrollTop={far}")
+        at = await pull(250, 250 + far + 90, 200)
+        st = await p.evaluate(state)
+        check(L + name + ': turned back half-way it stays open and the list scrolls on', at == 0 and not st[0] and st[1] > 0, [at, st])
+        await p.evaluate(f"document.querySelector('{lst}').scrollTop={far}")
+        await pull(250, 250 + far + 200)
+        st = await p.evaluate(state)
+        if part and not st[0]:
+            st = [await shape(), await pull(300, 480) is not None, *await p.evaluate(state)]
+            check(L + name + ': pulled down from fully open it floats again', st[0] == ['floats', 8, 8], st)
+            st = st[2:]
+        check(L + name + ': pulled on it closes', st[0] and await p.evaluate("mode") == 'calc', st)
+        await p.evaluate(show)
+        await p.wait_for_timeout(500)
+        await pull(250, 400)
+        st = await p.evaluate(state)
+        check(L + name + ': already at its top, a pull from the list closes it and nothing under the finger is pressed',
+              st[0] and await p.evaluate("[mode,expression+current]") == ['calc', ''], [st, await p.evaluate("[mode,expression+current]")])
+    await p.set_viewport_size({'width': 360, 'height': 560})
+    await p.evaluate("localStorage.setItem('uc-history',JSON.stringify([...Array(40)].map((_,i)=>({id:Date.now()-i,expression:i+'+1',shown:i+'+1',result:String(i+1)}))));openHistory()")
+    await p.wait_for_timeout(600)
+    await pull(480, 150)
+    full = await p.evaluate("historyPanel.classList.contains('expanded')")
+    # its corners show the dimmed page: without a border-radius of its own Chromium painted them black (light theme)
+    check(L + 'the sheet has round corners of its own, as its cut shape', await p.evaluate("['#historyPanel','.modes-card','#howModal .modal-card'].map(q=>getComputedStyle(document.querySelector(q)).borderTopLeftRadius===SHEET_TOP+'px')") == [True] * 3)
+    await p.evaluate("historyList.scrollTop=60")
+    await pull(150, 540)
+    st = await p.evaluate("[historyPanel.classList.contains('open'),historyPanel.classList.contains('expanded')]")
+    check(L + 'History fully open: a pull scrolls its list to the top and goes on into the sheet', full and not st[1], [full, st])
+    check(L + 'no page errors', not p.errors, p.errors)
+    await p.context.close()
 
 
 async def dialog_sheets(browser, url):
@@ -4827,7 +4913,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, unit_tiles, dialog_sheets, dialog_moves, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, unit_tiles, dialog_sheets, dialog_moves, sheet_pull, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

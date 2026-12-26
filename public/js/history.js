@@ -53,17 +53,16 @@ function historyGroupTitle(k,now=new Date()){
  return y===now.getFullYear()?name:name+' '+y;
 }
 
-function openHistory(){const p=$('#historyPanel'),b=$('#historyBackdrop');$('#historyButton').setAttribute('aria-expanded','true');renderHistory();p.style.height='';p.style.transform='';p.classList.remove('hidden','moving','dragging');b.classList.remove('hidden');requestAnimationFrame(()=>{p.classList.add('open');b.classList.add('open')});p.classList.remove('expanded');$('#historyList').scrollTop=0}
+function openHistory(){const p=$('#historyPanel'),b=$('#historyBackdrop');$('#historyButton').setAttribute('aria-expanded','true');renderHistory();p.classList.remove('hidden');b.classList.remove('hidden');historySheet.open(()=>{p.classList.add('open');b.classList.add('open')});$('#historyList').scrollTop=0}
 // A press outside the sheet while it asks "Delete all?" only takes the question back (as a press inside would); the next one closes it
 function historyBackdropClick(){if(historyClearConfirm)clearHistoryConfirm();else closeHistory()}
 // It slides down at the height it has (dragged or fully open) and goes; the page behind is put back where it was (iPhone can
 // scroll even a page that doesn't scroll when a swipe runs past the sheet)
 function closeHistory(){
  if(historyClearConfirm)clearHistoryConfirm();const p=$('#historyPanel'),b=$('#historyBackdrop');$('#historyButton').setAttribute('aria-expanded','false');
- if(!p.classList.contains('hidden'))p.style.height=p.getBoundingClientRect().height/(window.__uiZoom||1)+'px';
- p.style.transform='';p.classList.remove('open','dragging');b.classList.remove('open');
+ historySheet.leave();p.classList.remove('open');b.classList.remove('open');
  if(!document.documentElement.classList.contains('page-scroll')&&(scrollX||scrollY))scrollTo(0,0);
- setTimeout(()=>{if(!p.classList.contains('open')){p.classList.add('hidden');b.classList.add('hidden');p.classList.remove('expanded','moving');p.style.height='';$('#historyList').scrollTop=0}},450);
+ setTimeout(()=>{if(!p.classList.contains('open')){p.classList.add('hidden');b.classList.add('hidden');p.classList.remove('expanded');$('#historyList').scrollTop=0}},450);
 }
 // The frosted bar and the group title stuck under it get a little more colour once something scrolls under them (styles.css)
 function markHistoryStuck(){
@@ -103,7 +102,7 @@ function historyClick(e){
 }
 // Deleting one entry on a touch screen, like the iPhone's lists: a swipe to the left uncovers Delete, a long one deletes at once.
 // For the sheet's list and the side panel's. Only one entry is open at a time; a press elsewhere on the list closes it.
-let historySwiping=false;// a sideways swipe is on: the sheet's own drag (setupHistoryGestures) leaves the touch alone
+let historySwiping=false;// a sideways swipe is on: the sheet's own drag (sheet.js) leaves the touch alone
 function setupHistorySwipe(list){
  const OPEN=88;let s=null,open=null,closing=false;// closing: this touch closed an open entry, so its tap does nothing else
  const set=(item,x)=>item.style.setProperty('--sx',x+'px'),close=()=>{if(open)open.style.removeProperty('--sx');open=null};
@@ -134,136 +133,20 @@ function setupHistorySwipe(list){
  list.addEventListener('touchend',end,{passive:true});list.addEventListener('touchcancel',end,{passive:true});
  list.addEventListener('click',e=>{if(closing||open&&open.isConnected&&!e.target.closest('.history-delete')){closing=false;close();e.preventDefault();e.stopPropagation()}},true);
 }
-// History sheet gestures, like the iPhone's: the sheet follows the finger from anywhere on it, the entries too. A touch that
-// moves is a drag (the entry under it is not used); one that doesn't is a tap. Dragging the list down when it is at its top,
-// or up while the sheet is not fully open, moves the sheet; otherwise the list scrolls. On letting go the sheet goes, with the
-// finger's speed, to half open, fully open, or closed. The mouse drags the bar (handle, title); wheel and keys scroll it.
+// The sheet itself (sheet.js): half open, dragged up to fully open, down to close. The mouse drags the bar (handle, title); wheel
+// and keys scroll it.
 function setupHistoryGestures() {
-  const panel = $('#historyPanel'), bar = panel?.querySelector('.history-bar'), list = $('#historyList'), backdrop = $('#historyBackdrop');
-  if (!panel || !bar || !list) return;
-  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
-  // On big screens the app is scaled up (layout.js, window.__uiZoom): screen pixels / zoom = CSS pixels.
-  const Z = () => window.__uiZoom || 1;
-  const collapsedHeight = () => Math.min(window.innerHeight * 0.42 / Z(), 470);
-  const expandedHeight = () => window.innerWidth <= 480 ? window.innerHeight / Z() : Math.min(window.innerHeight * 0.92 / Z(), 780);
-  // How much of the sheet shows: its height less how far it is pushed down (read from the transform, so it is right mid-animation too)
-  const sheetY = () => new DOMMatrix(getComputedStyle(panel).transform).m42;
-  const currentHeight = () => parseFloat(getComputedStyle(panel).height) - sheetY();
-  const canScroll = () => list.scrollHeight > list.clientHeight + 1;
+  const panel = $('#historyPanel'), list = $('#historyList'), backdrop = $('#historyBackdrop');
+  if (!panel || !list) return;
   const isOpen = () => panel.classList.contains('open') && !panel.classList.contains('hidden');
-  const SLOP = 6;// a touch that moves less than this is a tap
-
-  // Moving (styles.css): the sheet is fully open's height and only slides (transform), so every frame is drawn without
-  // laying the page out again. Pushed down y px from fully open.
-  let settleTimer = 0;
-  function startMoving() {
-    if (panel.classList.contains('moving')) return sheetY();
-    const y = Math.max(0, expandedHeight() - currentHeight());
-    panel.classList.add('dragging', 'moving');
-    panel.style.transform = `translate(-50%, ${y}px)`;
-    return y;
-  }
-  const place = y => { panel.style.transform = `translate(-50%, ${y}px)`; };
-  // Back to its resting height once it stops (looks the same, so nothing jumps)
-  function settle() {
-    clearTimeout(settleTimer);
-    if (!panel.classList.contains('moving') || panel.classList.contains('dragging') || !isOpen()) return;
-    panel.classList.add('dragging');
-    panel.classList.remove('moving');
-    panel.style.transform = '';
-    void panel.offsetHeight;
-    panel.classList.remove('dragging');
-  }
-  panel.addEventListener('transitionend', e => { if (e.target === panel && e.propertyName === 'transform') settle(); });
-  // Slides from where it is (or where the finger left it) to half or fully open
-  function snap(expanded) {
-    startMoving();
-    panel.classList.toggle('expanded', expanded);
-    void panel.offsetHeight;
-    panel.classList.remove('dragging');
-    place(expanded ? 0 : Math.max(0, expandedHeight() - collapsedHeight()));
-    clearTimeout(settleTimer); settleTimer = setTimeout(settle, 500);
-  }
-
-  let drag = null;// {y0, h0, scroll0, fromList, mode: null | 'sheet' | 'scroll', moved, down, samples}
-  let dragEndedAt = 0;
-  function begin(y, fromList) {
-    drag = { y0: y, top0: 0, scroll0: list.scrollTop, fromList, mode: null, moved: false, down: 0, top: 0, samples: [[performance.now(), y]] };
-  }
-  // The first move decides (iPhone browsers decide then whether the page may scroll): sheet or list
-  function decide(dy) {
-    if (!drag.fromList) return 'sheet';
-    if (dy > 0) return list.scrollTop <= 0 ? 'sheet' : 'scroll';
-    if (dy < 0) return currentHeight() < expandedHeight() - 1 || !canScroll() ? 'sheet' : 'scroll';
-    return canScroll() ? 'scroll' : 'sheet';
-  }
-  function move(y) {
-    if (!drag) return false;
-    drag.samples.push([performance.now(), y]); if (drag.samples.length > 8) drag.samples.shift();
-    if (!drag.mode) drag.mode = decide(y - drag.y0);
-    if (drag.mode !== 'sheet') return false;
-    if (!drag.moved) {
-      if (Math.abs(y - drag.y0) < SLOP) return true;
-      drag.moved = true; drag.y0 = y; drag.scroll0 = list.scrollTop;
-      clearTimeout(settleTimer);
-      drag.top0 = startMoving();// caught mid-animation, it stays where it is
-      panel.classList.add('dragging');
-    }
-    const min = collapsedHeight(), max = expandedHeight();
-    let top = drag.top0 + (y - drag.y0);
-    // Pulled past fully open from the list: the list scrolls on, and back again before the sheet shrinks
-    if (drag.fromList) list.scrollTop = drag.scroll0 + Math.max(0, -top);
-    drag.top = top = Math.max(0, top);
-    drag.down = Math.max(0, top - (max - min));// how far below half open (to close)
-    place(top);
-    return true;
-  }
-  // The finger's speed over its last ~100 ms, in CSS pixels per ms (down is positive)
-  function speed(samples) {
-    const last = samples[samples.length - 1];let first = last;
-    for (const s of samples) if (last[0] - s[0] <= 100) { first = s; break; }
-    return last[0] > first[0] ? (last[1] - first[1]) / (last[0] - first[0]) : 0;
-  }
-  function end() {
-    const d = drag; drag = null;
-    if (!d || d.mode !== 'sheet' || !d.moved) return;
-    dragEndedAt = performance.now();
-    panel.classList.remove('dragging');
-    const v = speed(d.samples), min = collapsedHeight(), max = expandedHeight(), h = max - d.top;// how much shows
-    const aim = h - v * 200;// where the flick would carry it
-    if (d.down > 90 || (d.down > 0 && v > 0.35) || aim < min - 120) { closeHistory(); return; }
-    snap(aim > (min + max) / 2);
-  }
-
-  // Touch: on the whole sheet (the chart has its own)
-  panel.addEventListener('touchstart', e => {
-    if (!isOpen() || e.touches.length > 1 || e.target.closest('#historyChart')) { drag = null; return; }
-    begin(e.touches[0].clientY / Z(), !!e.target.closest('#historyList'));
-  }, { passive: true });
-  panel.addEventListener('touchmove', e => {
-    if (historySwiping) drag = null;// an entry is being swiped (setupHistorySwipe)
-    if (!drag) return;
-    if (e.touches.length > 1) { end(); return; }
-    if (move(e.touches[0].clientY / Z()) && e.cancelable) e.preventDefault();// the sheet moves, not the page behind it
-  }, { passive: false });
-  panel.addEventListener('touchend', end, { passive: true });
-  panel.addEventListener('touchcancel', end, { passive: true });
-  // A drag is not a tap: the entry or button it started on is not used
-  panel.addEventListener('click', e => { if (performance.now() - dragEndedAt < 400) { e.preventDefault(); e.stopPropagation(); } }, true);
+  historySheet = makeSheet(panel, {
+    list, head: '.history-bar', fixed: true, skip: '#historyChart', on: () => !panel.classList.contains('hidden'), busy: () => historySwiping, close: closeHistory,
+    part: h => Math.min(h * .44, 480),
+    full: avail => innerWidth <= 480 ? avail : Math.min(avail, innerHeight / (window.__uiZoom || 1) * .92, 780)
+  });
+  const snap = full => historySheet.snap(full), canScroll = () => list.scrollHeight > list.clientHeight + 1;
   // Nothing behind the sheet scrolls (iPhone scrolls the page under a list that can't scroll)
   backdrop?.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-
-  // Mouse and pen: drag the bar (its buttons keep their clicks)
-  let pointerId = null;
-  bar.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch' || !isOpen() || e.button > 0 || pointerId !== null || e.target.closest('button')) return;
-    pointerId = e.pointerId; begin(e.clientY / Z(), false); drag.mode = 'sheet';
-    bar.setPointerCapture?.(e.pointerId);
-  });
-  bar.addEventListener('pointermove', e => { if (e.pointerId === pointerId) { move(e.clientY / Z()); e.preventDefault(); } });
-  const pointerEnd = e => { if (e.pointerId === pointerId) { pointerId = null; end(); } };
-  bar.addEventListener('pointerup', pointerEnd);
-  bar.addEventListener('pointercancel', pointerEnd);
 
   // While History is open it is the page's scroll area: the mouse wheel and the keyboard scroll it from anywhere on screen.
   // Like a map app's bottom sheet: scrolling down first opens the sheet fully, then scrolls the list;
@@ -280,7 +163,7 @@ function setupHistoryGestures() {
   }
 
   document.addEventListener('wheel', e => {
-    if (!isOpen() || drag || e.ctrlKey) return;
+    if (!isOpen() || historySheet.held || e.ctrlKey) return;
     e.preventDefault();
     e.stopPropagation(); // nothing behind the sheet (e.g. the graph) reacts to the wheel
     const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * list.clientHeight : e.deltaY;
@@ -299,8 +182,6 @@ function setupHistoryGestures() {
       list.scrollTo({ top: e.key === 'Home' ? 0 : list.scrollHeight, behavior: 'smooth' });
     }
   }, true);
-
-  window.addEventListener('resize', () => { if (!drag && panel.classList.contains('expanded')) panel.style.height = ''; });
 }
 
 /* ---------- History per mode ----------

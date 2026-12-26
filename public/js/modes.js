@@ -80,9 +80,8 @@ function openModes(){
  const box=$('#modesModal');if(!box)return;
  modesEditing=false;box.classList.remove('editing','closing');
  $('#modesSearch').value='';syncModesKeyboard();
- const card=box.querySelector('.modes-card');card.style.transform='';card.style.transition='';
  placeModes();
- box.classList.remove('hidden');$('#modesButton').setAttribute('aria-expanded','true');
+ box.classList.remove('hidden');modesCard.open(()=>box.classList.add('open'));$('#modesButton').setAttribute('aria-expanded','true');
  renderModesList();$('#modesList').scrollTop=0;
  // a keyboard goes straight to the search; on a phone the keyboard would cover the list, so nothing is focused
  if(hasKeyboard())$('#modesSearch').focus({preventScroll:true});
@@ -91,7 +90,7 @@ function openModes(){
 function closeModes(focusBack){
  const box=$('#modesModal');if(!box||!modesOpen())return;
  $('#modesButton').setAttribute('aria-expanded','false');
- box.classList.add('closing');const card=box.querySelector('.modes-card');card.style.transition='';card.style.transform='';
+ box.classList.remove('open');box.classList.add('closing');modesCard.leave();
  clearTimeout(closeModes.t);closeModes.t=setTimeout(()=>{if(box.classList.contains('closing')){box.classList.add('hidden');box.classList.remove('closing','editing');modesEditing=false}},modesSheet()?430:200);// the sheet slides away like History's, the popover fades
  if(focusBack&&hasKeyboard())$('#modesButton').focus({preventScroll:true});
 }
@@ -132,9 +131,11 @@ function fitModeNames(){
   if(cut())n.style.letterSpacing='-.03em'}// a narrow phone with a wide font: 9px and a little tighter
 }
 // A phone's own keyboard lies over the page: the sheet stands on top of it, so the answer stays in view
+let sheetKb=0;// its height, in CSS px
 function syncModesKeyboard(v=window.visualViewport){
- if(!v)return;const kb=Math.round(innerHeight-v.height*v.scale-v.offsetTop);
- for(const id of ['#modesModal','#howModal'])$(id)?.style.setProperty('--kb',(modesSheet()&&kb>80?kb:0)+'px');// All modes, and the search in Functions
+ if(!v)return;const kb=Math.round(innerHeight-v.height*v.scale-v.offsetTop),was=sheetKb;sheetKb=modesSheet()&&kb>80?kb:0;
+ for(const id of ['#modesModal','#howModal'])$(id)?.style.setProperty('--kb',sheetKb+'px');// All modes, and the search in Functions
+ if(sheetKb!==was){modesCard?.fit();howCard?.fit()}
 }
 for(const e of ['resize','scroll'])window.visualViewport?.addEventListener(e,()=>{if(modesOpen()||$('#howModal').classList.contains('fn-open'))syncModesKeyboard()});
 addEventListener('resize',()=>{if(modesOpen())placeModes();fitModeNames()});
@@ -145,7 +146,7 @@ function setupModes(){
  $('#modesButton').addEventListener('click',()=>modesOpen()?closeModes(true):openModes());
  box.addEventListener('click',e=>{
   if(e.target===box){closeModes(true);return}// the space around the sheet or the popover
-  if(e.target.closest('#closeModes')){if(performance.now()-modesDragged>400)closeModes(true);return}// not the click that ends a drag
+  if(e.target.closest('#closeModes')){closeModes(true);return}
   if(e.target.closest('#modesEdit')){setModesEdit(!modesEditing);if(hasKeyboard())$('#modesEdit').focus({preventScroll:true});return}
   const set=e.target.closest('[data-pins]');if(set){const k=set.dataset.pins;savePins(PIN_SETS[k]());renderModesList();if(hasKeyboard())$('#modesPins [data-pins="'+k+'"]')?.focus({preventScroll:true});return}
   if(e.target.closest('.mode-answer')){openAnswer();return}
@@ -159,28 +160,11 @@ function setupModes(){
   if(e.key==='Enter'){e.preventDefault();const first=$('#modesList .mode-pick');if(answerNow)openAnswer();else if(first)pickMode(first.dataset.mode)}
   else if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();$('#modesList .mode-answer,#modesList .mode-pick')?.focus()}// stopped here, or modesKeydown would move on from that icon
  });
- setupSheetDrag(box.querySelector('.modes-card'),'.modes-head',()=>closeModes(false));
- const how=$('#howModal .modal-card');setupSheetDrag(how,'.section-heading',closeHow);
-}
-// A sheet (phones): dragging its handle or the row under it (head) down closes it; let go early and it goes back up.
-// All modes and the ? dialog (the working, Tips, Functions, charts).
-let modesDragged=0;// when a drag last moved, so the click that ends it on the handle doesn't count as a press
-function setupSheetDrag(card,head,close){
- let d=null;
- card.addEventListener('pointerdown',e=>{
-  if(!modesSheet()||!e.target.closest('.modes-handle,'+head)||e.target.closest(head+' :is(button,input)'))return;
-  d={y:e.clientY,t:performance.now(),id:e.pointerId,dy:0};try{card.setPointerCapture(e.pointerId)}catch{}
- });
- card.addEventListener('pointermove',e=>{
-  if(!d||e.pointerId!==d.id)return;d.dy=Math.max(0,(e.clientY-d.y)/(window.__uiZoom||1));
-  if(d.dy>6)modesDragged=performance.now();
-  card.style.transition='none';card.style.transform='translateY('+d.dy+'px)';
- });
- const end=e=>{
-  if(!d||e.pointerId!==d.id)return;const speed=d.dy/Math.max(1,performance.now()-d.t),far=d.dy>90||(d.dy>24&&speed>.5);d=null;
-  card.style.transition='';if(far)close();else card.style.transform='';
- };
- card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);
+ // on phones both are sheets (sheet.js). All modes shows every icon it can; the working is mostly short, Tips and Functions open half way
+ const kb=()=>sheetKb,how=$('#howModal');
+ modesCard=makeSheet(box.querySelector('.modes-card'),{list:$('#modesList'),head:'.modes-handle,.modes-head',kb,on:()=>modesSheet()&&modesOpen(),part:h=>h<500?h:h*.88,close:()=>closeModes(false)});
+ howCard=makeSheet(how.querySelector('.modal-card'),{list:$('#howContent'),head:'.modes-handle,.section-heading',skip:'#toolChart',kb,on:()=>modesSheet()&&!how.classList.contains('hidden'),
+  part:h=>h<500?h:h*(how.matches('.help-open,.fn-open')?.6:.72),close:closeHow});
 }
 // Keys while the launcher is open stay in it (main.js asks first): Esc closes, Ctrl+K / ⌘K opens it from anywhere.
 function modesKeydown(e){

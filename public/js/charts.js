@@ -194,7 +194,7 @@ function historyChartData(){return historyItems().slice(0,30).reverse().map(x=>(
 function toggleHistoryChart(){
  const wrap=$('#historyChartWrap'),b=$('#historyChartButton');if(!wrap)return;
  const show=wrap.classList.contains('hidden');wrap.classList.toggle('hidden',!show);b?.setAttribute('aria-pressed',String(show));b?.classList.toggle('active',show);
- historyChartPick=null;if(show){const p=$('#historyPanel');if(!p.classList.contains('hidden'))p.classList.add('expanded');requestAnimationFrame(drawHistoryChart)}// room for the list under it
+ historyChartPick=null;if(show){if(!$('#historyPanel').classList.contains('hidden'))historySheet.snap(true);requestAnimationFrame(drawHistoryChart)}// room for the list under it
 }
 function drawHistoryChart(){
  const wrap=$('#historyChartWrap'),cv=$('#historyChart'),ro=$('#historyChartReadout');if(!wrap||!cv||wrap.classList.contains('hidden'))return;
