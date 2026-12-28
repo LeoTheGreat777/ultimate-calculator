@@ -80,6 +80,7 @@ Everything the app serves is in `public/` (the web root for both GitHub Pages an
 | `answers.js` | the search in All modes answers questions: "100 δολάρια σε ευρώ", "15% of 80", "200 GB στα 100 Mbps", calculations (`modeAnswer`, `readUnit`, `readCurrency`) |
 | `modes.js` | the All modes launcher (⊞): round icons in `MODE_ORDER`, search, Edit to pin (`uc-pins`), a sheet on phones (sheet.js) and a popover elsewhere, which tabs the strip shows (`stripModes`) |
 | `side.js` | big screens: History (left) and the working (right) beside the card, live (`refreshSide`, `renderSide`, `html.side-panels`) |
+| `pick.js` | the menus that pick a unit, currency or category: a window at the unit, a sheet on phones (`openPick`, `pickButton`, `pickKeydown`) |
 | `help.js` | Tips & shortcuts text (`HELP`: a key, a title and a text each) and `showHelp` |
 | `main.js` | keypad and button wiring, the desktop keyboard handler, start-up. Loaded last |
 
@@ -101,7 +102,7 @@ made for that part, so don't skip it.
 |---|---|
 | `docs/claude/calculator.md` | the Calculator: exact maths, limits, errors, carry, brackets, C/AC, ± and holding keys, Scientific, complex numbers, Memory, the working (?), copy and paste (numbers.js, calculator.js, complex.js, explain.js, memory.js, funcs.js, clip.js, undo.js, send.js) |
 | `docs/claude/tools.md` | the tools (VAT, Percent, Interest, Dates, Fuel, Energy, Subnet, Transfer, Hours, Compare, Numbers, Equations, Statistics, Programmer), Units, Currency, tool fields, switches, History per mode, tool charts (tools.js, units.js, currency.js, dates.js, numtools.js, stats.js, prog.js, net.js, transfer.js, hours.js, compare.js, history.js, charts.js) |
-| `docs/claude/screen.md` | layout and sizes: fitting the screen, long text, sideways phones, foldables, big screens (zoom), side panels, the tabs and All modes with its answers, pressing keys, dropdowns, the iPhone home-screen app (layout.js, side.js, sheet.js, modes.js, answers.js, ui.js, styles.css) |
+| `docs/claude/screen.md` | layout and sizes: fitting the screen, long text, sideways phones, foldables, big screens (zoom), side panels, the tabs and All modes with its answers, pressing keys, menus of units and currencies, the iPhone home-screen app (pick.js, layout.js, side.js, sheet.js, modes.js, answers.js, ui.js, styles.css) |
 | `docs/claude/look.md` | themes and own themes, round keys, the logo and icons, colours (theme.js, styles.css theme blocks, tools/make-icons.py) |
 | `docs/claude/app.md` | start-up and offline (sw.js, updates), home-screen shortcuts, the keyboard, Tips, screen readers (main.js, sw.js, help.js) |
 | `docs/claude/preview.md` | the `preview` branch |

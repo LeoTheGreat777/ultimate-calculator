@@ -92,7 +92,7 @@ function pasteText(text){
 // What a press on el can copy and paste: {el (flashed when copied), copy() -> text, paste(text),
 // value() -> the number to send to another mode (send.js) or null}, or null.
 function clipTarget(el){
- if(!el?.closest||mode==='graph'||el.closest('button,select,a,#clipMenu'))return null;
+ if(!el?.closest||mode==='graph'||el.closest('button,a,#clipMenu'))return null;
  if(mode==='units'){
   const input=el.closest('.unit-row')?.querySelector('.unit-value');if(!input)return null;
   const side=input.id==='unitValueTo'?'to':'from';
@@ -152,7 +152,7 @@ function closeClipMenu(){const m=$('#clipMenu');if(!m||m.classList.contains('hid
  document.addEventListener('keydown',e=>{if(clipMenuOpen()&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeClipMenu()}},true);
  addEventListener('resize',closeClipMenu);
  // Ctrl+C / Ctrl+V with no text box in use: copy what the screen shows, paste where the keys type
- const textBoxInUse=()=>{const a=document.activeElement;return a?.matches?.('input:not([readonly]),textarea,select')||!!getSelection()?.toString()};
- document.addEventListener('copy',e=>{if(e.defaultPrevented||textBoxInUse()||mode==='graph')return;const v=copyValue();if(!v)return;e.preventDefault();e.clipboardData?.setData('text/plain',v);setTimeout(recordModeHistory,0);flashCopied(mode==='units'?unitValueEl(unitSource==='to'?'from':'to'):$('#result'))});
- document.addEventListener('paste',e=>{if(e.defaultPrevented||textBoxInUse()||mode==='graph'||!$('#howModal').classList.contains('hidden'))return;const x=e.clipboardData?.getData('text');if(x==null)return;e.preventDefault();pasteText(x)});
+ const textBoxInUse=()=>{const a=document.activeElement;return a?.matches?.('input:not([readonly]),textarea')||!!getSelection()?.toString()};
+ document.addEventListener('copy',e=>{if(e.defaultPrevented||pickOpen()||textBoxInUse()||mode==='graph')return;const v=copyValue();if(!v)return;e.preventDefault();e.clipboardData?.setData('text/plain',v);setTimeout(recordModeHistory,0);flashCopied(mode==='units'?unitValueEl(unitSource==='to'?'from':'to'):$('#result'))});
+ document.addEventListener('paste',e=>{if(e.defaultPrevented||pickOpen()||textBoxInUse()||mode==='graph'||!$('#howModal').classList.contains('hidden'))return;const x=e.clipboardData?.getData('text');if(x==null)return;e.preventDefault();pasteText(x)});
 }

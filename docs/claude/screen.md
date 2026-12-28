@@ -60,7 +60,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   font) the logo goes (`.brand.no-mark`) and it may shrink to 10px. Never "…"; measured with a Range, to a fraction of a pixel.
 - **Popular phone sizes** (`phone_sizes` in the tests, `--phones` runs only it): every tab and kind filled with long values
   (`PHONE_TABS`; Scientific with 2nd and a complex result too) and every sheet and popup (`PHONE_SHEETS`: All modes and its Edit, History,
-  ⋯, the working, Tips, theme menu, own theme editor) on the phones in `PHONES`, in both languages, each checked by
+  ⋯, the working, Tips, theme menu, own theme editor, the menus of units and currencies) on the phones in `PHONES`, in both languages, each checked by
   `tests/layout_probe.js`: text over other text, text cut by a box that hides (not one that scrolls, not `fade-start/-end`
   scrolling, not a line clamp), text or boxes off the screen, text wider than its button, a number cut in its field, keys under
   30px and buttons or fields under 30×30 (sideways 24, like the kind switches). Sizes are what the browser leaves the page with
@@ -72,7 +72,7 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   A new tab or kind goes into `PHONE_TABS`, a new sheet or popup into `PHONE_SHEETS`.
 - **Touch areas:** every button and field is at least 30×30 px to a finger (`touch_areas` and `phone_sizes` in the tests; Statistics' chips are 30px tall, All modes' All | Default | None switch has a hit area). Small buttons (Tips,
   ?, Graph's buttons) look the same but get an invisible hit area (`::after`, "Bigger touch areas" at the end of styles.css;
-  a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' names and category menu are see-through selects over their text.
+  a static button becomes `position:relative;inset:auto` for it: without inset:auto its right/bottom from the absolute layout move it, which put ? on the mode tabs); Units' names and category menu are clear buttons over their text (pick.js).
   A kind switch is at least 30px tall upright, even when tightened (sideways 24px). Field labels and kind switch buttons count as cut by exact width (`labelCut`); a cut one takes its short form, then a smaller font (`fitShortLabels`, run at the end of `fitLayout`). The tests also check 320×568 with a wider font (the GitHub runner's fonts measure wider). Don't add fixed pixel heights per screen size or device; let `fitLayout` handle it,
   and call it after anything that changes the layout's height. Phones held sideways (any window wider than tall and
   at most 500px high, with a mouse also at least 640px wide, or a foldable's wide inner screen: Foldables below) get the landscape layout: keypad on the right, the rest on the left (`fitLandscape`,
@@ -194,10 +194,12 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   scrolls inside it (`#howContent`). Everywhere else it is a dialog in the middle. Open it with `openHow(kind)`, close it with `closeHow()`: `.open` is its open state, so
   a press half-way turns it back from where it is. `closeHow` sets `.hidden` at once for the rest of the app, and `.leaving` keeps it drawn at its size until it has gone.
   The page behind is only dimmed: a blur there made it stutter. With reduced motion it only fades.
-- **Dropdowns:** on desktop Chrome/Edge the unit menus (Units, Currency, Transfer's units) use `appearance: base-select`,
-  styled like the app; phones keep native pickers. While a dropdown has focus the global keydown handler leaves keys to it.
-  These selects have clear text and lie over the unit shown (tools.md; Units: `.unit-unit`, `.unit-all`). Transfer's general rule sets `appearance:none`, so
-  the base-select rule for them needs the higher specificity it has; their menus have group titles (`optgroup`).
+- **Menus that pick a unit, currency or category** (pick.js: Units, Currency, Transfer, Compare): the app's own on every device and in every theme, no native picker.
+  At `modesSheet` sizes a sheet with a title (`pickCard`, floats at 60%), elsewhere a window at the unit pressed (`placePick`: under it, or over it when there is
+  more room; its left edge on the unit's, its right edge in the right half of the app; 440px tall at most). A `<select class="pick-select">` holds the choices and the value and sends `change`,
+  as code and tests expect, but can't be pressed or tabbed to; `pickButton()` right after it is the clear button that opens the menu (`openPick(select)`), named by
+  `data-label` and the choice (`syncPick`, call it when either changes). `optgroup`s become titles. A currency shows its sign in a circle (`currencySign`, from Intl), its name and code; a unit its symbol.
+  While it is open every key stays in it (`pickKeydown`): arrows, Home, End, Enter, Esc, letters jump to a name or code. After a pick nothing has the focus, so the keys type numbers. A new menu: the same three parts, and a line in `PHONE_SHEETS`.
 - **Pressing keys** (`setupPressFeedback`, ui.js), the same with a mouse and a finger, like the iPhone's calculator:
   every key in `#keypad` lights up the moment it's pressed (`.pressed`, a `::after` layer of `--text`, so it suits every
   key colour and theme), held a moment longer it grows (after .09s, easing out over .3s, to scale 1.12, over its neighbours, `will-change`

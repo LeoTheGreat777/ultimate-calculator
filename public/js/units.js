@@ -42,13 +42,13 @@ const UNIT_PILLS=['length','mass','volume','temperature','area','speed','time'];
 const SWAP_ICON='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13V3M2.4 5.6 5 3l2.6 2.6M11 3v10M8.4 10.4 11 13l2.6-2.6"/></svg>';
 function fitUnitPills(){
  const box=$('#calculatorDisplay .unit-cats');if(!box)return;
- const now=$('#unitCategory').value,pills=[...box.children];
+ const now=$('#unitCategory').value,pills=[...box.children];syncPick($('#unitCategory'));
  for(const b of pills){const on=b.dataset.cat===now;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);b.style.display=''}
  for(const b of pills.slice().reverse()){if(box.scrollWidth<=box.clientWidth)break;if(b.dataset.cat!==now)b.style.display='none'}
 }
 // The units' names in the tiles; one that would reach the swap button shows the unit's symbol or the currency's code.
 function fitUnitNames(){
- for(const sel of document.querySelectorAll('.unit-unit select')){const b=sel.previousElementSibling;b.textContent=sel.selectedOptions[0]?.textContent||'';if(b.scrollWidth>b.clientWidth)b.textContent=sel.value}
+ for(const sel of document.querySelectorAll('.unit-unit select')){const b=sel.previousElementSibling;b.textContent=sel.selectedOptions[0]?.textContent||'';if(b.scrollWidth>b.clientWidth)b.textContent=sel.value;syncPick(sel)}
 }
 function renderUnitsDisplay(){
  const d=$('#calculatorDisplay');
@@ -56,11 +56,11 @@ function renderUnitsDisplay(){
  // The Currency tab is this screen with the category fixed (no menu; the rate and its date instead, currency.js).
  const cur=unitView==='currency',cats=cur?['currency']:Object.keys(units).filter(x=>x!=='currency');
  // ? and the category (the ones there is room for as pills, all of them under All), then two tiles with the swap button between them
- const tile=(side,id)=>'<div class="unit-row" data-unit-row="'+side+'"><input id="unitValue'+id+'" class="unit-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+esc(t(side))+'"><div class="unit-unit"><b aria-hidden="true"></b><select id="unit'+id+'" aria-label="'+esc(t(side))+'"></select></div></div>';
+ const tile=(side,id)=>'<div class="unit-row" data-unit-row="'+side+'"><input id="unitValue'+id+'" class="unit-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="'+esc(t(side))+'"><div class="unit-unit"><b aria-hidden="true"></b><select id="unit'+id+'" '+PICK_SELECT+' data-label="'+esc(t(side))+'"></select>'+pickButton()+'</div></div>';
  d.innerHTML='<div class="unit-bar'+(cur?' currency':'')+'"><button id="unitHow" class="unit-chip unit-how" type="button" aria-label="'+esc(t('how'))+'" title="'+esc(t('how'))+'">?</button>'
   +(cur?'<button id="rateInfo" class="rate-info" type="button" aria-label="'+esc(t('ratesRefresh'))+'" title="'+esc(t('ratesRefresh'))+'"></button>'
    :'<div class="unit-cats" role="group" aria-label="'+esc(t('category'))+'">'+UNIT_PILLS.map(x=>'<button class="unit-chip" type="button" data-cat="'+x+'">'+esc(t(x))+'</button>').join('')+'</div>')
-  +'<div class="unit-chip unit-all'+(cur?' hidden':'')+'"><span aria-hidden="true">'+esc(t('allUnits'))+'</span><select id="unitCategory" aria-label="'+esc(t('category'))+'">'+cats.map(x=>'<option value="'+x+'">'+esc(t(x))+'</option>').join('')+'</select></div></div>'
+  +'<div class="unit-chip unit-all'+(cur?' hidden':'')+'"><span aria-hidden="true">'+esc(t('allUnits'))+'</span><select id="unitCategory" '+PICK_SELECT+' data-label="'+esc(t('category'))+'">'+cats.map(x=>'<option value="'+x+'">'+esc(t(x))+'</option>').join('')+'</select>'+pickButton()+'</div></div>'
   +'<div class="unit-rows">'+tile('from','From')+'<button id="unitSwap" class="unit-swap" type="button" aria-label="'+esc(t('swap'))+'">'+SWAP_ICON+'</button>'+tile('to','To')+'</div>';
  const cat=$('#unitCategory');
  cat.value=cur?'currency':window._unitCategory||'length';
@@ -84,7 +84,7 @@ function renderUnitsDisplay(){
    };
    input.addEventListener('click',activate);
    row?.addEventListener('click',e=>{
-     if(e.target.closest('select'))return;
+     if(e.target.closest('.pick'))return;
      activate();
    });
  };
@@ -101,7 +101,6 @@ function renderUnitsDisplay(){
    unitReplaceOnNextKey=true;
    populateUnits(true);
    convertUnitExpression(unitSource);
-   setTimeout(()=>cat.blur(),0);
  });
 
  const handleUnitChange=select=>{
@@ -112,11 +111,8 @@ function renderUnitsDisplay(){
    unitReplaceOnNextKey=unitReplaceOnNextKey||!unitSourceTyped;// a finished value stays one: the next digit starts a new number
    convertUnitExpression(source);
  };
- // After picking from a menu, the keyboard goes straight back to typing numbers.
- // (blur after the menu has closed: closing a menu hands the focus back to it)
- const release=sel=>setTimeout(()=>sel.blur(),0);
- $('#unitFrom').addEventListener('change',()=>{handleUnitChange($('#unitFrom'));release($('#unitFrom'))});
- $('#unitTo').addEventListener('change',()=>{handleUnitChange($('#unitTo'));release($('#unitTo'))});
+ $('#unitFrom').addEventListener('change',()=>handleUnitChange($('#unitFrom')));
+ $('#unitTo').addEventListener('change',()=>handleUnitChange($('#unitTo')));
 
  $('#unitSwap').addEventListener('click',()=>{
    const a=$('#unitFrom'),b=$('#unitTo');

@@ -48,12 +48,17 @@ function hslRgb([h,s,l]){
 }
 // A background stays in its group: a dark theme's at most as bright as navy (luminance 0.02), a light theme's at least
 // 0.72 (a pale tint). Only its lightness changes, so the colour keeps its hue.
+const themeBgLum=group=>group==='dark'?.02:.72;
+// The lightness where a hue and saturation reach that limit: a dark background's lightest, a light one's darkest
+function themeBgEdge(h,s,group){
+ const limit=themeBgLum(group);let lo=0,hi=1;
+ for(let i=0;i<24;i++){const mid=(lo+hi)/2;if(relLum(hslRgb([h,s,mid]))<=limit)lo=mid;else hi=mid}
+ return group==='dark'?lo:hi;
+}
 function clampThemeBg(hex,group){
- const [h,s,l]=rgbHsl(hexRgb(hex)),lumAt=x=>relLum(hslRgb([h,s,x])),dark=group==='dark',limit=dark?.02:.72;
- if(dark?lumAt(l)<=limit:lumAt(l)>=limit)return hex.toLowerCase();
- let lo=dark?0:l,hi=dark?l:1;
- for(let i=0;i<24;i++){const mid=(lo+hi)/2;if((lumAt(mid)<=limit)===dark)(dark?lo=mid:hi=mid);else(dark?hi=mid:lo=mid)}
- return rgbHex(hslRgb([h,s,dark?lo:hi]));
+ const c=hexRgb(hex),lum=relLum(c),limit=themeBgLum(group);
+ if(group==='dark'?lum<=limit:lum>=limit)return hex.toLowerCase();
+ const [h,s]=rgbHsl(c);return rgbHex(hslRgb([h,s,themeBgEdge(h,s,group)]));
 }
 function deriveTheme(group,bgHex,accentHex){
  const dark=group==='dark',W=[255,255,255],K=[0,0,0],A=hexRgb(accentHex),B=hexRgb(clampThemeBg(bgHex,group));
@@ -253,24 +258,69 @@ function openThemeEditor(g){
   document.body.appendChild(ed);
   ed.addEventListener('click',e=>{
    if(e.target.closest('[data-te-close]')){closeThemeEditor();return}
+   const any=e.target.closest('[data-te-any]');if(any){openThemeMix(any.dataset.teAny);return}
+   if(e.target.closest('[data-te-back]')){closeThemeMix();return}
    const r=e.target.closest('[data-te-recent]');if(r){const x=themeRecent[themeDraft.group][+r.dataset.teRecent];if(x)setDraft(x);return}
    const s=e.target.closest('[data-te-colour]');if(s)setDraft({[s.closest('[data-te-row]').dataset.teRow]:s.dataset.teColour});
   });
-  ed.addEventListener('input',e=>{const i=e.target.closest('input[type=color]');if(i)setDraft({[i.dataset.tePick]:i.value},i)});
+  ed.addEventListener('input',e=>{
+   const i=e.target;if(!themeMix)return;
+   if(i.dataset.teSlide){themeMix[i.dataset.teSlide]=+i.value/(i.dataset.teSlide==='h'?1:1000);if(i.dataset.teSlide==='h'){if(themeMix.s<.05)themeMix.s=.7;if(themeMix.t<.02||themeMix.t>.98)themeMix.t=.5}mixChanged()}// a hue shows only on a colour: black, white and grey get some
+   else if(i.matches('.te-hex')){const v='#'+i.value.trim().replace(/^#/,'');if(HEX_RE.test(v)){setDraft({[themeMix.which]:v});themeMix={which:themeMix.which,...mixOf(themeDraft[themeMix.which],themeMix.which)};syncThemeMix(i)}}
+  });
+  ed.addEventListener('change',e=>{if(e.target.matches('.te-hex'))syncThemeMix()});// what was typed, as it is used
+  // a press anywhere on a slider takes its knob there (iPhone only moves a knob that is held)
+  const slide=e=>{const i=e.target,r=i.getBoundingClientRect(),knob=34*(window.__uiZoom||1);i.value=+i.min+(i.max-i.min)*Math.max(0,Math.min(1,(e.clientX-r.left-knob/2)/(r.width-knob)));i.dispatchEvent(new Event('input',{bubbles:true}))};
+  ed.addEventListener('pointerdown',e=>{if(!e.target.matches('.te-slider')||e.button>0)return;e.preventDefault();if(hasKeyboard())e.target.focus({preventScroll:true,focusVisible:false});try{e.target.setPointerCapture(e.pointerId)}catch{}e.target.dataset.held='1';slide(e)});
+  ed.addEventListener('pointermove',e=>{if(e.target.dataset?.held)slide(e)});
+  for(const k of ['pointerup','pointercancel','lostpointercapture'])ed.addEventListener(k,e=>{if(e.target.dataset)delete e.target.dataset.held});
  }
- renderThemeEditor();ed.classList.remove('hidden');
+ themeMix=null;renderThemeEditor();ed.classList.remove('hidden');
  writeCustomCss();applyTheme();
  if(hasKeyboard())(ed.querySelector('[data-te-row="bg"] [aria-checked="true"]')||ed.querySelector('[data-te-row="bg"] .te-sw'))?.focus({preventScroll:true});
 }
-// A change of background and/or accent. The colours on screen follow at most once a frame (the picker sends many while dragging).
+/* Any colour: three sliders in place of the swatches, the app's own (each device's colour picker looks different, and Android's
+   doesn't follow the theme). themeMix: which colour, h 0–360, s and t 0–1. t is how light it is: from black to white for the accent;
+   for the background only as light (or dark) as its group allows, so the whole slider does something. */
+let themeMix=null;
+const mixHex=({which,h,s,t})=>{
+ const edge=which==='bg'?themeBgEdge(h,s,themeDraft.group):0,l=which!=='bg'?t:themeDraft.group==='dark'?t*edge:edge+t*(1-edge);
+ return rgbHex(hslRgb([h,s,l]));
+};
+function mixOf(hex,which){
+ const [h,s,l]=rgbHsl(hexRgb(hex)),edge=which==='bg'?themeBgEdge(h,s,themeDraft.group):0;
+ return {h:s?h:themeMix?.h??h,s,t:Math.max(0,Math.min(1,which!=='bg'?l:themeDraft.group==='dark'?l/edge:edge<1?(l-edge)/(1-edge):1))};// a grey has no hue: the slider stays
+}
+function openThemeMix(which){themeMix={which,...mixOf(themeDraft[which],which)};renderThemeEditor();if(hasKeyboard())$('#themeEditor .te-slider').focus({preventScroll:true})}
+function closeThemeMix(){const w=themeMix?.which;themeMix=null;renderThemeEditor();if(hasKeyboard())$('#themeEditor [data-te-any="'+w+'"]')?.focus({preventScroll:true})}
+function mixChanged(){setDraft({[themeMix.which]:mixHex(themeMix)});syncThemeMix()}
+const BACK_ARROW='<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function teMixHtml(){
+ const slider=(k,name,max)=>'<label class="te-slide"><span>'+esc(t(name))+'</span><input class="te-slider" type="range" min="0" max="'+max+'" step="1" data-te-slide="'+k+'" data-mi="mix-'+k+'"></label>';
+ return '<div class="te-mix"><div class="te-now"><i aria-hidden="true"></i><input class="te-hex" type="text" maxlength="7" autocomplete="off" spellcheck="false" data-mi="mix-hex" aria-label="'+esc(t('themeHex'))+'"'+(isMobileDevice()?' readonly inputmode="none"':'')+'></div>'+
+  slider('h','themeHue',360)+slider('s','themeSat',1000)+slider('t','themeLightness',1000)+'</div>';
+}
+// The colour, its code, the knobs and the tracks (except: the field being typed in stays as typed)
+function syncThemeMix(except){
+ const box=$('#themeEditor .te-mix');if(!box||!themeMix)return;
+ const hex=mixHex(themeMix),track=(n,f)=>'linear-gradient(90deg,'+Array.from({length:n+1},(_,i)=>f(i/n)+' calc(17px + (100% - 34px)*'+(i/n)+')').join(',')+')';
+ box.style.setProperty('--c',hex);
+ const code=box.querySelector('.te-hex');if(code!==except)code.value=hex;
+ for(const i of box.querySelectorAll('.te-slider')){
+  const k=i.dataset.teSlide,v=Math.round(themeMix[k]*(k==='h'?1:1000));if(+i.value!==v)i.value=v;
+  i.setAttribute('aria-valuetext',k==='h'?v+'°':Math.round(v/10)+'%');
+  i.style.setProperty('--track',k==='h'?track(12,x=>rgbHex(hslRgb([x*360,1,.5]))):track(8,x=>mixHex({...themeMix,[k]:x})));
+ }
+}
+// A change of background and/or accent. The colours on screen follow at most once a frame (a slider sends many while dragged).
 let themeDraftFrame=0;
-function setDraft(change,fromInput){
+function setDraft(change){
  if(!themeDraft)return;
  for(const k of ['bg','accent']){
   const v=change[k];if(!HEX_RE.test(v||''))continue;
   themeDraft[k]=k==='bg'?clampThemeBg(v,themeDraft.group):v.toLowerCase();
  }
- updateThemeEditor(fromInput);
+ updateThemeEditor();
  if(!themeDraftFrame)themeDraftFrame=requestAnimationFrame(()=>{themeDraftFrame=0;if(themeDraft){writeCustomCss();applyTheme()}});
 }
 // The whole panel: on opening and after a language change.
@@ -279,23 +329,24 @@ function renderThemeEditor(){
  const g=themeDraft.group,focused=document.activeElement?.closest?.('#themeEditor [data-mi]')?.dataset.mi;
  const row=(which,list)=>'<div class="te-label" id="te-'+which+'">'+esc(t(which==='bg'?'themeBg':'themeAccent'))+'</div><div class="te-row" role="radiogroup" aria-labelledby="te-'+which+'" data-te-row="'+which+'">'+
    list.map(c=>'<button type="button" class="te-sw" role="radio" aria-label="'+c+'" data-te-colour="'+c+'" data-mi="'+which+c+'" style="--c:'+c+'"></button>').join('')+
-   '<label class="te-sw te-any" title="'+esc(t('themeAnyColour'))+'"><input type="color" data-te-pick="'+which+'" data-mi="'+which+'-any" aria-label="'+esc(t('themeAnyColour'))+'"></label></div>';
- ed.innerHTML='<div class="section-heading"><h2 id="themeEditorTitle">'+esc(t(g==='light'?'themeCustomLight':'themeCustomDark'))+'</h2><button type="button" class="modal-close" data-te-close data-mi="close" aria-label="'+esc(t('close'))+'" title="'+esc(t('close'))+'">×</button></div>'+
+   '<button type="button" class="te-sw te-any" data-te-any="'+which+'" data-mi="'+which+'-any" aria-label="'+esc(t('themeAnyColour'))+'" title="'+esc(t('themeAnyColour'))+'"></button></div>';
+ const close='<button type="button" class="modal-close" data-te-close data-mi="close" aria-label="'+esc(t('close'))+'" title="'+esc(t('close'))+'">×</button>';
+ if(themeMix)ed.innerHTML='<div class="section-heading"><button type="button" class="te-back" data-te-back data-mi="back" aria-label="'+esc(t('themeBack'))+'" title="'+esc(t('themeBack'))+'">'+BACK_ARROW+'</button><h2 id="themeEditorTitle">'+esc(t(themeMix.which==='bg'?'themeBg':'themeAccent'))+'</h2>'+close+'</div>'+teMixHtml();
+ else ed.innerHTML='<div class="section-heading"><h2 id="themeEditorTitle">'+esc(t(g==='light'?'themeCustomLight':'themeCustomDark'))+'</h2>'+close+'</div>'+
   row('bg',THEME_BG_SWATCHES[g])+row('accent',THEME_ACCENT_SWATCHES)+
   '<div class="te-recent-wrap"><div class="te-label" id="te-recent">'+esc(t('themeRecent'))+'</div><div class="te-row" role="radiogroup" aria-labelledby="te-recent" data-te-recent-row></div></div>';
- updateThemeEditor();
+ if(themeMix)syncThemeMix();else updateThemeEditor();
  if(focused)ed.querySelector('[data-mi="'+focused+'"]')?.focus({preventScroll:true});
 }
-// Marks the chosen swatches and refreshes Recent, without replacing the colour inputs (one may have its picker open).
-function updateThemeEditor(activeInput){
- const ed=$('#themeEditor');if(!ed||!themeDraft)return;
+// Marks the chosen swatches and refreshes Recent.
+function updateThemeEditor(){
+ const ed=$('#themeEditor');if(!ed||!themeDraft||themeMix)return;
  for(const which of ['bg','accent']){
   const v=themeDraft[which],rowEl=ed.querySelector('[data-te-row="'+which+'"]');if(!rowEl)continue;
   let found=false;
   rowEl.querySelectorAll('[data-te-colour]').forEach(b=>{const on=b.dataset.teColour===v;found=found||on;b.setAttribute('aria-checked',on)});
-  const any=rowEl.querySelector('.te-any'),input=any.querySelector('input');
+  const any=rowEl.querySelector('.te-any');
   any.classList.toggle('on',!found);any.style.setProperty('--c',v);
-  if(input!==activeInput)input.value=v;
  }
  const rec=ed.querySelector('[data-te-recent-row]'),list=themeRecent[themeDraft.group];
  const focusedRecent=document.activeElement?.closest?.('[data-te-recent]')?.dataset.teRecent;
@@ -324,16 +375,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)keepThemeDr
 addEventListener('pagehide',keepThemeDraft);// a reload or a closed tab with the panel open keeps the colours too
 // a press anywhere outside the panel closes it (and still does what it does there)
 document.addEventListener('pointerdown',e=>{if(themeEditorOpen()&&!eventInside(e,'#themeEditor'))closeThemeEditor()},true);
-// Keys while the editor is open: Esc and Enter close it (Enter on a swatch picks it first), ← → move through a row
+// Keys while the editor is open: Esc and Enter close it (Enter on a swatch picks it first; Esc in Any colour goes back to the swatches), ← → move through a row
 // of swatches and pick, Tab moves between rows; nothing reaches the calculator.
 function themeEditorKeydown(e){
  if(!themeEditorOpen())return false;
  const a=document.activeElement,sw=a?.closest?.('#themeEditor .te-sw');
- if(e.key==='Escape'){e.preventDefault();closeThemeEditor()}
- else if(e.key==='Enter'){e.preventDefault();if(sw&&a.tagName==='BUTTON')a.click();closeThemeEditor()}
+ if(e.key==='Escape'){e.preventDefault();if(themeMix)closeThemeMix();else closeThemeEditor()}
+ else if(e.key==='Enter'){e.preventDefault();if(a?.matches?.('[data-te-any],[data-te-back]')){a.click();return true}if(sw)a.click();closeThemeEditor()}
  else if(sw&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){
   e.preventDefault();
-  const items=[...sw.closest('.te-row').querySelectorAll('button.te-sw')],i=items.indexOf(sw),n=items[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+items.length)%items.length];
+  const items=[...sw.closest('.te-row').querySelectorAll('.te-sw:not(.te-any)')],i=items.indexOf(sw),n=items[(i+(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)+items.length)%items.length];
   n?.focus({preventScroll:true});n?.click();
  }
  return true;

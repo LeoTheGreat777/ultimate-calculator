@@ -514,7 +514,7 @@ function setupPressFeedback(){
 // keyFor: the on-screen key that does what this press will do (the same rules as main.js's keydown), or null.
 function keyFor(e){
  const k=e.key,el=document.activeElement,pad=s=>$('#keypad button'+s);
- if(k==='Unidentified'||!$('#howModal').classList.contains('hidden')||!$('#historyPanel').classList.contains('hidden')||modesOpen()||themeEditorOpen()||el?.closest?.('select,input[type=date],.cal-pop'))return null;
+ if(k==='Unidentified'||!$('#howModal').classList.contains('hidden')||!$('#historyPanel').classList.contains('hidden')||modesOpen()||themeEditorOpen()||pickOpen()||el?.closest?.('input[type=date],.cal-pop')||k==='Enter'&&el?.matches?.('.pick'))return null;
  if(e.ctrlKey||e.metaKey||e.altKey){
   const m=mode==='calc'&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&MEM_SHORTCUTS[k.toLowerCase()];
   return m?pad('[data-mem="'+m+'"]'):null;

@@ -1466,13 +1466,23 @@ async def own_themes(browser, url):
     check(L + 'a swatch recolours the app at once', await p.evaluate(var % '--accent') == '#ff4fa3')
     await p.keyboard.press('5')
     check(L + 'keys go to the editor, not the calculator', await p.evaluate(R) == '12')
-    # the device's colour picker sends many changes while dragging: the input must stay (else the picker closes)
-    st = await p.evaluate("""(async()=>{const i=document.querySelector('[data-te-pick=accent]');
-      for(const c of ['#ff0000','#ff8800','#22cc66']){i.value=c;i.dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>requestAnimationFrame(r))}
-      await new Promise(r=>requestAnimationFrame(r));
-      return [i.isConnected,document.querySelector('[data-te-pick=accent]')===i,themeEditorOpen(),themeDraft.accent,
-        getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),i.closest('.te-any').classList.contains('on')]})()""")
-    check(L + 'dragging in the colour picker keeps it open and recolours live', st[:4] == [True, True, True, '#22cc66'] and st[4] != '#ff4fa3' and st[5], st)
+    # any colour: three sliders of the app's own; dragging one recolours the app, a code can be typed, Esc goes back
+    await p.click('[data-te-any=accent]')
+    r = await p.evaluate("(()=>{const r=document.querySelector('[data-te-slide=h]').getBoundingClientRect();return [r.x,r.y+r.height/2,r.width]})()")
+    await p.mouse.move(r[0] + r[2] * .9, r[1])
+    await p.mouse.down()
+    await p.mouse.move(r[0] + r[2] / 2, r[1], steps=4)
+    await p.wait_for_timeout(50)
+    st = await p.evaluate("[Math.round(rgbHsl(hexRgb(themeDraft.accent))[0]),themeEditorOpen(),document.querySelector('.te-hex').value===themeDraft.accent]")
+    accent = await p.evaluate(var % '--accent')
+    await p.mouse.up()
+    check(L + 'any colour: dragging the hue to the middle makes it cyan, live', abs(st[0] - 180) < 3 and st[1:] == [True, True] and accent != '#ff4fa3', [st, accent])
+    await p.fill('.te-hex', '22cc66')
+    st = await p.evaluate("[themeDraft.accent,Math.round(themeMix.h),+document.querySelector('[data-te-slide=h]').value]")
+    check(L + 'any colour: a typed code moves the sliders', st == ['#22cc66', 144, 144], st)
+    await p.keyboard.press('Escape')
+    st = await p.evaluate("[themeEditorOpen(),!!document.querySelector('.te-mix'),document.querySelector('[data-te-any=accent]').classList.contains('on')]")
+    check(L + 'any colour: Esc goes back to the swatches, its own is ringed', st == [True, False, True], st)
     await p.keyboard.press('Escape')
     st = await p.evaluate("[themeEditorOpen(),theme,document.documentElement.dataset.theme,JSON.parse(localStorage.getItem('uc-custom-themes')).dark.accent]")
     check(L + 'Esc closes and keeps the colours', st == [False, 'custom-dark', 'custom-dark', '#22cc66'], st)
@@ -1514,7 +1524,9 @@ async def own_themes(browser, url):
     await p.evaluate("setLanguage('en')")
     await p.wait_for_timeout(500)
     # any colour: a background is kept in its group (a white one for a dark theme becomes dark)
-    await p.evaluate("(()=>{const i=document.querySelector('[data-te-pick=bg]');i.value='#ffffff';i.dispatchEvent(new Event('input',{bubbles:true}))})()")
+    await p.click('[data-te-any=bg]')
+    await p.fill('.te-hex', '#ffffff')
+    await p.click('[data-te-back]')
     st = await p.evaluate("[themeDraft.bg,relLum(hexRgb(themeDraft.bg))<=0.021,document.querySelector('#themeEditor .te-any').classList.contains('on')]")
     check(L + 'any colour: a dark theme\'s background stays dark', st[1:] == [True, True], st)
     await p.click('#themeEditor [data-te-close]')
@@ -1540,10 +1552,16 @@ async def own_themes(browser, url):
     checked = await p.evaluate("[...document.querySelectorAll('#themeMenu [data-theme-pick][aria-checked=true]')].map(e=>e.dataset.themePick)")
     check(L + 'with Match device one light and one dark are checked', checked == ['paper', 'custom-dark'] and await p.evaluate('themeMenuOpen()'), checked)
     await p.emulate_media(color_scheme='light')
-    await p.wait_for_timeout(100)
+    for _ in range(30):  # up to 3 s: a slow computer is late
+        await p.wait_for_timeout(100)
+        if await p.evaluate(T) == 'paper':
+            break
     check(L + 'a light device shows the light one', await p.evaluate(T) == 'paper')
     await p.emulate_media(color_scheme='dark')
-    await p.wait_for_timeout(100)
+    for _ in range(30):  # up to 3 s: a slow computer is late
+        await p.wait_for_timeout(100)
+        if await p.evaluate(T) == 'custom-dark':
+            break
     check(L + 'a dark device shows the dark one', await p.evaluate(T) == 'custom-dark')
     await p.reload()
     await p.wait_for_timeout(300)
@@ -3745,8 +3763,8 @@ async def transfer(browser, url):
     shown = "[...document.querySelectorAll('#toolPanel .xf-unit b')].map(b=>b.textContent)"
     working = "howData.steps.map(s=>s.title+': '+s.text).join(' | ')"
     await p.evaluate("switchMode('transfer')")
-    st = await p.evaluate(f"[toolKind.transfer,[...document.querySelectorAll('#toolPanel input[data-tool-input]')].map(i=>i.id),{shown},document.querySelector('#result').textContent,document.querySelector('select[data-xf=xfSpeed]').getAttribute('aria-label')]")
-    check(L + 'opens on Time: size, speed and overhead, in GB and Mbps', st == ['time', ['xfSize', 'xfSpeed', 'xfLoss'], ['GB', 'Mbps'], '0', 'Speed: unit'], st)
+    st = await p.evaluate(f"[toolKind.transfer,[...document.querySelectorAll('#toolPanel input[data-tool-input]')].map(i=>i.id),{shown},document.querySelector('#result').textContent,document.querySelector('select[data-xf=xfSpeed]').nextElementSibling.getAttribute('aria-label')]")
+    check(L + 'opens on Time: size, speed and overhead, in GB and Mbps', st == ['time', ['xfSize', 'xfSpeed', 'xfLoss'], ['GB', 'Mbps'], '0', 'Speed: unit: Mbps'], st)
     got = await p.evaluate(put, ['time', {'xfSpeed': 'Gbps'}, {'xfSize': '200', 'xfSpeed': '1'}])
     check(L + '200 GB at 1 Gbps takes 26 min 40 s', got == ['26 min 40 s', '1 Gbps = 125 MB/s'], got)
     st = await p.evaluate(f"[howData.formula,{working},howData.result]")
@@ -3861,17 +3879,15 @@ async def transfer(browser, url):
     st = await p.evaluate(f"[xfSize.value,xfSpeed.value,document.querySelector('#result').textContent,{shown}]")
     check(L + 'AC empties the fields; the units stay', st == ['', '', '0', ['GB', 'Gbps']], st)
 
-    # a computer: a click reaches the menu (it lies over the unit); after a unit is picked the keyboard types into its field
-    await p.click('select[data-xf="xfSpeed"]')
-    await p.wait_for_timeout(200)
-    st = await p.evaluate("document.activeElement?.closest('select')?.dataset.xf")  # the menu itself, or the unit in it that is picked
-    await p.keyboard.press('Escape')
-    await p.select_option('select[data-xf="xfSpeed"]', 'MB/s')
+    # a computer: a click reaches the button over the unit; after a unit is picked the keyboard types into its field
+    await p.click('select[data-xf="xfSpeed"]+.pick')
+    st = await p.evaluate("pickFor?.dataset.xf")
+    await p.click('.pick-option[data-value="MB/s"]')
     await p.wait_for_timeout(150)
     await p.keyboard.type('125')
     await p.keyboard.press('Tab')
-    got = await p.evaluate(f"[xfSpeed.value,{shown},document.activeElement?.tagName+' '+document.activeElement?.dataset?.xf]")
-    check(L + 'the menu opens on a click; a unit picked, the keyboard types into its field; Tab goes on to its menu', st == 'xfSpeed' and got == ['125', ['GB', 'MB/s'], 'SELECT xfSpeed'], [st, got])
+    got = await p.evaluate(f"[xfSpeed.value,{shown},document.activeElement?.className+' '+document.activeElement?.previousElementSibling?.dataset?.xf]")
+    check(L + 'the menu opens on a click; a unit picked, the keyboard types into its field; Tab goes on to its menu', st == 'xfSpeed' and got == ['125', ['GB', 'MB/s'], 'pick xfSpeed'], [st, got])
     check(L + 'no JavaScript errors', not p.errors, p.errors)
     await p.context.close()
 
@@ -4096,6 +4112,11 @@ PHONE_SHEETS = [
     ('Tips', "switchMode('calc');showHelp()", '#howModal .modal-card', "closeHow()"),
     ('theme menu', "openThemeMenu()", '#themeMenu', "closeThemeMenu()"),
     ('own theme editor', "openThemeEditor('dark')", '#themeEditor', "closeThemeEditor()"),
+    ('own theme editor, any colour', "openThemeEditor('dark');openThemeMix('bg')", '#themeEditor', "closeThemeEditor()"),
+    ('the menu of currencies', "switchMode('currency');openPick($('#unitTo'))", '#pickModal .pick-card', "closePick()"),
+    ('the menu of units', "switchMode('units');unitCategory.value='area';unitCategory.dispatchEvent(new Event('change'));openPick($('#unitFrom'))", '#pickModal .pick-card', "closePick()"),
+    ('the menu of categories', "switchMode('units');openPick($('#unitCategory'))", '#pickModal .pick-card', "closePick()"),
+    ("Transfer's menu of units", _tool('transfer', 'time') + ";openPick($('[data-xf=xfSpeed]'))", '#pickModal .pick-card', "closePick()"),
     ('Copy and Paste menu', "switchMode('calc');openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
     ('All modes: an answer', "openModes();$('#modesSearch').value='1.234.567,89×12.345';renderModesList()", '#modesModal .modes-card', "closeModes()"),
     ('the menu with the modes to send to', "switchMode('calc');expression='1234567.89×12';current='';equals();openClipMenu(clipTarget($('#result')),innerWidth/2,innerHeight/3)", '#clipMenu', "closeClipMenu()"),
@@ -4640,6 +4661,65 @@ async def unit_tiles(browser, url):
     await p.context.close()
 
 
+async def pick_menus(browser, url):
+    """The menus of units, currencies and categories (pick.js): the app's own, a window at the unit or a sheet on phones."""
+    p = await new_page(browser, url, lang='el')
+    L = '[menus] '
+    menu = "(()=>{const c=document.querySelector('.pick-card').getBoundingClientRect(),u=pickFor.parentElement.getBoundingClientRect();return [pickOpen(),Math.round(c.left-u.left),c.top>=u.bottom,c.bottom<=innerHeight,document.activeElement.dataset.value]})()"
+    await p.evaluate("switchMode('currency')")
+    await p.click('[data-unit-row=from] .pick')
+    await p.wait_for_timeout(250)
+    st = await p.evaluate(menu)
+    check(L + 'a press on the currency opens the menu under it, at the one picked', st == [True, 0, True, True, 'EUR'], st)
+    st = await p.evaluate("[...document.querySelectorAll('.pick-option')].slice(0,2).map(o=>[...o.querySelectorAll('span')].map(x=>x.textContent))")
+    check(L + 'a currency shows its sign, name and code', st == [['€', 'Ευρώ', 'EUR'], ['$', 'Δολάριο ΗΠΑ', 'USD']], st)
+    # letters jump to a name (Greek, no accents needed) or a code; keys stay in the menu
+    key = "k=>[...k].forEach(c=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:c,bubbles:true,cancelable:true})))"
+    await p.evaluate(key, 'γιεν')
+    st = [await p.evaluate("document.activeElement.dataset.value")]
+    await p.wait_for_timeout(950)
+    await p.keyboard.type('gb')
+    check(L + 'no key lights up behind the menu', await p.evaluate("(()=>{document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'5',code:'Digit5',bubbles:true,cancelable:true}));return !document.querySelector('#keypad .pressed')})()"))
+    await p.keyboard.type('gb')
+    st += [await p.evaluate("document.activeElement.dataset.value"), await p.evaluate("unitValueFrom.value")]
+    check(L + 'typing jumps to a name or a code', st == ['JPY', 'GBP', '0,00'], st)
+    await p.keyboard.press('ArrowUp')
+    await p.keyboard.press('Enter')
+    await p.keyboard.type('12')
+    st = await p.evaluate("[unitFrom.value,pickOpen(),unitValueFrom.value,document.querySelector('[data-unit-row=from] .pick').getAttribute('aria-label')]")
+    check(L + '↑ and Enter pick the one before, and the keys type numbers again', st == ['USD', False, '12', 'Από: USD · Δολάριο ΗΠΑ'], st)
+    await p.focus('[data-unit-row=to] .pick')
+    await p.keyboard.press('ArrowDown')
+    await p.keyboard.press('Escape')
+    st = await p.evaluate("[pickOpen(),unitTo.value,unitValueFrom.value,document.activeElement.className]")
+    check(L + '↓ on the button opens it, Esc closes it and clears nothing', st[0] is False and st[2:] == ['12', 'pick'], st)
+    await p.wait_for_timeout(250)
+    await p.click('[data-unit-row=to] .pick')
+    await p.mouse.click(1000, 700)
+    check(L + 'a press outside only closes it', await p.evaluate("[pickOpen(),unitValueFrom.value]") == [False, '12'])
+    await p.wait_for_timeout(250)
+    await p.evaluate("switchMode('transfer')")
+    await p.click('.xf-unit:has([data-xf=xfSize]) .pick')
+    await p.click('.pick-option[data-value=TiB]')
+    st = await p.evaluate("[xfUnit.xfSize,document.querySelector('[data-xf=xfSize]').previousElementSibling.textContent,document.querySelectorAll('.pick-group').length]")
+    check(L + 'Transfer: groups of units, and the one pressed is used', st == ['TiB', 'TiB', 2], st)
+    check(L + 'no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+    # phones: a sheet with a title, and no menu of the device's own
+    p = await new_page(browser, url, lang='en', phone=True)
+    await p.evaluate("switchMode('currency')")
+    await p.tap('[data-unit-row=to] .pick')
+    await p.wait_for_timeout(600)
+    st = await p.evaluate("(()=>{const c=document.querySelector('.pick-card').getBoundingClientRect();return [Math.round(innerHeight-c.bottom),c.width>=innerWidth-1,document.querySelector('.pick-title').textContent]})()")
+    check(L + 'phone: a sheet from the bottom with a title', st == [0, True, 'To'], st)
+    await p.tap('.pick-option[data-value=TRY]')
+    await p.wait_for_timeout(500)
+    st = await p.evaluate("[unitTo.value,pickOpen(),document.querySelector('#pickModal').classList.contains('hidden'),document.querySelectorAll('select:not(.pick-select)').length]")
+    check(L + 'phone: a tap picks and the sheet goes', st == ['TRY', False, True, 0], st)
+    check(L + 'phone: no JavaScript errors', not p.errors, p.errors)
+    await p.context.close()
+
+
 async def hours_and_compare(browser, url):
     """Hours: typing and pasting times, the next day; Compare: units, the cheapest marked, History."""
     L = '[hours] '
@@ -4978,7 +5058,7 @@ async def main():
                    touch_areas, more_decimals, tablets, keys_fill_the_bottom, how_buttons_in_place, all_modes, esc_everywhere,
                    history_per_mode, history_groups, shortcuts, ios_app, offline_status_and_turning, sideways_and_chips,
                    big_screen_dialogs, explanations, side_panels, foldables, memory_keys, no_magnifier, more_functions,
-                   live_result, undo_and_send, unit_tiles, dialog_sheets, dialog_moves, sheet_pull, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
+                   live_result, undo_and_send, unit_tiles, pick_menus, dialog_sheets, dialog_moves, sheet_pull, hours_and_compare, search_answers, complex_numbers, numbers_equations, statistics, programmer, transfer, currency_offline, result_bar]:
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)

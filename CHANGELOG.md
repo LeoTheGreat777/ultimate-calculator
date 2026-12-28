@@ -6,6 +6,12 @@ Versions are `MAJOR.MINOR.PATCH`: a new feature raises the middle number (0.5.0 
 tweak the last one (0.5.0 → 0.5.1). The first number stays 0 until the app is ready for everyone (1.0.0).
 Each version lists what was **Added**, **Changed** and **Fixed**, written for the people using the app.
 
+## 0.54.0 – 2026-12-28
+
+### Changed
+- **New menus for units and currencies:** the menus in Units, Currency, Transfer and Compare have the app's own look in every theme, on every phone and computer. On phones they open as a sheet from the bottom. Currencies show their sign (€, $, £) and code, units their symbol. On a computer, typing a name or a code jumps to it.
+- **Own themes, any colour:** three sliders (colour, intensity, lightness) and the colour's code, the same on every device, in place of the device's own colour window.
+
 ## 0.53.0 – 2026-12-28
 
 ### Added

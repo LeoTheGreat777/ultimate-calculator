@@ -9,7 +9,7 @@
    [data-theme-preview] gives an element a theme's colours of its own (the swatches in the theme menu).
    A new theme is one more block here plus its name in THEMES (ui.js) and in the texts. */
 :root,[data-theme-preview="dark"]{color-scheme:dark;--bg:#070a0f;--card:#10151d;--card2:#171d26;--key:#1d2530;--key-hover:#293442;--text:#f5f7fa;--muted:#8f9bab;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.08);--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a;--key-fn:#444d5a;--key-op:#2d3f59;--op:#8bb9ff;--field-on:#25354f;--thumb:#404750}
-:root{--rainbow:conic-gradient(#ff4d4d,#ffd23f,#5fd35f,#3fd6e0,#4d7cff,#c04dff,#ff4d4d)}/* the "any colour" swatches (own themes) */
+:root{--knob:#fff;--rainbow:conic-gradient(#ff4d4d,#ffd23f,#5fd35f,#3fd6e0,#4d7cff,#c04dff,#ff4d4d)}/* the "any colour" swatches (own themes); --knob: the ring of its sliders' knobs */
 html[data-theme="light"],[data-theme-preview="light"]{color-scheme:light;--bg:#f2f4f7;--card:#fff;--card2:#f5f7fa;--key:#e9edf2;--key-hover:#dde3ea;--text:#111722;--muted:#687384;--border:rgba(17,23,34,.1);--accent:#3478e5;--accent2:#2866c7;--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--series1:#3478e5;--series2:#e07b1a;--series3:#1f9d5a;--key-fn:#bdc4cd;--key-op:#c5d6ef;--op:#2358ac;--field-on:#dae7fa;--thumb:#ffffff}
 /* Black: true black for OLED screens (black pixels are off), neutral greys, the same blue */
 html[data-theme="black"],[data-theme-preview="black"]{color-scheme:dark;--bg:#000;--card:#000;--card2:#0c0c0d;--key:#1a1a1c;--key-hover:#262629;--text:#f5f5f7;--muted:#8e8e93;--accent:#6ea8fe;--accent2:#8bb9ff;--border:rgba(255,255,255,.12);--danger:#ff6666;--on-danger:#07101c;--on-accent:#07101c;--series1:#6ea8fe;--series2:#f5a65b;--series3:#4cd38a;--key-fn:#414144;--key-op:#2b3649;--op:#8bb9ff;--field-on:#182538;--thumb:#3d3d3f}
@@ -495,35 +495,6 @@ html.vt-theme::view-transition-new(root){z-index:2}
 html.vt-lang::view-transition-old(root),html.vt-lang::view-transition-new(root){animation-duration:.18s}
 /* Browsers without view transitions: colours fade instead of snapping */
 html.theme-fade *,html.theme-fade *::before,html.theme-fade *::after{transition:background-color .35s ease,color .35s ease,border-color .35s ease,box-shadow .35s ease!important}
-/* ---------- Unit menus on desktop ----------
-   Browsers that support customizable selects (Chrome/Edge 135+) draw the open menu in the app's own style,
-   like the mode menu. Phones and tablets keep their native pickers; other browsers keep the native menu. */
-@supports (appearance:base-select){
-  @media (hover:hover) and (pointer:fine){
-    :is(.unit-display,.xf-box) select{appearance:base-select}
-    :is(.unit-display,.xf-box) select::picker(select){appearance:base-select;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:5px;margin:6px 0;box-shadow:0 18px 50px rgba(0,0,0,.35);max-height:min(340px,calc(60dvh / var(--z,1)));overflow-y:auto;scrollbar-width:thin;opacity:0;transform:translateY(-4px) scale(.98);transition:opacity .14s ease,transform .14s ease,display .14s allow-discrete,overlay .14s allow-discrete}
-    :is(.unit-display,.xf-box) select:open::picker(select){opacity:1;transform:none}
-    @starting-style{
-      :is(.unit-display,.xf-box) select:open::picker(select){opacity:0;transform:translateY(-4px) scale(.98)}
-    }
-    :is(.unit-display,.xf-box) select option{background:transparent;color:var(--text);padding:8px 12px 8px 10px;border-radius:9px;font-size:14px;font-weight:500;cursor:pointer;gap:8px;min-height:36px;text-align:left}
-    :is(.unit-display,.xf-box) select option:hover,:is(.unit-display,.xf-box) select option:focus-visible{background:var(--card2);outline:none}
-    :is(.unit-display,.xf-box) select option:checked{color:var(--accent2);font-weight:700}
-    :is(.unit-display,.xf-box) select option::checkmark{color:var(--accent2);font-weight:800}
-    :is(.unit-display,.xf-box) select::picker-icon{color:var(--accent2);transition:rotate .15s ease}
-    :is(.unit-display,.xf-box) select:open::picker-icon{rotate:180deg}
-    .unit-unit select::picker(select){position-area:bottom span-right;min-width:190px}
-    .unit-display select::picker-icon{display:none}
-    .unit-all select::picker(select){position-area:bottom span-left;min-width:190px}
-    /* Transfer's unit menus: opening from the right edge, where the unit is; group titles small and muted */
-    .tool-field .xf-box .xf-unit select{appearance:base-select}
-    .xf-box select::picker-icon{display:none}
-    .xf-box select::picker(select){position-area:bottom span-left;min-width:210px;max-height:min(390px,calc(60dvh / var(--z,1)))}
-    .xf-box select optgroup{background:transparent;color:var(--muted);font-size:11.5px;font-weight:650;padding:6px 0 0 4px}
-    .xf-box select optgroup:first-child{padding-top:2px}
-    .xf-box select option{min-height:32px;padding-top:6px;padding-bottom:6px}
-  }
-}
 /* the footer text is muted; the Tips link keeps its full colour */
 .app-footer{opacity:1}
 .app-footer{color:color-mix(in srgb,var(--muted) 72%,transparent)}
@@ -737,13 +708,32 @@ html.landscape .theme-group{padding-top:3px;padding-bottom:1px}
 .te-sw{position:relative;flex:0 0 auto;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid var(--border);background:var(--c);cursor:pointer}
 .te-sw[aria-checked="true"],.te-any.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent2)}
 .te-sw:focus{outline:none}
-.te-sw:focus-visible,.te-any:focus-within{outline:2px solid var(--text);outline-offset:4px}
+.te-sw:focus-visible{outline:2px solid var(--text);outline-offset:4px}
 .te-any{display:block;overflow:hidden;background:var(--rainbow)}
-.te-any input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer}
-.te-any.on::after{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--card);pointer-events:none}
+.te-any.on::before{content:'';position:absolute;inset:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--card);pointer-events:none}
 .te-pair{background:linear-gradient(135deg,var(--b) 0 52%,var(--c) 52% 100%)}
 .te-sw:hover{transform:scale(1.08)}
 .te-sw{transition:transform .12s ease}
+/* Any colour (theme.js, teMixHtml): in place of the swatches, the colour with its #code and three sliders whose tracks (--track) show what they give */
+.te-back{flex:none;width:34px;height:34px;display:grid;place-items:center;margin:0 0 0 -4px;padding:0;border:0;border-radius:50%;background:var(--card2);color:var(--text);cursor:pointer}
+.te-back+h2{margin-right:auto}
+.te-back:focus,.te-slider:focus{outline:none}
+.te-back:focus-visible{outline:2px solid var(--accent2);outline-offset:1px}
+@media (hover:hover) and (pointer:fine){.te-back:hover{background:var(--key-hover)}}
+.te-mix{display:grid;gap:12px;margin-top:14px}
+.te-now{display:flex;align-items:center;gap:12px}
+.te-now i{flex:1;height:44px;border:1px solid var(--border);border-radius:14px;background:var(--c)}
+.te-hex{flex:none;width:112px;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:14px;background:var(--card2);color:var(--text);font-size:16px;font-weight:600;letter-spacing:.02em;text-align:center;outline:none}
+.te-hex:not([readonly]):focus{border-color:var(--accent)}
+.te-slide{display:grid;gap:5px;color:var(--muted);font-size:12.5px;font-weight:650}
+.te-slider{display:block;width:100%;height:34px;margin:0;border-radius:999px;background:transparent;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}
+.te-slider::-webkit-slider-runnable-track{height:26px;border-radius:999px;background:var(--track);box-shadow:inset 0 0 0 1px var(--border)}
+.te-slider::-moz-range-track{height:26px;border-radius:999px;background:var(--track);box-shadow:inset 0 0 0 1px var(--border)}
+.te-slider::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;margin-top:-4px;border:4px solid var(--knob);border-radius:50%;background:var(--c);box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.te-slider::-moz-range-thumb{box-sizing:border-box;width:34px;height:34px;border:4px solid var(--knob);border-radius:50%;background:var(--c);box-shadow:0 1px 6px rgba(0,0,0,.45)}
+.te-slider:focus-visible::-webkit-slider-thumb{outline:2px solid var(--accent2);outline-offset:2px}
+.te-slider:focus-visible::-moz-range-thumb{outline:2px solid var(--accent2);outline-offset:2px}
+@media (max-height:499px){.te-mix{gap:7px;margin-top:8px}.te-now i,.te-hex{height:34px}.te-slide{grid-template-columns:86px 1fr;align-items:center}}/* sideways: the names beside the sliders */
 /* ---------- Scientific (calculator.js): the f(x) switch and DEG/RAD on the display, 15 keys above the basic ones ---------- */
 /* f(x): a button at the display's top-left, in line with the history button above it, as tall as ? (top-right); it looks
    like a tab of the bar above (the key colour, no border) and is filled with the accent while on, like the tab on screen */
@@ -850,19 +840,17 @@ html.landscape .calculator-card.mobile-tool .net-details strong{flex:1 1 auto;mi
 .unit-all{display:flex;align-items:center;gap:8px;color:var(--op)}
 .unit-all.hidden{display:none}
 .unit-all::after{content:'';width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.unit-display select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
-.unit-all:has(select:focus-visible){outline:2px solid var(--accent2);outline-offset:-2px}
-.unit-display option{background:var(--card);color:var(--text)}
+.unit-all:has(.pick:focus-visible){outline:2px solid var(--accent2);outline-offset:-2px}
 .unit-rows{position:relative;flex:0 0 auto;display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .unit-row{position:relative;height:var(--urow,70px);border:1px solid var(--border);border-radius:18px;background:var(--card2);cursor:pointer}
 .unit-row.active{border-color:transparent;background:var(--field-on)}
 .unit-value{position:absolute;inset:0;width:100%;height:100%;min-width:0;padding:calc(var(--urow,70px) * .33) 14px calc(var(--urow,70px) * .21);border:0;background:transparent;color:var(--text);font-size:min(44px,calc(var(--urow,70px) * .5));line-height:1;font-weight:400;letter-spacing:-.045em;text-align:right;outline:none;cursor:pointer;caret-color:transparent;user-select:none}
-/* the unit's name (its option's text, updateUnitsDisplay) under a see-through menu that is easier to hit */
+/* the unit's name (its option's text, updateUnitsDisplay) under a clear button that is easier to hit */
 .unit-unit{position:absolute;z-index:1;top:0;left:0;height:36px;max-width:75%;padding:calc(var(--urow,70px) * .12 - 1px) 14px 0;display:flex;align-items:flex-start;gap:7px;color:var(--op);font-size:14px;line-height:18px}
 [data-unit-row="to"] .unit-unit{max-width:calc(50% - var(--urow,70px) * .18 - 2px);padding-right:0}/* up to the swap button */
 .unit-unit b{min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .unit-unit::after{content:'';flex:0 0 auto;width:6px;height:6px;margin-top:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.unit-unit:has(select:focus-visible) b{text-decoration:underline;text-underline-offset:3px}
+.unit-unit:has(.pick:focus-visible) b{text-decoration:underline;text-underline-offset:3px}
 .unit-swap{position:absolute;z-index:2;left:50%;top:50%;width:calc(var(--urow,70px) * .35 + 9px);aspect-ratio:1;margin:0;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 3px var(--card);transform:translate(-50%,-50%);cursor:pointer}
 .unit-swap svg{width:54%;height:54%}
 .unit-swap::after{content:'';position:absolute;inset:-6px;border-radius:50%}
@@ -1067,15 +1055,13 @@ body.fit .calculator-card .tool-keypad.stat-keypad button.stat-add,.calculator-c
 html.landscape .calculator-card.fit-tight .tool-grid.prog-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr) minmax(0,.9fr)}/* a very short screen sideways: the four fields in one row */
 html.landscape .calculator-card.fit-tight .prog-grid .tool-field{grid-column:auto}
 /* ---------- Transfer (transfer.js): a number and its unit in one box. The unit is text in Units' colour with a drawn
-   arrow; the menu itself (a select with clear text) lies over it ---------- */
+   arrow; the button that opens the menu (pick.js) lies over it ---------- */
 .xf-box{display:flex;align-items:stretch;min-width:0;height:100%}
 .tool-field .xf-box input{flex:1 1 0;min-width:0;width:auto;margin-right:0;padding-right:2px;border-radius:16px 0 0 16px}
 .xf-unit{position:relative;flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:44px;margin:-1px -1px -1px 0;padding:var(--tt) var(--tx) var(--tb) 4px;border-radius:0 16px 16px 0;color:var(--op);font-size:14px;white-space:nowrap}
 .xf-unit b{font-weight:750}
 .xf-unit::after{content:'';flex:0 0 auto;width:6px;height:6px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.tool-field .xf-unit select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
-.xf-unit:has(select:focus-visible){outline:2px solid var(--accent2);outline-offset:-2px}
-.xf-unit option,.xf-unit optgroup{background:var(--card);color:var(--text)}
+.xf-unit:has(.pick:focus-visible){outline:2px solid var(--accent2);outline-offset:-2px}
 /* Size and Speed get more of a shared row than Overhead % (sideways, and fit-row on a small phone) */
 html.landscape .tool-grid.kind-grid.xf-grid,.calculator-card.fit-row .tool-grid.kind-grid.xf-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,.8fr)}
 .cmp-grid .xf-unit{gap:4px;min-width:36px;padding-left:1px;padding-right:9px;font-size:13px}/* three to a row */
@@ -1191,3 +1177,46 @@ html.landscape.frameless .calculator-card:not(.graph-mode) .keypad:not(.sci) .ke
 html.tablet .calculator-card .tool-keypad button{font-size:clamp(20px,calc(var(--k) * .34),28px)}
 html.land-tablet #keypad{align-self:end}/* a tablet sideways: the keys at the bottom, level with the result, when they don't fill the height (Scientific) */
 html.tablet .display-wrap.has-live .result{font-size:min(clamp(46px,11vw,96px),calc((100cqh - 32px - var(--live-h)) / 1.05))}
+/* ---------- The menus that pick a unit, a currency or a category (pick.js) ----------
+   A clear button (.pick) over the unit shown opens the menu; the <select> under it only keeps the choices and the value.
+   The menu is a small window at the unit, or on phones a sheet from the bottom (sheet.js; the sizes are modesSheet's). */
+.pick-select{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:transparent;color:transparent;-webkit-appearance:none;appearance:none;pointer-events:none}
+.pick{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer}
+.pick:focus{outline:none}
+.pick-modal{display:block;padding:0;background:transparent}
+.pick-modal.hidden{display:none}
+.pick-modal.closing{pointer-events:none}
+.pick-card{position:absolute;display:flex;flex-direction:column;width:max-content;min-width:230px;max-width:calc(100vw / var(--z,1) - 16px);overflow:hidden;padding:0;border-color:color-mix(in srgb,var(--muted) 32%,transparent);border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.5);opacity:0;transform:translateY(-6px) scale(.98);transform-origin:top;transition:opacity .14s ease,transform .14s ease}
+.pick-card.up{transform:translateY(6px) scale(.98);transform-origin:bottom}
+.pick-modal.open .pick-card{opacity:1;transform:none}
+.pick-title{display:none;flex:none;margin:2px 0 8px;font-size:18px;touch-action:none}
+.pick-list{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:none;padding:6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.pick-option{display:flex;align-items:center;gap:11px;width:100%;min-height:38px;margin:0;padding:4px 10px 4px 12px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:14.5px;font-weight:550;text-align:left;cursor:pointer}
+.pick-name{flex:1 1 auto;min-width:0}
+.pick-code{flex:none;color:var(--muted);font-size:13px;font-weight:600}
+.pick-check{flex:none;width:15px;height:15px;visibility:hidden}
+.pick-sign{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-left:-5px;border-radius:50%;background:var(--key);color:var(--accent2);font-size:14px;font-weight:700;line-height:1}
+.pick-sign.long{font-size:10.5px;letter-spacing:-.02em}
+.pick-option:has(.pick-sign){min-height:42px}
+.pick-option[aria-selected="true"]{background:var(--field-on);color:var(--op);font-weight:700}
+.pick-option[aria-selected="true"] .pick-code{color:inherit}
+.pick-option[aria-selected="true"] .pick-check{visibility:visible}
+.pick-option[aria-selected="true"] .pick-sign{background:var(--accent);color:var(--on-accent)}
+.pick-option:focus{outline:none}
+.pick-option:focus-visible{outline:2px solid var(--accent2);outline-offset:-2px}
+.pick-option:active{background:var(--key)}
+@media (hover:hover) and (pointer:fine){.pick-option:not([aria-selected="true"]):hover{background:var(--key)}.pick-option:not([aria-selected="true"]):hover .pick-sign{background:var(--key-hover)}}
+.pick-group+.pick-group{margin-top:6px;padding-top:4px;border-top:1px solid var(--border)}
+.pick-group-name{padding:6px 12px 4px;color:var(--muted);font-size:12px;font-weight:650}
+@media (pointer:coarse){.pick-option,.pick-option:has(.pick-sign){min-height:48px;font-size:16px}.pick-code{font-size:14px}.pick-sign{width:34px;height:34px;font-size:15px}.pick-sign.long{font-size:11.5px}}
+@media (max-width:600px),(max-height:499px){
+  .pick-modal{display:flex;align-items:flex-end;justify-content:center;transition:background-color .3s ease}
+  .pick-modal.hidden{display:none}
+  .pick-modal.open{background:rgba(0,0,0,.42)}
+  .pick-card,.pick-card.up{position:static;width:min(600px,100%);max-width:none;min-width:0;border:0;border-radius:30px 30px 0 0;padding:4px 22px 0;box-shadow:none;opacity:1;will-change:transform;transform:translateY(100%);transition:transform .42s cubic-bezier(.22,1,.36,1)}/* History's movement; its height and shape: sheet.js */
+  .pick-title{display:block}
+  .pick-list{margin:0 -22px;padding:0 16px max(22px,env(safe-area-inset-bottom));scrollbar-width:none}
+  .pick-list::-webkit-scrollbar{display:none}
+  .sheet-scrolled>.pick-list{-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}/* what scrolls under the title fades */
+}
+@media (prefers-reduced-motion:reduce){.pick-card,.pick-card.up{transition:opacity .15s ease}}

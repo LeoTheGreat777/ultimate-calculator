@@ -24,11 +24,12 @@ Part of the notes in CLAUDE.md (read that first). Covers theme.js, the theme blo
   `uc-custom-themes` with their tokens (`vars`, re-made on every start), which the `<head>` script turns into
   `<style id="customThemes">` rules (`writeCustomCss` later), so they work like the ready-made ones, swatches included.
   The editor (`openThemeEditor`, `#themeEditor`) is a panel at the bottom without dimming, so the app shows the colours
-  live (`themeDraft`); swatches plus "any colour" (`<input type="color">`). No Save/Cancel: every change is kept when it
+  live (`themeDraft`); swatches plus "any colour" (`themeMix`, `teMixHtml`): in place of the swatches, the colour with its code and three sliders
+  (hue, intensity, lightness), the same on every device; no `<input type="color">`. A background's lightness slider covers only what its group allows (`themeBgEdge`). Esc or ‹ goes back. No Save/Cancel: every change is kept when it
   closes (×, Esc, Enter, a press outside: `closeThemeEditor`; also saved when the app goes to the background), and
   Recent (`themeRecent`, `uc-theme-recent`, 8 pairs per group, where you started included) brings back an earlier look.
-  The panel is built once per opening (`renderThemeEditor`) and then only updated in place (`updateThemeEditor`): never
-  replace the colour inputs while it is open, or the device's colour picker closes in the middle of a drag. Keys don't
+  The panel is built on opening, on going to or from "any colour" and on a language change (`renderThemeEditor`), and otherwise updated in place (`updateThemeEditor`,
+  `syncThemeMix`), so a slider being dragged stays. A press anywhere on a slider takes its knob there (iPhone needs it). Keys don't
   reach the calculator while it is open; ← → move through a row of swatches. A new ready-made theme: a block in styles.css, its name in `LIGHT_PRESETS` or
   `DARK_PRESETS` and in the `<head>` script, texts in `T` (`themeX`). Sideways phones get shorter menu rows so it fits. Charts and graph lines read the tokens (`chColors`,
   `--series1..3`). Check a new theme's contrast (text on card and keys, text on the accent) and look at it in every

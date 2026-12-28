@@ -26,21 +26,20 @@ const xfQty=(id,v)=>fmt(v)+' '+xfUnitText(xfUnit[id],v);
 // The grey example in an empty field follows its unit (1 Gbps, 100 Mbps)
 const xfExample=id=>id.startsWith('cmp')?cmpExample(id):id==='xfSpeed'?(/^G/.test(xfUnit.xfSpeed)?'1':'100'):id==='xfTime'?(xfUnit.xfTime==='s'||xfUnit.xfTime==='min'?'30':'1'):/^T/.test(xfUnit.xfSize)?'2':'200';
 // A field with its unit: the usual input (field, tools.js) and the unit, in one box. The unit shown is plain text with
-// a drawn arrow, as wide as it needs; the device's own menu (a <select> with clear text) lies over it and opens on a tap
-// (a select by itself is as wide as its longest choice, too wide for three fields in a row).
+// a drawn arrow, as wide as it needs; a clear button over it opens the menu of units (pick.js).
 const xfMenuText=u=>u==='day'?t('xfDays'):u;
 function xfFieldHtml(id){
  const label=t(id),input=field(id,label).match(/<input[^>]*>/)[0].replace('<input ','<input aria-labelledby="'+id+'Label" ');
  const option=u=>'<option value="'+u+'"'+(u===xfUnit[id]?' selected':'')+'>'+esc(xfMenuText(u))+'</option>';
  const menu=XF_GROUPS[XF_KIND[id]].map(([title,list])=>title?'<optgroup label="'+esc(t(title))+'">'+list.map(option).join('')+'</optgroup>':list.map(option).join('')).join('');
  return '<div class="tool-field xf-field"><span id="'+id+'Label">'+esc(label)+'</span><div class="xf-box">'+input+
-  '<div class="xf-unit"><b aria-hidden="true">'+esc(xfMenuText(xfUnit[id]))+'</b><select data-xf="'+id+'" aria-label="'+esc(t('xfUnitOf').replace('{v}',label))+'">'+menu+'</select></div></div></div>';// not spans: the labels' styles and fitShortLabels take every span in a field
+  '<div class="xf-unit"><b aria-hidden="true">'+esc(xfMenuText(xfUnit[id]))+'</b><select data-xf="'+id+'" '+PICK_SELECT+' data-label="'+esc(t('xfUnitOf').replace('{v}',label))+'">'+menu+'</select>'+pickButton(t('xfUnitOf').replace('{v}',label)+': '+xfMenuText(xfUnit[id]))+'</div></div></div>';// not spans: the labels' styles and fitShortLabels take every span in a field
 }
 function xfPickUnit(id,u){
  if(!xfValid(id,u))return false;
  xfUnit[id]=u;saveTools();
  const s=$('#toolPanel select[data-xf="'+id+'"]'),input=$('#'+id);
- if(s){if(s.value!==u)s.value=u;s.previousElementSibling.textContent=xfMenuText(u)}
+ if(s){if(s.value!==u)s.value=u;s.previousElementSibling.textContent=xfMenuText(u);syncPick(s)}
  if(input){input.placeholder=xfExample(id);fitDisplayText(input,11,true)}// the unit's width changed: the number is fitted again
  return true;
 }
@@ -62,7 +61,6 @@ $('#toolPanel').addEventListener('change',e=>{
  const s=e.target.closest?.('select[data-xf]');if(!s||!xfPickUnit(s.dataset.xf,s.value))return;
  if(mode==='compare')cmpSameUnit(s.dataset.xf);
  setActiveToolInput($('#'+s.dataset.xf));
- setTimeout(()=>s.blur(),0);// the keyboard goes back to typing numbers, as in Units (after the menu has closed)
  runActiveTool();
 });
 

@@ -39,7 +39,7 @@ $('#clearHistory').addEventListener('click',clearHistoryPress);
 window.addEventListener('keydown',e=>{
  if(keyMinus.run&&e.repeat&&e.code===keyMinus.code){e.preventDefault();return}
  if(e.key!==keyMinus.sign)keyMinusEnd(true);// a minus still waiting (held − , ui.js) goes in before the next key
- if(themeEditorKeydown(e)||themeMenuKeydown(e)||modesKeydown(e))return;
+ if(pickKeydown(e)||themeEditorKeydown(e)||themeMenuKeydown(e)||modesKeydown(e))return;
  if(e.target.closest?.('.fn-search')&&e.key!=='Escape')return;// typing in the functions sheet's search
  // Alt+1…9 jumps to a mode (Alt+← / → are left alone: browsers use them for Back / Forward)
  if(e.altKey&&!e.ctrlKey&&!e.metaKey&&/^Digit[1-9]$/.test(e.code)){const n=MODE_LABELS[+e.code.slice(5)-1];if(n){e.preventDefault();switchMode(n)}return}
@@ -48,15 +48,13 @@ window.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  // A date picker handles its own keys (digits, arrows, Backspace); Esc still clears.
  if(document.activeElement?.matches?.('input[type=date]')&&e.key!=='Escape')return;
- // An open (or focused) dropdown handles its own keys: arrows, Enter, typing to jump to an item.
- if(document.activeElement?.closest?.('select'))return;
  const nothingOpen=$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden');
  if(!nothingOpen&&e.key!=='Escape')return;// Tips, the working or History is open: keys don't type behind it
  // ? opens Tips (not while typing in a field)
  if(e.key==='?'&&nothingOpen&&!document.activeElement?.matches('input,textarea')){e.preventDefault();showHelp();return}
  // − waits: held for half a second it is ± (as holding the − key on screen), else a minus (keyMinusDown, ui.js)
- if(e.key==='-'&&nothingOpen&&(mode==='calc'||mode==='units'&&!document.activeElement?.matches('select'))){keyMinusDown(e,mode==='calc'?()=>operator('-'):()=>toolKeyInput('-'));return}
- if(e.key==='+'&&nothingOpen&&(keyMinus.run||mode==='calc'&&valueIsNegative()||mode==='units'&&unitIsNegative()&&!document.activeElement?.matches('select'))){keyMinusDown(e,mode==='calc'?()=>operator('+'):()=>toolKeyInput('+'));return}// held on a negative number: positive
+ if(e.key==='-'&&nothingOpen&&(mode==='calc'||mode==='units')){keyMinusDown(e,mode==='calc'?()=>operator('-'):()=>toolKeyInput('-'));return}
+ if(e.key==='+'&&nothingOpen&&(keyMinus.run||mode==='calc'&&valueIsNegative()||mode==='units'&&unitIsNegative())){keyMinusDown(e,mode==='calc'?()=>operator('+'):()=>toolKeyInput('+'));return}// held on a negative number: positive
  // F9 = ± (as in Windows Calculator); Shift + − (_) too, as laptops often need Fn for F9
  if((e.key==='F9'||e.key==='_')&&(mode==='calc'||mode==='units')){e.preventDefault();if(nothingOpen){if(mode==='calc')negate();else toolKeyInput('negate')}return}
  if(mode==='units'&&nothingOpen&&(e.key==='('||e.key===')')){e.preventDefault();toolKeyInput(e.key);return}
@@ -65,7 +63,7 @@ window.addEventListener('keydown',e=>{
  if(mode==='calc'&&nothingOpen&&e.key==='i'){e.preventDefault();sciKey('i');return}// the imaginary unit
  if(mode==='calc'&&e.key.length===1&&!/^[0-9+\-*/%.,()=]$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();return}
  if(mode==='graph'&&e.key!=='Escape'){if($('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')&&graphKeydown(e))e.preventDefault();return}
- if(mode==='stats'&&e.key==='Enter'&&nothingOpen&&!document.activeElement?.matches('button,select')){e.preventDefault();if(!e.repeat)statAdd();return}// Statistics: Enter adds the number
+ if(mode==='stats'&&e.key==='Enter'&&nothingOpen&&!document.activeElement?.matches('button')){e.preventDefault();if(!e.repeat)statAdd();return}// Statistics: Enter adds the number
  // In a tool field that has the focus, Backspace is the browser's own: it deletes the selection, or the character before the cursor.
  const toolFieldFocused=document.activeElement?.matches('#toolPanel input[data-tool-input]');
  if((e.key==='Backspace'||e.code==='Backspace')&&toolFieldFocused)return;
@@ -81,17 +79,17 @@ window.addEventListener('keydown',e=>{
    if(historyClearConfirm){e.preventDefault();clearHistoryConfirm();return}// "Delete all?" first goes back, like a press elsewhere
    if(!$('#historyPanel').classList.contains('hidden')){e.preventDefault();closeHistory();return}
    if(mode==='calc'){e.preventDefault();clearAll()}
-   else if(mode==='units'&&!document.activeElement?.matches('select')){e.preventDefault();toolKeyInput('clear')}
+   else if(mode==='units'){e.preventDefault();toolKeyInput('clear')}
    else if(mode==='graph'){e.preventDefault();graphKey('clear')}
    else if(TOOL_MODES.includes(mode)){e.preventDefault();document.activeElement?.blur?.();clearToolFields()}// as the AC key, in every tool
    return;
  }
- if(mode==='units'&&!document.activeElement?.matches('select')){
+ if(mode==='units'){
    if(/^[0-9]$/.test(e.key)||['+','-','*','/'].includes(e.key)){e.preventDefault();toolKeyInput(e.key);return}
    if(e.key==='Enter'||e.key==='='){e.preventDefault();if(!e.repeat)window._equalsUnits?.();return}
  }
  // In the tools, typing without clicking a field first goes to the highlighted field (Backspace and the decimal key already do).
- if(TOOL_MODES.includes(mode)&&(/^[0-9-]$/.test(e.key)||e.key===':'&&mode==='hours'||mode==='prog'&&/^[a-fA-F]$/.test(e.key))&&!document.activeElement?.matches('input,select,textarea')&&$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')){e.preventDefault();toolKeyInput(e.key);return}
+ if(TOOL_MODES.includes(mode)&&(/^[0-9-]$/.test(e.key)||e.key===':'&&mode==='hours'||mode==='prog'&&/^[a-fA-F]$/.test(e.key))&&!document.activeElement?.matches('input,textarea')&&$('#howModal').classList.contains('hidden')&&$('#historyPanel').classList.contains('hidden')){e.preventDefault();toolKeyInput(e.key);return}
  if(mode!=='calc')return;
  if(/^[0-9]$/.test(e.key))digit(e.key);
  else if(['+','-','*','/'].includes(e.key))operator(e.key==='*'?'×':e.key==='/'?'÷':e.key);
@@ -117,7 +115,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:')addEventListener('l
 // Offline, or if the check fails, nothing happens (the next return tries again). no-store: past every cache, sw.js included.
 let lastVersionCheck=0;
 function checkForUpdate(){
- // not while the own theme editor is open: the reload would close the colour picker; the next return checks again
+ // not while the own theme editor is open: the reload would close it; the next return checks again
  if(location.protocol==='file:'||Date.now()-lastVersionCheck<60000||themeEditorOpen())return;
  lastVersionCheck=Date.now();
  fetch('./',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(html=>{

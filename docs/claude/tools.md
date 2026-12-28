@@ -75,9 +75,8 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   fields, `xfChoices`) and brought back with it (`xfSetUnits`, which checks them). Picking a unit (`xfPickUnit`) keeps the
   number, works the result out again and changes the field's grey example (`xfExample`: 1 for Gbps, 100 for Mbps).
   The unit on screen is text (`.xf-unit b`, not a span: `fitShortLabels` and the label styles take every span in a field)
-  with a drawn arrow, as wide as its text; the menu is a `<select>` with clear text lying over it, since a select by itself is
-  as wide as its longest choice and three fields then don't fit one row sideways. The select stays `opacity:1`, so the tests'
-  tap-size checks see it. Its choices are grouped with titles (`XF_GROUPS`, optgroup). After a pick the select is blurred
+  with a drawn arrow, as wide as its text; the button that opens its menu
+  (pick.js, screen.md) lies over it. Its choices are grouped with titles (`XF_GROUPS`, optgroup). After a pick nothing has the focus
   (as in Units), so digits typed go to that field. The maths is exact (`rat`); only what is shown is rounded: a time reads
   `26 min 40 s` (`xfDuration`: milliseconds under a second, seconds with two decimals under a minute, whole seconds under a
   day, whole minutes under a year of 365 days, then years and days; h, min, s are symbols in both languages, days and years
@@ -149,7 +148,7 @@ Part of the notes in CLAUDE.md (read that first). Covers tools.js, units.js, cur
   highlighted field, at the end). Comma and − are still the app's (one comma; − changes the sign).
 - **Units' screen** (`renderUnitsDisplay`, units.js; Currency too): `.unit-bar` (?, the categories as pills, All), then two tiles
   (`.unit-row`: the unit's name, the value; the one typed in is tinted) with `#unitSwap` between them. `fitUnitPills` keeps as many
-  pills as fit, in `UNIT_PILLS` order, the one on screen always among them; All (`#unitCategory`, a see-through select) has every category.
+  pills as fit, in `UNIT_PILLS` order, the one on screen always among them; All (`#unitCategory`, its menu is pick.js) has every category.
   `fitUnitNames` writes the names, the symbol or code where a name would reach the swap button. Everything in a tile is sized from its height
   (`--urow`, `unitRowH`, 44–84px), so a long value stays clear of the name and the button.
 - **Currency** is the Units mode with `unitView==='currency'` (core.js): tab id `currency`, `mode` stays `'units'`;
