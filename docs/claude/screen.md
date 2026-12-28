@@ -216,3 +216,6 @@ Part of the notes in CLAUDE.md (read that first). Covers layout.js, side.js, mod
   stops, nothing breaks. No sounds. `selectstart` is blocked outside fields you can type in (`SELECTABLE`): a fast double tap or a long press on iOS
   otherwise starts a selection and shows the magnifier bubble. The key-tick switches and read-only fields (phones) are
   inputs too, so they are excluded in both the handler and the CSS (`user-select:none`); `no_magnifier` tests it.
+- **Typing on a keyboard** lights the same keys (`setupKeyboardLight`, ui.js): `keyFor(e)` finds the key that does what the
+  press will do in the mode on screen (none behind an open sheet or menu), `.pressed` stays until keyup (at least 90 ms;
+  blur lets go of all). A new keyboard key in main.js's keydown needs its line in `keyFor`. Test: `keyboard_lights`.

@@ -4260,6 +4260,64 @@ async def keys_fill_the_bottom(browser, url):
         await ctx.close()
 
 
+async def keyboard_lights(browser, url):
+    """Typing on a keyboard lights the matching key on screen, for as long as it is held, in every mode."""
+    ctx = await browser.new_context(viewport={'width': 1280, 'height': 860})
+    await ctx.add_init_script(SEED % ('en', 'dark'))
+    p = await ctx.new_page()
+    p.errors = []
+    p.on('pageerror', lambda e: p.errors.append(str(e)))
+    await p.goto(url)
+    await p.wait_for_timeout(300)
+    lit = "[...document.querySelectorAll('#keypad .pressed')].map(b=>b.dataset.action||b.dataset.value||b.dataset.sci||b.dataset.mem||b.dataset.g).join()"
+    L = '[keyboard lights] '
+    calc = [('5', '5'), ('Backspace', 'backspace'), ('+', '+'), ('-', '-'), ('*', '*'), ('/', '/'), ('%', '%'), ('.', ','), (',', ','),
+            ('Enter', 'equals'), ('=', 'equals'), ('Delete', 'clear'), ('Escape', 'clear')]
+    cases = [
+        ('calc', "switchMode('calc')", calc + [('(', 'paren'), (')', 'paren'), ('q', ''), ('^', ''), ('ArrowLeft', '')]),
+        ('scientific', "switchMode('calc');if(!sciMode)toggleSci()", calc + [('(', 'open'), (')', 'close'), ('^', 'pow'), ('!', 'fact'), ('i', 'i'), ('F9', 'negate')]),
+        ('units', "switchMode('units')", calc + [('(', 'paren')]),
+        ('vat', "switchMode('vat')", [('5', '5'), ('Backspace', 'backspace'), (',', ','), ('Escape', 'clear-all'), ('Enter', ''), ('+', '')]),
+        ('vat, in its field', "switchMode('vat');$('#amount').focus()", [('5', '5'), ('Backspace', 'backspace'), (',', ',')]),
+        ('hours', "switchMode('hours')", [('8', '8'), (':', ',')]),
+        ('prog', "switchMode('prog')", [('a', 'A'), ('F', 'F'), ('7', '7')]),
+        ('stats', "switchMode('stats')", [('4', '4'), ('-', '-'), ('Enter', 'stat-add')]),
+        ('graph', "switchMode('graph')", [('x', 'x'), ('2', '2'), ('^', '^'), ('(', 'paren'), (',', '.'), ('Backspace', 'back'), ('Escape', 'clear'), ('s', '')]),
+        ('Tips open', "switchMode('calc');showHelp()", [('5', ''), ('Escape', '')]),
+        ('All modes open', "switchMode('calc');openModes()", [('5', ''), ('Escape', '')]),
+    ]
+    for name, js, keys in cases:
+        await p.evaluate(js)
+        await p.wait_for_timeout(120)
+        wrong = []
+        for key, want in keys:
+            await p.keyboard.down(key)
+            got = await p.evaluate(lit)
+            await p.keyboard.up(key)
+            await p.wait_for_function("!document.querySelector('#keypad .pressed')", timeout=3000)
+            if got != want:
+                wrong.append((key, want, got))
+        check(L + name + ': each key lights its own on screen and lets go', not wrong, wrong)
+    await p.wait_for_timeout(400)
+    await p.evaluate("switchMode('calc');if(!sciMode)toggleSci();clearAll()")
+    await p.keyboard.type('5')
+    await p.evaluate("window.__m=[];new MutationObserver(l=>l.forEach(x=>{if(x.target.classList.contains('pressed'))__m.push(x.target.dataset.mem)})).observe($('#keypad'),{subtree:true,attributes:true,attributeFilter:['class']})")
+    await p.keyboard.press('Control+m')
+    await p.wait_for_timeout(50)
+    check(L + 'Ctrl+M flashes MS', 'ms' in await p.evaluate('__m'), await p.evaluate('__m'))
+    await p.wait_for_timeout(200)
+    await p.keyboard.down('1')
+    await p.keyboard.down('2')
+    check(L + 'two keys held light both', await p.evaluate(lit) == '1,2', await p.evaluate(lit))
+    await p.evaluate("window.dispatchEvent(new Event('blur'))")
+    await p.wait_for_timeout(150)
+    check(L + 'leaving the window lets go of all', await p.evaluate(lit) == '', await p.evaluate(lit))
+    await p.keyboard.up('1')
+    await p.keyboard.up('2')
+    check(L + 'no errors', not p.errors, p.errors)
+    await ctx.close()
+
+
 async def keys_and_clipboard(browser, url):
     """Round keys; no Copy result button; holding (or right-clicking) a number gives Copy and
     Paste; Ctrl+C / Ctrl+V; pasted numbers in any common form."""
@@ -4924,7 +4982,7 @@ async def main():
             job(fn, browser, url)
         for fn in [offline, cloudflare_check, preview_site]:
             job(fn, browser)
-        for fn in [keys_and_clipboard, tab_bar, pill_drag, history_drag, history_swipe, press_feedback]:
+        for fn in [keyboard_lights, keys_and_clipboard, tab_bar, pill_drag, history_drag, history_swipe, press_feedback]:
             job(fn, browser, url, single=True)
         job(phone_sizes, browser, url, single=True)  # runs its own pages side by side
         if '--phones' in sys.argv or '--only' in sys.argv:

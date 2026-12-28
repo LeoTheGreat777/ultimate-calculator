@@ -31,7 +31,7 @@ Part of the notes in CLAUDE.md (read that first). Covers main.js, sw.js, help.js
   answers 403 with header `cf-mitigated`; sw.js hands that page to the browser instead of the saved copy (which used to
   open the old version until Ctrl+Shift+R), never saves it, and leaves `/cdn-cgi/` alone. Test: `cloudflare_check()`.
 - **Keyboard:** desktop typing is handled in the `window` `keydown` listener in `main.js`.
-  Keys that do nothing in a mode are ignored.
+  Keys that do nothing in a mode are ignored. The matching key on screen lights up (`keyFor`, screen.md).
   A key, top button or chip pressed with a mouse or finger lets go of the focus on `pointerup` (ui.js), so typing
   afterwards shows no keyboard focus ring on it (browsers show it once keys are typed while a button has the focus).
 - **Deploy build (`tools/build.mjs`):** GitHub Pages and the Docker image serve `public/` built by `node tools/build.mjs`

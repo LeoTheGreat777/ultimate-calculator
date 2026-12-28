@@ -510,6 +510,51 @@ function setupPressFeedback(){
  // keys are re-drawn often (modes, 2nd, C/AC): every new or re-labelled key gets its switch back
  if(IS_IOS){addKeyTicks(pad);new MutationObserver(()=>addKeyTicks(pad)).observe(pad,{childList:true,subtree:true})}
 }
+// Typing on a keyboard lights the matching key on screen, held as long as the key is (.pressed, as with a mouse).
+// keyFor: the on-screen key that does what this press will do (the same rules as main.js's keydown), or null.
+function keyFor(e){
+ const k=e.key,el=document.activeElement,pad=s=>$('#keypad button'+s);
+ if(k==='Unidentified'||!$('#howModal').classList.contains('hidden')||!$('#historyPanel').classList.contains('hidden')||modesOpen()||themeEditorOpen()||el?.closest?.('select,input[type=date],.cal-pop'))return null;
+ if(e.ctrlKey||e.metaKey||e.altKey){
+  const m=mode==='calc'&&(e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&MEM_SHORTCUTS[k.toLowerCase()];
+  return m?pad('[data-mem="'+m+'"]'):null;
+ }
+ if(k==='Escape')return themeMenuOpen()||clipMenuOpen()||historyClearConfirm?null:mode==='calc'||mode==='units'?pad('[data-action="clear"]'):pad('[data-action="clear-all"]')||pad('[data-g="clear"]');
+ if(k==='Backspace')return pad('[data-action="backspace"]')||pad('[data-g="back"]');
+ if(mode==='graph'){
+  let g=k===','||k==='Decimal'?'.':k==='('||k===')'?'paren':k==='Dead'&&G_DEAD_CARET.includes(e.code)?'^':k;
+  if(g.length===1&&!/[a-zA-Zπ√]/.test(g)&&/^Key[A-Z]$/.test(e.code))g=e.code.slice(3);// Greek letters, as graphKeydown
+  if(g.length===1)g=g==='√'?'√(':g.toLowerCase();
+  return [...$$('#keypad button')].find(b=>b.dataset.g===g)||null;
+ }
+ if(/^[0-9+\-*/%]$/.test(k))return pad('[data-value="'+k+'"]');
+ if(k===','||k==='.'||k==='Decimal'||k===':'&&mode==='hours')return pad('[data-value=","]');
+ if(mode==='prog')return /^[a-f]$/i.test(k)?pad('[data-value="'+k.toUpperCase()+'"]'):null;
+ if(mode==='stats')return k==='Enter'&&!el?.matches('button')?pad('[data-action="stat-add"]'):null;
+ if(mode!=='calc'&&mode!=='units')return null;
+ if(k==='Enter'||k==='=')return pad('[data-action="equals"]');
+ if(k==='Delete')return pad('[data-action="clear"]');
+ if(k==='F9'||k==='_')return pad('[data-action="negate"]');
+ if(k==='('||k===')')return pad('[data-sci="'+(k==='('?'open':'close')+'"]')||pad('[data-action="paren"]');
+ if(k==='^'||k==='Dead'&&G_DEAD_CARET.includes(e.code))return pad('[data-sci="pow"]');
+ return k==='!'?pad('[data-sci="fact"]'):k==='i'?pad('[data-sci="i"]'):null;
+}
+function setupKeyboardLight(){
+ const lit=new Map();// a keyboard key (its place, so letting go of Shift first doesn't matter) -> the key it lit
+ const off=id=>{const b=lit.get(id);if(!b)return;lit.delete(id);if([...lit.values()].includes(b))return;
+  const at=b._pressedAt;setTimeout(()=>{if(b._pressedAt===at)b.classList.remove('pressed')},Math.max(0,90-(performance.now()-at)))};
+ const allOff=()=>[...lit.keys()].forEach(off);
+ // first of all handlers, so it sees the screen as it was when the key was pressed
+ window.addEventListener('keydown',e=>{
+  const id=e.code||e.key;if(e.repeat&&lit.get(id)?.isConnected)return;
+  off(id);const b=keyFor(e);if(!b||b.disabled)return;
+  lit.set(id,b);b._pressedAt=performance.now();b.classList.add('pressed');
+  if(e.ctrlKey||e.metaKey)off(id);// a Mac sends no keyup while ⌘ is down: only a flash
+ },true);
+ window.addEventListener('keyup',e=>off(e.code||e.key),true);
+ window.addEventListener('blur',allOff);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)allOff()});
+}
 // iOS: a fast double tap or a long press starts selecting text and shows the magnifier bubble. Only a field you can type
 // in may be selected: not a key's hidden switch (key-tick), not a read-only tool field (phones), nothing else.
 const SELECTABLE='textarea,select,input:not([readonly]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range])';

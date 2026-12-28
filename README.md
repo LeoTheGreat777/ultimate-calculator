@@ -17,7 +17,7 @@ A fast, modern, privacy-friendly all-in-one calculator for everyday calculations
 - Copy and paste: press and hold a number (right-click, or Ctrl+C / Ctrl+V on a computer) to copy it or paste a number from another app
 - Send a number to another mode from the same menu: VAT, Currency, Percent, Units or the Calculator, with the result shown before you choose
 - Undo after AC, in every mode (Ctrl+Z on a computer)
-- Keyboard support
+- Keyboard support; the matching key on screen lights up as you type
 - Works offline once opened: the app keeps a copy on the device and updates it when online
 - Step-by-step explanations of how a result was worked out (How was this calculated?): the full result, and what each symbol such as e, π or a constant is worth
 - A faded ) at the end for each bracket still open (Calculator and Graph); brackets that change nothing are tidied away; ( ) after a calculation puts it in brackets (5 + 5 → (5 + 5)); C clears the number being typed, AC everything
